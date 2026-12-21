@@ -6,27 +6,79 @@ import { askJson, POLICY } from '../lib/llm.js';
 // Browser UA so calendar sites that expect a normal browser still return the public page.
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-// iCal: unfold lines, then list each VEVENT as one readable line.
-export function icsToText(ics) {
+export const ICS_TEXT_LIMIT = 45000;
+
+const utcToday = () => new Date().toISOString().slice(0, 10);
+
+function addDays(iso, days) {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function ymdFromIcs(value) {
+  const m = String(value || '').match(/^(\d{4})(\d{2})(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+
+function formatIcsDate(value, params) {
+  const tz = (params.match(/TZID=([^;:]+)/) || [])[1];
+  return value + (tz ? ` (${tz})` : value.endsWith('Z') ? ' (UTC)' : '');
+}
+
+// All-day DTEND is exclusive in iCal, so the last occupied day is the day before.
+function eventEndDate(ev) {
+  const start = ymdFromIcs(ev.dtstartRaw);
+  const endRaw = ev.dtendRaw || '';
+  const end = ymdFromIcs(endRaw);
+  if (!end) return start;
+  if (/^\d{8}$/.test(endRaw) && start && end > start) return addDays(end, -1);
+  return end;
+}
+
+function formatIcsEvent(ev) {
+  return `EVENT: ${ev.SUMMARY} | START: ${ev.DTSTART || ''} | END: ${ev.DTEND || ''} | LOCATION: ${ev.LOCATION || ''} | URL: ${ev.URL || ''}`;
+}
+
+// iCal: unfold lines and collect each VEVENT.
+export function parseIcsEvents(ics) {
   const lines = ics.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
-  const out = [];
+  const events = [];
   let ev = null;
   for (const line of lines) {
     if (line === 'BEGIN:VEVENT') ev = {};
     else if (line === 'END:VEVENT') {
-      if (ev && ev.SUMMARY) out.push(`EVENT: ${ev.SUMMARY} | START: ${ev.DTSTART || ''} | END: ${ev.DTEND || ''} | LOCATION: ${ev.LOCATION || ''} | URL: ${ev.URL || ''}`);
+      if (ev) events.push(ev);
       ev = null;
     } else if (ev) {
       const m = line.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/);
       if (!m) continue;
       const value = m[3].replace(/\\n/g, ' ').replace(/\\([,;\\])/g, '$1');
       if (m[1] === 'DTSTART' || m[1] === 'DTEND') {
-        const tz = (m[2].match(/TZID=([^;:]+)/) || [])[1];
-        ev[m[1]] = value + (tz ? ` (${tz})` : value.endsWith('Z') ? ' (UTC)' : '');
+        ev[m[1] === 'DTSTART' ? 'dtstartRaw' : 'dtendRaw'] = value;
+        ev[m[1]] = formatIcsDate(value, m[2]);
       } else if (['SUMMARY', 'LOCATION', 'URL'].includes(m[1])) ev[m[1]] = value;
     }
   }
-  return out.join('\n');
+  return events;
+}
+
+// Drop events that ended before yesterday, then list upcoming events soonest first.
+export function icsToText(ics, { today = utcToday() } = {}) {
+  const cutoff = addDays(today, -1);
+  const events = parseIcsEvents(ics)
+    .filter((ev) => ev.SUMMARY)
+    .filter((ev) => {
+      const end = eventEndDate(ev);
+      return !end || end >= cutoff;
+    })
+    .sort((a, b) => (a.dtstartRaw || '99999999').localeCompare(b.dtstartRaw || '99999999'));
+  return events.map(formatIcsEvent).join('\n');
+}
+
+// Filter and sort first so the 45k cut keeps the soonest upcoming events.
+export function icsFeedText(ics, today = utcToday()) {
+  return icsToText(ics, { today }).slice(0, ICS_TEXT_LIMIT);
 }
 
 // HTML: keep structured data blocks (they often hold exact dates) plus the visible text.
@@ -116,7 +168,7 @@ export async function loadSource(src) {
   const res = await fetch(src.url, { headers: { 'user-agent': UA, accept: 'text/html,application/json,text/calendar,application/xml;q=0.9,*/*;q=0.8' }, signal: AbortSignal.timeout(30000), redirect: 'follow' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const body = await res.text();
-  if (src.kind === 'ics' || body.startsWith('BEGIN:VCALENDAR')) return 'CALENDAR FEED:\n' + icsToText(body).slice(0, 45000);
+  if (src.kind === 'ics' || body.startsWith('BEGIN:VCALENDAR')) return 'CALENDAR FEED:\n' + icsFeedText(body);
   const trimmed = body.trim();
   const ctype = res.headers.get('content-type') || '';
   if (src.kind === 'json' || ctype.includes('json') || trimmed.startsWith('{') || trimmed.startsWith('[')) return jsonToText(body);

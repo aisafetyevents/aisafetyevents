@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, findDuplicate, cleanUrl } from '../lib/normalize.js';
-import { icsToText, htmlToText, jsonToText, extract } from '../pipeline/extract.mjs';
+import { icsToText, icsFeedText, htmlToText, jsonToText, extract } from '../pipeline/extract.mjs';
 import { screen } from '../lib/llm.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
@@ -39,9 +39,40 @@ test('cleanUrl strips tracking and invite codes', () => {
 
 test('iCal feeds become one line per event, with folded lines joined', () => {
   const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:AI Safety Reading\r\n  Group\r\nDTSTART;TZID=Europe/Berlin:20270112T190000\r\nLOCATION:TU Berlin\\, Institut\r\nURL:https://luma.com/u07\r\nEND:VEVENT\r\nEND:VCALENDAR';
-  const text = icsToText(ics);
+  const text = icsToText(ics, { today: '2026-12-21' });
   assert.match(text, /EVENT: AI Safety Reading Group \| START: 20270112T190000 \(Europe\/Berlin\)/);
   assert.match(text, /LOCATION: TU Berlin, Institut \| URL: https:\/\/luma\.com\/u07/);
+});
+
+test('iCal loader drops past events and sorts upcoming ones before the 45k truncation', () => {
+  const today = '2026-12-21';
+  const past = [];
+  for (let i = 0; i < 500; i++) {
+    const title = `Past archive event ${String(i).padStart(3, '0')} ${'x'.repeat(80)}`;
+    past.push(`BEGIN:VEVENT\nSUMMARY:${title}\nDTSTART:20240101T120000Z\nDTEND:20240101T130000Z\nEND:VEVENT`);
+  }
+  const ics = [
+    'BEGIN:VCALENDAR',
+    ...past,
+    'BEGIN:VEVENT\nSUMMARY:Later upcoming workshop\nDTSTART:20270120T180000Z\nDTEND:20270120T200000Z\nEND:VEVENT',
+    'BEGIN:VEVENT\nSUMMARY:Soonest upcoming meetup\nDTSTART:20261222T180000Z\nDTEND:20261222T200000Z\nEND:VEVENT',
+    'BEGIN:VEVENT\nSUMMARY:Ended yesterday still kept\nDTSTART:20261220T180000Z\nDTEND:20261220T200000Z\nEND:VEVENT',
+    'BEGIN:VEVENT\nSUMMARY:Ended before yesterday dropped\nDTSTART:20261219T180000Z\nDTEND:20261219T200000Z\nEND:VEVENT',
+    'END:VCALENDAR',
+  ].join('\n');
+  const unfilteredPast = past.map((block) => {
+    const title = block.match(/SUMMARY:(.*)/)[1];
+    return `EVENT: ${title} | START: 20240101T120000Z (UTC) | END: 20240101T130000Z (UTC) | LOCATION:  | URL: `;
+  }).join('\n');
+  assert.ok(unfilteredPast.length > 45000, 'fixture must exceed the truncation limit if past events were kept');
+  const text = icsFeedText(ics, today);
+  assert.ok(text.length <= 45000);
+  assert.match(text, /EVENT: Soonest upcoming meetup/);
+  assert.match(text, /EVENT: Later upcoming workshop/);
+  assert.match(text, /EVENT: Ended yesterday still kept/);
+  assert.doesNotMatch(text, /Past archive event/);
+  assert.doesNotMatch(text, /Ended before yesterday dropped/);
+  assert.ok(text.indexOf('Soonest upcoming meetup') < text.indexOf('Later upcoming workshop'));
 });
 
 test('html keeps structured data and link targets, drops scripts', () => {
