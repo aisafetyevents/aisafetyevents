@@ -95,6 +95,7 @@ select.pill{padding-right:1.55rem;max-width:var(--w,10.2rem);background-image:li
 .row{display:grid;grid-template-columns:4.4rem minmax(0,1fr);gap:.85rem;width:100%;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit}
 .when{font-variant-numeric:tabular-nums;font-size:.78rem;font-weight:600;letter-spacing:.04em;color:var(--muted);padding-top:.18rem;text-transform:uppercase}
 .ev h2{font-size:1.02rem;line-height:1.3;margin:0;font-weight:560;letter-spacing:-0.02em;overflow-wrap:anywhere}
+.host{margin:.18rem 0 0;font-size:.9rem;font-weight:600;overflow-wrap:anywhere}
 .meta{margin:.18rem 0 0;color:var(--ink);font-size:.9rem;overflow-wrap:anywhere}
 .ev.online h2,.ev.online .meta{color:var(--muted);font-weight:450}
 .detail{display:none;margin:.7rem 0 0 5.25rem;color:var(--muted);font-size:.9rem}
@@ -149,8 +150,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     <div class="tools">
       <label class="sr" for="place">Location</label>
       <select class="pill" id="place"><option value="">Everywhere</option></select>
-      <label class="sr" for="org">Organization</label>
-      <select class="pill" id="org"><option value="">All orgs</option></select>
+      <label class="sr" for="org">Run by</label>
+      <select class="pill" id="org" style="--w:17rem"><option value="">Any organizer</option></select>
       <label class="sr" for="endorser">Endorsed by</label>
       <select class="pill" id="endorser" style="--w:17rem"><option value="">Any endorser</option></select>
       <label class="switch" id="inc-wrap" for="inc-online">
@@ -395,9 +396,9 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     state.orgKey=key;
     var s=$('org');s.replaceChildren();
     var add=function(value,label){var o=el('option',null,label);o.value=value;s.appendChild(o)};
-    add('','All orgs');
-    names.forEach(function(n){add(n,n+' ('+by[n]+')')});
-    if(state.org&&!by[state.org])add(state.org,state.org);
+    add('','Any organizer');
+    names.forEach(function(n){add(n,(n==='Other'?n:'Run by '+n)+' ('+by[n]+')')});
+    if(state.org&&!by[state.org])add(state.org,'Run by '+state.org);
     s.value=state.org;
   }
 
@@ -454,9 +455,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     btn.appendChild(el('div','when',dateCol(e)));
     var what=el('div');
     what.appendChild(el('h2',null,e.title));
-    var bits=[place(e)];if(e.time)bits.push(e.time);else if(e.duration)bits.push(e.duration);if(e.host)bits.push(e.host);
-    var by=state.orgs.filter(function(o){return o.name!==e.org&&e.endorsedBy.indexOf(o.slug)>=0}).map(function(o){return o.name});
-    if(by.length)bits.push('Endorsed by '+by.join(', '));
+    var bits=[place(e)];if(e.time)bits.push(e.time);else if(e.duration)bits.push(e.duration);
+    if(e.host)what.appendChild(el('p','host',e.host));
     what.appendChild(el('p','meta',bits.join(' · ')));
     btn.appendChild(what);
     btn.setAttribute('aria-expanded',String(state.open===e.id));
@@ -468,6 +468,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     if(e.cost)extra.push(e.cost);
     if(e.applyBy)extra.push('Apply by '+e.applyBy);
     detail.appendChild(el('p',null,extra.join(' · ')));
+    var by=state.orgs.filter(function(o){return o.name!==e.org&&e.endorsedBy.indexOf(o.slug)>=0}).map(function(o){return o.name});
+    if(by.length)detail.appendChild(el('p',null,'Endorsed by '+by.join(', ')));
     var acts=el('p');
     if(e.url){var a=el('a',null,'Event page');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer nofollow';acts.appendChild(a)}
     var g=el('a',null,'Google Calendar');g.href=gcal(e);g.target='_blank';g.rel='noopener noreferrer';acts.appendChild(g);
