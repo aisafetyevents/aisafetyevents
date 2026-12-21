@@ -29,4 +29,4 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 
 ## Tests
 
-`npm test` covers normalization, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
+`npm test` covers normalization, organization grouping, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
