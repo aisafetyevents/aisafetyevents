@@ -10,6 +10,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page (rendering it in a browser where needed), has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
 - `sources.json`: the list of calendars. Add a line to add a source.
+- `orgs.js`, `lib/endorse.js`, `vercel.json`: org short links such as `aisafetyevents.com/stair` (see below).
 - `schema.sql`, `scripts/setup.mjs`, `data/seed.json`: tables and starter events.
 
 ## Set up (all possible from a phone browser)
@@ -26,6 +27,14 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - It runs four times a day on its own (`.github/workflows/ingest.yml`).
 - Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing.
 - Review mode: add a repository variable `INGEST_MODE` with the value `review` and pipeline finds wait as `pending` instead of publishing.
+
+## Org links
+
+An org can have a short link, such as `aisafetyevents.com/stair`, that opens the calendar showing only the events it endorses. Events also show an "Endorsed by" line, and the calendar has an "Endorsed by" filter.
+
+- Add or change an org in `orgs.js` and open a pull request. Each entry has a `slug` (the link), a `name`, and three ways to mark events as endorsed: `organizers` (organizer names, for the org's own events), `sources` (names from `sources.json`, for the org's own calendar) and `events` (ids of any other events it endorses; the id is the `id` field in `/api/events`).
+- `vercel.json` sends any one-word path to the calendar page, which reads the org from the address. An unknown link shows the full calendar with a note.
+- Nothing is stored in the database: `/api/events` works out the endorsing orgs on each request.
 
 ## Tests
 

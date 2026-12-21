@@ -80,6 +80,10 @@ hr{border:0;border-top:1px solid var(--rule);margin:0 0 1rem}
 .dots i{width:5px;height:5px;border-radius:50%;border:1px solid var(--ink);background:transparent;display:block}
 .dots i.irl{background:var(--ink)}
 .legend{margin:0 0 1rem;color:var(--muted);font-size:.9rem}
+.orgbar{margin:0 0 .8rem}
+.orgbar[hidden],#org-wrap[hidden]{display:none}
+.endorsed{margin:.15rem 0 0;font-size:.85rem;color:var(--muted)}
+.endorsed a{color:var(--muted)}
 
 .status{color:var(--muted);margin:.6rem 0}
 #list{list-style:none;margin:0;padding:0}
@@ -139,9 +143,16 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
   <hr>
 
   <div id="browse">
+    <p class="orgbar" id="orgbar" hidden>
+      <strong id="org-title"></strong>
+      <button class="linkish" id="org-clear" type="button">Show all events</button>
+    </p>
     <div class="tools">
       <label for="place">Location
         <select id="place"><option value="">Everywhere</option></select>
+      </label>
+      <label for="org" id="org-wrap" hidden>Endorsed by
+        <select id="org"><option value="">Any organization</option></select>
       </label>
       <label for="q">Search
         <input id="q" type="search" autocomplete="off">
@@ -217,7 +228,7 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
   var monthLabel=function(y,m){return MONTH[m]+' '+y};
 
   var now=new Date();
-  var state={events:[],got:false,failed:false,q:'',place:'',incOnline:true,placeKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'list'};
+  var state={events:[],orgs:[],org:'',orgMiss:'',orgKey:'-',got:false,failed:false,q:'',place:'',incOnline:true,placeKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'list'};
   var weekStart=(function(){
     try{var l=new Intl.Locale(navigator.language),w=l.getWeekInfo?l.getWeekInfo():l.weekInfo;if(w&&w.firstDay)return w.firstDay%7}catch(_){}
     return 0;
@@ -234,7 +245,8 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
     var url=str(x.url),end=isDate(x.end)&&x.end>=x.start?x.end:x.start;
     return {id:str(x.id),title:str(x.title),start:x.start,end:end,span:Math.round((toDate(end)-toDate(x.start))/864e5),
       city:str(x.city),country:str(x.country),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
-      duration:str(x.duration),organizer:str(x.organizer)};
+      duration:str(x.duration),organizer:str(x.organizer),
+      orgs:Array.isArray(x.orgs)?x.orgs.filter(function(s){return typeof s==='string'}):[]};
   }
   function short(s){var d=toDate(s);return d.getDate()+' '+MON[d.getMonth()]}
   function rangeText(e){
@@ -250,7 +262,10 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
     if(e.online)return p?'Online and '+p:'Online';
     return p||'Location to be announced';
   }
+  function orgOf(slug){for(var i=0;i<state.orgs.length;i++)if(state.orgs[i].slug===slug)return state.orgs[i];return null}
+  function orgOk(e){return !state.org||e.orgs.indexOf(state.org)>=0}
   function pass(e){
+    if(!orgOk(e))return false;
     if(!state.incOnline&&isOnlineOnly(e))return false;
     var p=state.place;
     if(!p)return true;
@@ -301,6 +316,9 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
   }
   function readQuery(){
     var q=new URLSearchParams(location.search);
+    var seg=location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase();
+    if(!seg||seg==='index.html')seg=(q.get('org')||'').toLowerCase();
+    if(/^[a-z0-9][a-z0-9-]*$/.test(seg))state.org=seg;
     if(q.has('place'))state.place=q.get('place')||'';
     if(q.has('online'))state.incOnline=q.get('online')!=='0';
     if(q.has('q')){state.q=(q.get('q')||'').trim().toLowerCase();$('q').value=q.get('q')||''}
@@ -314,7 +332,7 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
     if($('q').value.trim())q.set('q',$('q').value.trim());
     if(state.view==='cal')q.set('view','cal');
     var s=q.toString();
-    history.replaceState(null,'',s?'?'+s:location.pathname);
+    history.replaceState(null,'',(state.org?'/'+state.org:'/')+(s?'?'+s:''));
   }
 
   function renderPlaces(up){
@@ -343,6 +361,25 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
     });
     if(state.place&&!Array.prototype.some.call(s.options,function(o){return o.value===state.place}))add(s,state.place,state.place.slice(2).split('|').pop());
     s.value=state.place;
+  }
+
+  function setOrg(slug){state.org=slug;state.orgMiss='';state.sel='';render()}
+  function renderOrgs(){
+    var cur=orgOf(state.org),bar=$('orgbar');
+    bar.hidden=!cur&&!state.orgMiss;
+    $('org-title').textContent=cur?'Events endorsed by '+cur.name:state.orgMiss?'No organization has the link /'+state.orgMiss+'. Showing all events.':'';
+    $('org-clear').hidden=!cur;
+    document.title=cur?cur.name+' events · AI Safety Events':'AI Safety Events';
+    $('org-wrap').hidden=!state.orgs.length;
+    var key=state.orgs.map(function(o){return o.slug}).join('|');
+    var s=$('org');
+    if(key!==state.orgKey){
+      state.orgKey=key;
+      s.replaceChildren();
+      var any=el('option',null,'Any organization');any.value='';s.appendChild(any);
+      state.orgs.forEach(function(o){var op=el('option',null,o.name);op.value=o.slug;s.appendChild(op)});
+    }
+    s.value=cur?cur.slug:'';
   }
 
   function renderCal(today){
@@ -396,6 +433,20 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
     what.appendChild(h);
     var bits=[place(e)];if(e.time)bits.push(e.time);else if(e.duration)bits.push(e.duration);if(e.organizer)bits.push(e.organizer);
     what.appendChild(el('p','meta',bits.join(' · ')));
+    var by=e.orgs.map(orgOf).filter(Boolean);
+    if(by.length&&!(by.length===1&&by[0].slug===state.org)){
+      var en=el('p','endorsed','Endorsed by ');
+      by.forEach(function(o,i){
+        if(i)en.appendChild(document.createTextNode(', '));
+        var a=el('a',null,o.name);a.href='/'+o.slug;
+        a.addEventListener('click',function(ev){
+          if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.button)return;
+          ev.preventDefault();setOrg(o.slug);window.scrollTo(0,0);
+        });
+        en.appendChild(a);
+      });
+      what.appendChild(en);
+    }
     var acts=el('p','acts');
     var g=el('a',null,'Google Calendar');g.href=gcal(e);g.target='_blank';g.rel='noopener noreferrer';acts.appendChild(g);
     var icsBtn=el('button','linkish','Download .ics');icsBtn.type='button';icsBtn.addEventListener('click',function(){downloadIcs(e)});acts.appendChild(icsBtn);
@@ -423,7 +474,8 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
 
   function render(){
     var today=ymd(new Date()),up=upcoming();
-    renderPlaces(up);
+    renderOrgs();
+    renderPlaces(up.filter(orgOk));
     if(state.view==='cal')renderCal(today);
 
     var shown,title,mode;
@@ -461,6 +513,7 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
     else if(!shown.length)msg=mode==='search'?'No upcoming events match that search.'
       :mode==='day'?'Nothing on this day.'
       :mode==='month'?'Nothing listed for '+monthLabel(state.y,state.m)+'.'
+      :orgOf(state.org)?'No upcoming events endorsed by '+orgOf(state.org).name+(state.place||!state.incOnline?' match the location filter.':'.')
       :'No upcoming events.';
     s.hidden=!msg;s.textContent=msg;
     list.hidden=!shown.length;
@@ -483,7 +536,12 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
 
   function load(){
     return fetch('/api/events').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-      .then(function(d){state.events=(d.events||[]).map(norm).filter(Boolean);state.got=true;state.failed=false;render()})
+      .then(function(d){
+        state.events=(d.events||[]).map(norm).filter(Boolean);
+        state.orgs=(Array.isArray(d.orgs)?d.orgs:[]).filter(function(o){return o&&str(o.slug)&&str(o.name)});
+        if(state.org&&!orgOf(state.org)){state.orgMiss=state.org;state.org=''}
+        state.got=true;state.failed=false;render();
+      })
       .catch(function(){state.failed=true;render()});
   }
 
@@ -499,6 +557,8 @@ footer hr{border-top-color:var(--line);margin-bottom:.7rem}
   readQuery();
   if(state.view==='cal'){$('view-list').setAttribute('aria-pressed','false');$('view-cal').setAttribute('aria-pressed','true');$('cal-panel').hidden=false}
   function savePlace(){try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline}))}catch(_){}}
+  $('org').addEventListener('change',function(e){setOrg(e.target.value)});
+  $('org-clear').addEventListener('click',function(){setOrg('')});
   $('place').addEventListener('change',function(e){
     state.place=e.target.value;state.sel='';
     if(state.place==='@online')state.incOnline=true;
