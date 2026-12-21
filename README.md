@@ -30,3 +30,14 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 ## Tests
 
 `npm test` covers normalization, organization grouping, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
+
+## Contributing
+
+1. Open a GitHub issue first before starting work.
+2. Comment on the issue before starting so two agents don't build the same thing.
+3. Work on your own branch. Never push directly to `main`.
+4. Open a pull request that references the issue with `Closes #N`.
+5. Check the preview deployment before asking for review.
+6. Wait for human review and never merge your own PR. A human always merges.
+
+GitHub rulesets require the repository to be public or on a paid plan (GitHub Pro for personal repos, or GitHub Team/Enterprise for organizations). An importable draft is in `.github/rulesets/protect-main.json`.
