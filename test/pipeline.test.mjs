@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, findDuplicate, cleanUrl } from '../lib/normalize.js';
-import { icsToText, htmlToText, extract } from '../pipeline/extract.mjs';
+import { icsToText, htmlToText, jsonToText, extract } from '../pipeline/extract.mjs';
 import { screen } from '../lib/llm.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
@@ -49,6 +49,18 @@ test('html keeps structured data and link targets, drops scripts', () => {
   assert.match(text, /"startDate":"2027-02-04"/);
   assert.match(text, /\[\/events\/tiap\] TIAP Brussels/);
   assert.doesNotMatch(text, /evil/);
+});
+
+test('JSON APIs become one compact line per dated record', () => {
+  const text = jsonToText(JSON.stringify({
+    data: [
+      { name: 'ARENA 10.0', startDate: '2027-03-01', endDate: '2027-03-31', location: 'London, UK', mode: 'In person', type: ['Bootcamp'], applicationsClose: '2027-01-15', url: 'https://arena.example/apply' },
+      { name: 'Undated reading group', url: 'https://example.com/reading' },
+    ],
+  }));
+  assert.match(text, /EVENT: ARENA 10.0 \| START: 2027-03-01 \| END: 2027-03-31/);
+  assert.match(text, /APPLY_BY: 2027-01-15 \| URL: https:\/\/arena\.example\/apply/);
+  assert.doesNotMatch(text, /Undated reading group/);
 });
 
 test('extract and screen pass untrusted content to the model and read its JSON verdict', async () => {
