@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// public/time.js is a plain browser script, so it is loaded as text.
+const localize = new Function(`${readFileSync(new URL('../public/time.js', import.meta.url), 'utf8')};return localize`)();
+
+function seen(visitor, time, event = {}) {
+  const before = process.env.TZ;
+  process.env.TZ = visitor;
+  try {
+    const e = localize({ start: '2027-01-20', end: '2027-01-20', city: '', country: '', online: true, ...event, time });
+    return [e.start, e.clock, e.time];
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+}
+
+test("online events move to the visitor's time and date", () => {
+  assert.deepEqual(seen('Europe/London', '19:00–20:30 PT'), ['2027-01-21', '03:00', '03:00–04:30 your time (20 Jan, 19:00–20:30 PT)']);
+  assert.deepEqual(seen('America/Los_Angeles', '17:30 Canberra time'), ['2027-01-19', '22:30', '22:30 your time (20 Jan, 17:30 Canberra time)']);
+  assert.deepEqual(seen('America/New_York', '10:30 US Central'), ['2027-01-20', '11:30', '11:30 your time (10:30 US Central)']);
+  assert.deepEqual(seen('Europe/London', '19:00 UK time'), ['2027-01-20', '19:00', '19:00 UK time']);
+  assert.equal(seen('Europe/London', '9:00 New York time')[1], '14:00');
+  assert.equal(seen('Europe/London', '16:00 PT', { country: 'Canada' })[1], '00:00', 'a country alone is not a place to go');
+});
+
+test('offsets and daylight saving count', () => {
+  assert.equal(seen('Europe/London', '19:00 GMT+1')[1], '18:00');
+  for (const time of ['19:00 UTC-5', '19:00 UTC−5', '19:00 UTC -5']) assert.equal(seen('Europe/London', time)[1], '00:00', time);
+  assert.equal(seen('Europe/London', '19:00 PT', { start: '2027-03-20', end: '2027-03-20' })[1], '02:00');
+  assert.equal(seen('America/New_York', '19:00 UK time', { start: '2027-03-28', end: '2027-03-28' })[1], '14:00');
+  assert.match(seen('Asia/Tokyo', '23:00–04:00 UK time', { start: '2027-03-27', end: '2027-03-27' })[2], /^08:00–12:00 /);
+});
+
+test("events with a place keep that place's time", () => {
+  assert.deepEqual(seen('Asia/Tokyo', '18:30–20:30 PT', { online: false, city: 'Oakland' }), ['2027-01-20', '18:30', '18:30–20:30 PT']);
+  assert.deepEqual(seen('Asia/Tokyo', '8:00', { city: 'Berlin', country: 'Germany' }), ['2027-01-20', '08:00', '8:00']);
+});
+
+test('unclear times stay as they were given', () => {
+  assert.deepEqual(seen('Asia/Tokyo', '19:00'), ['2027-01-20', '', '19:00 (time zone not given)']);
+  for (const time of ['', '19:00 IST', '19:00 CST', '19:00 MST', '19:00 UTC+5:30', '19:00 GMT+5.5', '19:00 GMT+5½', '19:00 GMT (+1)', '19:00 GMT/BST', '19:00 (PT)', '19:00, PT', '7:00 PM ET', '7:00–8:00pm ET', 'Evening'])
+    assert.deepEqual(seen('Asia/Tokyo', time), ['2027-01-20', '', time]);
+  assert.equal(seen('Asia/Tokyo', '19:00', { online: false })[1], '', 'no place yet');
+});
+
+test('an event that runs past midnight is not an event of two days', () => {
+  const night = localize({ start: '2027-01-19', end: '2027-01-20', city: 'Berlin', country: '', online: false, time: '23:00–01:00' });
+  assert.equal(night.end, '2027-01-19');
+});

@@ -246,6 +246,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   </footer>
 </div>
 
+<script src="/time.js"></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -277,10 +278,13 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   function norm(x){
     if(!x||!isDate(x.start)||!str(x.title))return null;
     var url=str(x.url),end=isDate(x.end)&&x.end>=x.start?x.end:x.start;
-    return {id:str(x.id),title:str(x.title),start:x.start,end:end,span:Math.round((toDate(end)-toDate(x.start))/864e5),
+    var e={id:str(x.id),title:str(x.title),start:x.start,end:end,
       city:str(x.city),country:str(x.country),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
+    localize(e);
+    e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
+    return e;
   }
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
@@ -308,6 +312,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   }
   function byStart(a,b){
     if(a.start!==b.start)return a.start<b.start?-1:1;
+    var at=a.clock||'99',bt=b.clock||'99';
+    if(at!==bt)return at<bt?-1:1;
     var ai=isIrl(a),bi=isIrl(b);
     if(ai!==bi)return ai?-1:1;
     return a.title.localeCompare(b.title);
