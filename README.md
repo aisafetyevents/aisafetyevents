@@ -10,7 +10,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page (rendering it in a browser where needed), has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
 - `sources.json`: the list of calendars. Add a line to add a source.
-- `orgs.js`, `lib/endorse.js`, `vercel.json`: org short links such as `aisafetyevents.com/stair` (see below).
+- `vercel.json`, `endorsements.js`, `lib/endorse.js`: org short links such as `aisafetyevents.com/stair`, and endorsements (see below).
 - `schema.sql`, `scripts/setup.mjs`, `data/seed.json`: tables and starter events.
 
 ## Set up (all possible from a phone browser)
@@ -28,14 +28,11 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing.
 - Review mode: add a repository variable `INGEST_MODE` with the value `review` and pipeline finds wait as `pending` instead of publishing.
 
-## Org links
+## Org links and endorsements
 
-An org can have a short link, such as `aisafetyevents.com/stair`, that opens the calendar showing only the events it endorses. Events also show an "Endorsed by" line, and the calendar has an "Endorsed by" filter.
-
-- Add or change an org in `orgs.js` and open a pull request. Each entry has a `slug` (the link), a `name`, and three ways to mark events as endorsed: `organizers` (organizer names, for the org's own events), `sources` (names from `sources.json`, for the org's own calendar) and `events` (ids of any other events it endorses; the id is the `id` field in `/api/events`).
-- `vercel.json` sends any one-word path to the calendar page, which reads the org from the address. An unknown link shows the full calendar with a note.
-- Nothing is stored in the database: `/api/events` works out the endorsing orgs on each request.
+- **Short links.** Every organization in the calendar's organization filter has a link: `aisafetyevents.com/stair`, `/pauseai`, `/controlai`, `/stop-ai` and so on (the name in lower case, spaces as dashes). It opens the normal calendar with that organization's filter on, as a list, so it suits QR codes and flyers. `vercel.json` sends any one-word path to the calendar page, which reads the organization from the address. A link no organization uses shows the full calendar with a note. Older `?org=STAIR` links keep working.
+- **Endorsements.** An organization's link shows the events it hosts. To also show an event it endorses but does not host, add the event's id to `endorsements.js` under the organization's name and open a pull request. The event then appears under that organization's filter and link, labelled "Endorsed by …". Only add an endorsement the organization asked for.
 
 ## Tests
 
-`npm test` covers normalization, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
+`npm test` covers normalization, organization grouping, endorsements and the short-link rule, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
