@@ -1,5 +1,5 @@
 {
-  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Luma calendars, Firebell), ics = iCal feed. RSS feeds work as html.",
+  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Luma calendars, Firebell), ics = iCal feed, json = JSON API. RSS feeds work as html. JSON responses are also detected automatically.",
   "sources": [
     { "name": "Firebell", "url": "https://firebell.ai/#calendar", "kind": "render" },
     { "name": "PauseAI Global", "url": "https://luma.com/PauseAI", "kind": "render" },
@@ -14,14 +14,14 @@
     { "name": "AI Safety Awareness Project", "url": "https://luma.com/aisap", "kind": "render" },
     { "name": "Trajectory Labs Toronto", "url": "https://luma.com/trajectory-labs", "kind": "render" },
     { "name": "AISafety.com events", "url": "https://aisafety.com/events", "kind": "render" },
-    { "name": "AISafety.com training", "url": "https://aisafety.com/training", "kind": "render" },
+    { "name": "AISafety.com training", "url": "https://aisafety.com/api/v1/training", "kind": "json" },
     { "name": "LessWrong events", "url": "https://www.lesswrong.com/upcomingEvents", "kind": "render" },
     { "name": "EA Forum events", "url": "https://forum.effectivealtruism.org/events", "kind": "render" },
     { "name": "AI Safety Berlin", "url": "https://aisafety.berlin/", "kind": "html" },
     { "name": "FAR.AI", "url": "https://www.far.ai/events", "kind": "html" },
     { "name": "EA Global", "url": "https://www.effectivealtruism.org/ea-global", "kind": "html" },
     { "name": "Zurich AI Safety", "url": "https://zurich.aisafety.ch/", "kind": "html" },
-    { "name": "allai.events AI safety", "url": "https://allai.events/ai-safety-events", "kind": "html" },
+    { "name": "allai.events AI safety", "url": "https://allai.events/ai-safety-events", "kind": "render" },
     { "name": "AI Conference Finder", "url": "https://aiconferencefinder.com/topics/ai-safety/", "kind": "html" },
     { "name": "Indybay calendar", "url": "https://www.indybay.org/calendar", "kind": "html" },
     { "name": "Oxford AI Safety Initiative", "url": "https://oaisi.org/", "kind": "html" },

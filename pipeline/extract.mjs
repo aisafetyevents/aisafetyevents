@@ -1,9 +1,10 @@
-// Turns one source (web page, rendered page, iCal or RSS feed) into candidate events.
+// Turns one source (web page, rendered page, iCal, JSON API or RSS feed) into candidate events.
 // Pages change shape often, so instead of brittle per-site selectors the page text goes to a small model
 // that extracts events and judges relevance in the same call.
 import { askJson, POLICY } from '../lib/llm.js';
 
-const UA = 'Mozilla/5.0 (compatible; aisafetyevents-bot/1.0; +https://aisafetyevents.com)';
+// Browser UA so calendar sites that expect a normal browser still return the public page.
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 // iCal: unfold lines, then list each VEVENT as one readable line.
 export function icsToText(ics) {
@@ -44,12 +45,55 @@ export function htmlToText(html) {
   return (blocks.length ? 'STRUCTURED DATA:\n' + blocks.join('\n') + '\n\n' : '') + 'PAGE TEXT:\n' + text.slice(0, 30000);
 }
 
+const first = (rec, keys) => {
+  for (const k of keys) {
+    const v = rec?.[k];
+    if (v == null || v === '') continue;
+    return Array.isArray(v) ? v.filter(Boolean).join(', ') : String(v);
+  }
+  return '';
+};
+
+// JSON APIs: one compact line per record so a long catalog still fits in the model context.
+export function jsonToText(body) {
+  let parsed;
+  try { parsed = JSON.parse(body); } catch { return 'JSON DATA:\n' + String(body).slice(0, 45000); }
+  const rows = Array.isArray(parsed) ? parsed
+    : Array.isArray(parsed?.data) ? parsed.data
+    : Array.isArray(parsed?.events) ? parsed.events
+    : Array.isArray(parsed?.results) ? parsed.results
+    : null;
+  if (!rows) return 'JSON DATA:\n' + JSON.stringify(parsed).slice(0, 45000);
+  const dated = rows.filter((rec) => rec && typeof rec === 'object' && first(rec, ['startDate', 'start', 'date', 'dtstart', 'startDateApprox']));
+  const use = dated.length ? dated : rows;
+  const lines = [];
+  for (const rec of use) {
+    if (!rec || typeof rec !== 'object') continue;
+    const title = first(rec, ['name', 'title', 'summary']);
+    if (!title) continue;
+    const parts = [
+      'EVENT: ' + title,
+      'START: ' + first(rec, ['startDate', 'start', 'date', 'dtstart']),
+      'END: ' + first(rec, ['endDate', 'end', 'dtend']),
+      'LOCATION: ' + first(rec, ['location', 'city', 'place']),
+      'MODE: ' + first(rec, ['mode', 'format']),
+      'TYPE: ' + first(rec, ['type', 'kind']),
+      'APPLY_BY: ' + first(rec, ['applicationsClose', 'applyBy', 'applicationDeadline']),
+      'URL: ' + first(rec, ['url', 'link', 'homepage']),
+    ];
+    const note = first(rec, ['startDateApprox', 'when']);
+    if (note) parts.push('START_NOTE: ' + note);
+    lines.push(parts.join(' | '));
+  }
+  return 'JSON RECORDS:\n' + lines.join('\n').slice(0, 45000);
+}
+
 let browser;
 // For pages that only show their events after scripts run (Luma calendars, Firebell).
 export async function render(url) {
   const { chromium } = await import('playwright');
   browser ||= await chromium.launch();
-  const ctx = await browser.newContext({ timezoneId: 'UTC', locale: 'en-US', userAgent: UA.replace('compatible; ', '') });
+  const ctx = await browser.newContext({ timezoneId: 'UTC', locale: 'en-US', userAgent: UA });
   const page = await ctx.newPage();
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -69,10 +113,13 @@ export async function closeBrowser() {
 
 export async function loadSource(src) {
   if (src.kind === 'render') return render(src.url);
-  const res = await fetch(src.url, { headers: { 'user-agent': UA, accept: 'text/html,text/calendar,application/xml;q=0.9,*/*;q=0.8' }, signal: AbortSignal.timeout(30000), redirect: 'follow' });
+  const res = await fetch(src.url, { headers: { 'user-agent': UA, accept: 'text/html,application/json,text/calendar,application/xml;q=0.9,*/*;q=0.8' }, signal: AbortSignal.timeout(30000), redirect: 'follow' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const body = await res.text();
   if (src.kind === 'ics' || body.startsWith('BEGIN:VCALENDAR')) return 'CALENDAR FEED:\n' + icsToText(body).slice(0, 45000);
+  const trimmed = body.trim();
+  const ctype = res.headers.get('content-type') || '';
+  if (src.kind === 'json' || ctype.includes('json') || trimmed.startsWith('{') || trimmed.startsWith('[')) return jsonToText(body);
   return htmlToText(body);
 }
 
@@ -89,6 +136,7 @@ Course, Fellowship, Competition, Protest, Action, Other; Action means canvassing
 cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine); relevant (true or false by the policy above);
 confidence (0-1); reason (one short clause).
 Skip anything without a clear date. Do not invent details. Answer with only this JSON: {"events":[...]}`;
-  const out = await ask(system, `SOURCE: ${src.name} (${src.url})\n\n${content.slice(0, 80000)}`, { maxTokens: 8000 });
+  const out = await ask(system, `SOURCE: ${src.name} (${src.url})\n\n${content.slice(0, 80000)}`, { maxTokens: 12000 });
+  if (Array.isArray(out)) return out;
   return Array.isArray(out.events) ? out.events : [];
 }
