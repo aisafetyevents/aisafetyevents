@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     res.status(200).json({
       // org: the organization running the event; host: the chapter or name to show; endorsedBy: slugs from orgs.js
       events: rows.map(({ status, dedupeKey, ...e }) => ({ ...e, org: hostOrg(e), host: displayOrg(e), endorsedBy: endorsers(e) })),
-      orgs: ORGS.map(({ slug, name, hue }) => ({ slug, name, hue })),
+      orgs: ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue })),
     });
   } catch (err) {
     console.error('events failed:', err.message);

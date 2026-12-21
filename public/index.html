@@ -105,6 +105,7 @@ select.pill{padding-right:1.55rem;max-width:var(--w,10.2rem);background-image:li
   color:var(--org);background:color-mix(in srgb,var(--org) 8%,var(--bg));font-weight:500;
   text-decoration:underline dotted 1.5px;text-underline-offset:.2em
 }
+.by{display:inline-block}
 .detail{display:none;margin:.7rem 0 0 5.25rem;color:var(--muted);font-size:.9rem}
 .ev.open .detail{display:block}
 .detail p{margin:0 0 .45rem}
@@ -206,7 +207,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
         <li><a href="https://luma.com/PauseAI" target="_blank" rel="noopener noreferrer">PauseAI <span>↗</span></a></li>
         <li><a href="https://act.controlai.org/" target="_blank" rel="noopener noreferrer">ControlAI <span>↗</span></a></li>
         <li><a href="https://firebell.ai/#calendar" target="_blank" rel="noopener noreferrer">Firebell <span>↗</span></a></li>
-        <li><a href="https://luma.com/stop-the-ai-race" target="_blank" rel="noopener noreferrer">STAIR <span>↗</span></a></li>
+        <li><a href="https://luma.com/stop-the-ai-race" target="_blank" rel="noopener noreferrer">Stop The AI Race <span>↗</span></a></li>
         <li><a href="https://aisafety.com/events" target="_blank" rel="noopener noreferrer">AISafety.com <span>↗</span></a></li>
         <li><a href="https://luma.com/apartresearch" target="_blank" rel="noopener noreferrer">Apart Research <span>↗</span></a></li>
         <li><a href="https://bluedot.org/events" target="_blank" rel="noopener noreferrer">BlueDot Impact <span>↗</span></a></li>
@@ -360,10 +361,13 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     if(q.get('sort')==='org')state.sort='org';
     if(state.place==='@online')state.incOnline=true;
   }
+  // Links name an organization by its slug: the one in orgs.js, or else one made from its name.
+  function slugify(name){return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')}
+  function orgSlug(name){var o=state.orgs.filter(function(o){return o.name===name})[0];return o?o.slug:slugify(name)}
   function writeQuery(){
     var q=new URLSearchParams();
     if(state.place)q.set('place',state.place);
-    if(state.org)q.set('org',state.org);
+    if(state.org)q.set('org',orgSlug(state.org));
     if(state.endorser)q.set('endorsedBy',state.endorser);
     if(!state.incOnline)q.set('online','0');
     if(state.view==='list')q.set('view','list');
@@ -406,14 +410,14 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
       if(a==='Other')return 1; if(b==='Other')return -1;
       return by[b]-by[a]||a.localeCompare(b);
     });
-    var key=names.map(function(n){return n+by[n]}).join('|')+'|'+state.org;
+    var key=names.map(function(n){return n+by[n]}).join('|')+'|'+state.org+'|'+state.orgs.length;
     if(key===state.orgKey){$('org').value=state.org;return}
     state.orgKey=key;
     var s=$('org');s.replaceChildren();
     var add=function(value,label){var o=el('option',null,label);o.value=value;s.appendChild(o)};
     add('','Any organizer');
     names.forEach(function(n){add(n,(n==='Other'?n:'Run by '+n)+' ('+by[n]+')')});
-    if(state.org&&!by[state.org])add(state.org,'Run by '+state.org);
+    if(state.org&&!by[state.org])add(state.org,'Run by '+(state.orgs.length?state.org:'…'));   // name not loaded yet
     s.value=state.org;
   }
 
@@ -422,7 +426,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     var add=function(value,label){var o=el('option',null,label);o.value=value;s.appendChild(o)};
     add('','Any endorser');
     state.orgs.forEach(function(o){add(o.slug,'Endorsed by '+o.name)});
-    if(state.endorser&&!state.orgs.length)add(state.endorser,'Endorsed by '+state.endorser);   // not loaded yet
+    if(state.endorser&&!state.orgs.length)add(state.endorser,'Endorsed by …');   // name not loaded yet
     s.value=state.endorser;
   }
 
@@ -475,7 +479,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     var meta=el('p','meta'),bits=[place(e)];
     if(e.time||e.duration)bits.push(e.time||e.duration);
     if(e.host){
-      var org=el('a','org',e.host);org.href='/?org='+encodeURIComponent(e.org);org.style.setProperty('--hue',hue(e.org));
+      var org=el('a','org',e.host);org.href='/?org='+encodeURIComponent(orgSlug(e.org));org.style.setProperty('--hue',hue(e.org));
       org.addEventListener('click',function(ev){
         if(ev.metaKey||ev.ctrlKey||ev.shiftKey)return;
         ev.preventDefault();state.endorser='';renderEndorsers();filterOrg(e.org);window.scrollTo(0,0);
@@ -483,8 +487,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
       meta.appendChild(org);meta.appendChild(document.createTextNode(' '));
     }
     var endorser=state.orgs.filter(function(o){return o.slug===state.endorser&&o.name!==e.org})[0];
-    if(endorser)bits.push(('endorsed by '+endorser.name).replace(/ /g,'\u00a0'));   // wraps as one piece
-    meta.appendChild(document.createTextNode(bits.join(' · ')));
+    meta.appendChild(document.createTextNode(bits.join(' · ')+(endorser?' · ':'')));
+    if(endorser)meta.appendChild(el('span','by','endorsed by '+(endorser.short||endorser.name)));
     what.appendChild(meta);line.appendChild(what);li.appendChild(line);
     var detail=el('div','detail');
     var extra=[rangeText(e)];
@@ -526,7 +530,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     $('sort-org').setAttribute('aria-pressed',String(sort==='org'));
     render();
   }
-  function filterOrg(name){state.org=name;state.sel='';state.open='';render()}
+  function filterOrg(name){state.org=name;$('missing').hidden=true;state.sel='';state.open='';render()}
 
   function addGroup(list,label,count,orgName){
     var li=el('li','grp');
@@ -617,11 +621,14 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
       .then(function(data){
         state.events=(data.events||[]).map(norm).filter(Boolean);
         state.orgs=data.orgs||[];
+        var linked=!state.got&&state.org&&state.orgs.map(function(o){return o.name}).concat(state.events.map(function(e){return e.org}))
+          .filter(function(n){return orgSlug(n)===slugify(state.org)})[0];
+        if(linked)state.org=linked;
         if(state.endorser&&!state.orgs.some(function(o){return o.slug===state.endorser})){state.endorser='';$('missing').hidden=false}
         renderEndorsers();
         // An org's link opens on the month of its next event, not on an empty one.
         var untouched=!state.sel&&state.y===now.getFullYear()&&state.m===now.getMonth();
-        var next=!state.got&&untouched&&state.endorser&&upcoming().filter(function(e){return pass(e)})[0];
+        var next=!state.got&&untouched&&(state.endorser||state.org)&&upcoming().filter(function(e){return pass(e)})[0];
         if(next&&next.start>ymd(new Date())){var d=toDate(next.start);state.y=d.getFullYear();state.m=d.getMonth()}
         state.got=true;state.failed=false;render();
       })
@@ -638,20 +645,20 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   $('sort-date').addEventListener('click',function(){setSort('date')});
   $('sort-org').addEventListener('click',function(){setSort('org')});
   // An org's link must show all of its events, so a location saved on an earlier visit does not apply to it.
-  try{var sv=JSON.parse(localStorage.getItem('aise-place')||'null');if(sv&&!new URLSearchParams(location.search).has('endorsedBy')&&typeof sv.p==='string'){state.place=sv.p;state.incOnline=sv.o!==false;$('inc-online').checked=state.incOnline}}catch(_){}
+  try{var sv=JSON.parse(localStorage.getItem('aise-place')||'null');if(sv&&!/[?&](org|endorsedBy)=/.test(location.search)&&typeof sv.p==='string'){state.place=sv.p;state.incOnline=sv.o!==false;$('inc-online').checked=state.incOnline}}catch(_){}
   readQuery();
   $('view-list').setAttribute('aria-pressed',String(state.view==='list'));
   $('view-cal').setAttribute('aria-pressed',String(state.view==='cal'));
   $('sort-date').setAttribute('aria-pressed',String(state.sort==='date'));
   $('sort-org').setAttribute('aria-pressed',String(state.sort==='org'));
   $('cal-panel').hidden=state.view!=='cal';
-  function savePlace(){if(state.endorser)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline}))}catch(_){}}
+  function savePlace(){if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline}))}catch(_){}}
   $('place').addEventListener('change',function(e){
     state.place=e.target.value;state.sel='';state.open='';
     if(state.place==='@online')state.incOnline=true;
     savePlace();render();
   });
-  $('org').addEventListener('change',function(e){state.org=e.target.value;state.sel='';state.open='';render()});
+  $('org').addEventListener('change',function(e){filterOrg(e.target.value)});
   $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){
     state.incOnline=e.target.checked;

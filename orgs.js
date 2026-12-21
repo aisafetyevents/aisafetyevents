@@ -2,6 +2,7 @@
 //
 //   slug          the link. Printed on QR codes and flyers, so never change it once it is in use.
 //   name          the running organization exactly as lib/org.js names it. Can change; the link stays the same.
+//   short         optional shorter name for tight spots such as "endorsed by STAIR"
 //   hue           optional color for its name, 0 to 359 around the color wheel
 //   endorsesOrgs  slugs of other organizations whose events it endorses. Not passed on: if A lists B and
 //                 B lists C, A does not endorse C's events unless A lists C too.
@@ -15,13 +16,13 @@
 // gets a new one and its entries here need updating.
 // Only add an endorsement the organization itself asked for.
 export default [
-  { slug: 'stair', name: 'STAIR', hue: 310 },
+  { slug: 'stair', name: 'Stop The AI Race', short: 'STAIR', hue: 310 },
   { slug: 'pauseai', name: 'PauseAI', hue: 350 },
   { slug: 'controlai', name: 'ControlAI', hue: 150 },
   { slug: 'firebell', name: 'Firebell', hue: 55 },
   { slug: 'stop-ai', name: 'Stop AI', hue: 25 },
   { slug: 'ban-rsi', name: 'Ban RSI', hue: 95 },
   { slug: 'iaseai', name: 'IASEAI', hue: 185 },
-  { slug: 'bluedot', name: 'BlueDot Impact', hue: 225 },
-  { slug: 'cea', name: 'Centre for Effective Altruism', hue: 265 },
+  { slug: 'bluedot', name: 'BlueDot Impact', short: 'BlueDot', hue: 225 },
+  { slug: 'cea', name: 'Centre for Effective Altruism', short: 'CEA', hue: 265 },
 ];

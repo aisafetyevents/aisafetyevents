@@ -30,7 +30,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 
 ## Organization links and endorsements
 
-`aisafetyevents.com/stair` redirects to `/?endorsedBy=stair`: the normal calendar, showing the events STAIR runs plus the events it endorses. Organizations can put that link on a QR code or flyer.
+`aisafetyevents.com/stair` redirects to `/?endorsedBy=stair`: the normal calendar, showing the events Stop The AI Race runs plus the events it endorses. Organizations can put that link on a QR code or flyer.
 
 To add an organization or change what it endorses, edit `orgs.js` and open a pull request. An organization can endorse everything another one runs (`endorsesOrgs`), leave out single events (`exclude`) and add single events from anyone (`include`).
 
