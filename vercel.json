@@ -1,0 +1,5 @@
+{
+  "redirects": [
+    { "source": "/:org([A-Za-z0-9][A-Za-z0-9-]*){/}?", "destination": "/?endorsedBy=:org", "permanent": false }
+  ]
+}

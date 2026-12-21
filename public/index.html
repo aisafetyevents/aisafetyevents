@@ -51,7 +51,7 @@ nav{display:flex;gap:.9rem;align-items:center}
   appearance:none;-webkit-appearance:none;border:0;background:var(--pill);color:var(--ink);
   border-radius:999px;padding:.4rem .8rem;min-width:0;max-width:100%
 }
-select.pill{padding-right:1.55rem;max-width:10.2rem;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+select.pill{padding-right:1.55rem;max-width:var(--w,10.2rem);background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .seg{display:flex;background:var(--pill);border-radius:999px;padding:3px}
 .seg button{background:none;border:0;padding:.32rem .7rem;border-radius:999px;cursor:pointer;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
@@ -151,6 +151,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
       <select class="pill" id="place"><option value="">Everywhere</option></select>
       <label class="sr" for="org">Organization</label>
       <select class="pill" id="org"><option value="">All orgs</option></select>
+      <label class="sr" for="endorser">Endorsed by</label>
+      <select class="pill" id="endorser" style="--w:17rem"><option value="">Any endorser</option></select>
       <label class="switch" id="inc-wrap" for="inc-online">
         <input id="inc-online" type="checkbox" checked>
         <i aria-hidden="true"></i>
@@ -165,6 +167,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
         <button id="view-list" type="button" aria-pressed="false">List</button>
       </span>
     </div>
+
+    <p class="status" id="missing" role="status" hidden>No organization has that link.</p>
 
     <div id="cal-panel">
       <div class="monthbar">
@@ -246,44 +250,9 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   var el=function(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
   var plural=function(n){return n+(n===1?' event':' events')};
   var monthLabel=function(y,m){return MONTH[m]+' '+y};
-  var compact=function(v){return str(v).toLowerCase().replace(/[^a-z0-9]+/g,'')};
-  var AGG={ 'allai.events':1,'aisafety.com/events':1,'aisafety.com/training':1,'lesswrong.com':1,'lesswrong events':1,'meetup.com':1,'luma.com':1,'indybay.org':1,'ai conference finder':1,'aiconferencefinder.com':1 };
-
-  function stripSource(source){return str(source).replace(/\s*\((?:Luma ICS|Meetup ICS|Google Calendar ICS|Luma|ICS)\)\s*$/i,'').trim()}
-  function canonicalOrg(name){
-    var n=str(name); if(!n)return '';
-    var l=n.toLowerCase(), c=compact(n);
-    if(c.indexOf('firebell')>=0)return 'Firebell';
-    if(c.indexOf('pauseai')>=0||c.indexOf('pauseia')===0||/^pause[\s-]?ia\b/.test(l))return 'PauseAI';
-    if(c.indexOf('controlai')>=0)return 'ControlAI';
-    if(c==='stair'||c.indexOf('stoptheairace')>=0||l.indexOf('stop the ai race')>=0)return 'STAIR';
-    if(c.indexOf('stopai')===0||/^stop ai\b/.test(l))return 'Stop AI';
-    if(c.indexOf('banrsi')===0||/^ban rsi\b/.test(l))return 'Ban RSI';
-    if(c==='iaseai'||l.indexOf('international association for safe')>=0)return 'IASEAI';
-    if(c==='bluedotimpact'||l==='bluedot impact'||l==='bluedot')return 'BlueDot Impact';
-    if(l==='centre for effective altruism'||l==='center for effective altruism')return 'Centre for Effective Altruism';
-    return n;
-  }
-  function hostOrg(e){
-    var organizer=str(e.organizer), source=str(e.source);
-    if(compact(source).indexOf('firebell')>=0||compact(organizer).indexOf('firebell')>=0)return 'Firebell';
-    if(organizer)return canonicalOrg(organizer);
-    var cleaned=stripSource(source);
-    if(!cleaned||AGG[cleaned.toLowerCase()]||AGG[source.toLowerCase()])return 'Other';
-    return canonicalOrg(cleaned)||'Other';
-  }
-  function displayOrg(e){
-    var organizer=str(e.organizer);
-    if(organizer){
-      if(compact(e.source).indexOf('firebell')>=0&&compact(organizer)==='katja')return 'Firebell';
-      return organizer;
-    }
-    var host=hostOrg(e);
-    return host==='Other'?'':host;
-  }
 
   var now=new Date();
-  var state={events:[],got:false,failed:false,place:'',org:'',incOnline:true,placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:''};
+  var state={events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:''};
   var weekStart=(function(){
     try{var l=new Intl.Locale(navigator.language),w=l.getWeekInfo?l.getWeekInfo():l.weekInfo;if(w&&w.firstDay)return w.firstDay%7}catch(_){}
     return 0;
@@ -298,11 +267,10 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   function norm(x){
     if(!x||!isDate(x.start)||!str(x.title))return null;
     var url=str(x.url),end=isDate(x.end)&&x.end>=x.start?x.end:x.start;
-    var e={id:str(x.id),title:str(x.title),start:x.start,end:end,span:Math.round((toDate(end)-toDate(x.start))/864e5),
+    return {id:str(x.id),title:str(x.title),start:x.start,end:end,span:Math.round((toDate(end)-toDate(x.start))/864e5),
       city:str(x.city),country:str(x.country),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
-      duration:str(x.duration),organizer:str(x.organizer),source:str(x.source),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:''};
-    e.org=hostOrg(e); e.host=displayOrg(e);
-    return e;
+      duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
+      org:str(x.org)||'Other',host:str(x.host),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
   }
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
@@ -314,6 +282,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   function pass(e, skipOrg){
     if(!state.incOnline&&isOnlineOnly(e))return false;
     if(!skipOrg&&state.org&&e.org!==state.org)return false;
+    if(state.endorser&&e.endorsedBy.indexOf(state.endorser)<0)return false;
     var p=state.place;
     if(!p)return true;
     if(p==='@online')return e.online;
@@ -369,6 +338,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     var q=new URLSearchParams(location.search);
     if(q.has('place'))state.place=q.get('place')||'';
     if(q.has('org'))state.org=q.get('org')||'';
+    if(q.has('endorsedBy'))state.endorser=(q.get('endorsedBy')||'').trim().toLowerCase();
     if(q.has('online'))state.incOnline=q.get('online')!=='0';
     if(q.get('view')==='list')state.view='list';
     if(q.get('sort')==='org')state.sort='org';
@@ -378,6 +348,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     var q=new URLSearchParams();
     if(state.place)q.set('place',state.place);
     if(state.org)q.set('org',state.org);
+    if(state.endorser)q.set('endorsedBy',state.endorser);
     if(!state.incOnline)q.set('online','0');
     if(state.view==='list')q.set('view','list');
     if(state.sort==='org')q.set('sort','org');
@@ -430,6 +401,15 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     s.value=state.org;
   }
 
+  function renderEndorsers(){
+    var s=$('endorser');s.replaceChildren();
+    var add=function(value,label){var o=el('option',null,label);o.value=value;s.appendChild(o)};
+    add('','Any endorser');
+    state.orgs.forEach(function(o){add(o.slug,'Endorsed by '+o.name)});
+    if(state.endorser&&!state.orgs.length)add(state.endorser,'Endorsed by '+state.endorser);   // not loaded yet
+    s.value=state.endorser;
+  }
+
   function renderCal(today){
     var y=state.y,m=state.m,prefix=y+'-'+pad(m+1)+'-',map={};
     state.events.forEach(function(e){
@@ -475,6 +455,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     var what=el('div');
     what.appendChild(el('h2',null,e.title));
     var bits=[place(e)];if(e.time)bits.push(e.time);else if(e.duration)bits.push(e.duration);if(e.host)bits.push(e.host);
+    var by=state.orgs.filter(function(o){return o.name!==e.org&&e.endorsedBy.indexOf(o.slug)>=0}).map(function(o){return o.name});
+    if(by.length)bits.push('Endorsed by '+by.join(', '));
     what.appendChild(el('p','meta',bits.join(' · ')));
     btn.appendChild(what);
     btn.setAttribute('aria-expanded',String(state.open===e.id));
@@ -606,7 +588,17 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
 
   function load(){
     return fetch('/api/events').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-      .then(function(d){state.events=(d.events||[]).map(norm).filter(Boolean);state.got=true;state.failed=false;render()})
+      .then(function(data){
+        state.events=(data.events||[]).map(norm).filter(Boolean);
+        state.orgs=data.orgs||[];
+        if(state.endorser&&!state.orgs.some(function(o){return o.slug===state.endorser})){state.endorser='';$('missing').hidden=false}
+        renderEndorsers();
+        // An org's link opens on the month of its next event, not on an empty one.
+        var untouched=!state.sel&&state.y===now.getFullYear()&&state.m===now.getMonth();
+        var next=!state.got&&untouched&&state.endorser&&upcoming().filter(function(e){return pass(e)})[0];
+        if(next&&next.start>ymd(new Date())){var d=toDate(next.start);state.y=d.getFullYear();state.m=d.getMonth()}
+        state.got=true;state.failed=false;render();
+      })
       .catch(function(){state.failed=true;render()});
   }
 
@@ -619,20 +611,22 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   $('view-cal').addEventListener('click',function(){setView('cal')});
   $('sort-date').addEventListener('click',function(){setSort('date')});
   $('sort-org').addEventListener('click',function(){setSort('org')});
-  try{var sv=JSON.parse(localStorage.getItem('aise-place')||'null');if(sv&&typeof sv.p==='string'){state.place=sv.p;state.incOnline=sv.o!==false;$('inc-online').checked=state.incOnline}}catch(_){}
+  // An org's link must show all of its events, so a location saved on an earlier visit does not apply to it.
+  try{var sv=JSON.parse(localStorage.getItem('aise-place')||'null');if(sv&&!new URLSearchParams(location.search).has('endorsedBy')&&typeof sv.p==='string'){state.place=sv.p;state.incOnline=sv.o!==false;$('inc-online').checked=state.incOnline}}catch(_){}
   readQuery();
   $('view-list').setAttribute('aria-pressed',String(state.view==='list'));
   $('view-cal').setAttribute('aria-pressed',String(state.view==='cal'));
   $('sort-date').setAttribute('aria-pressed',String(state.sort==='date'));
   $('sort-org').setAttribute('aria-pressed',String(state.sort==='org'));
   $('cal-panel').hidden=state.view!=='cal';
-  function savePlace(){try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline}))}catch(_){}}
+  function savePlace(){if(state.endorser)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline}))}catch(_){}}
   $('place').addEventListener('change',function(e){
     state.place=e.target.value;state.sel='';state.open='';
     if(state.place==='@online')state.incOnline=true;
     savePlace();render();
   });
   $('org').addEventListener('change',function(e){state.org=e.target.value;state.sel='';state.open='';render()});
+  $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){
     state.incOnline=e.target.checked;
     if(!state.incOnline&&state.place==='@online')state.place='';
@@ -663,7 +657,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
         form.reset();
         if(r.d.status==='published'){
           say('Posted. It is on the calendar now.');
-          var d=toDate(start);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';
+          var d=toDate(start);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.endorser='';renderEndorsers();
           return load();
         }
         say('Thanks. Your event was sent for a quick review and will appear once approved.');
@@ -672,6 +666,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
       .then(function(){send.disabled=false});
   });
 
+  renderEndorsers();
   render();
   load();
 })();
