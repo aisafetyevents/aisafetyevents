@@ -1,0 +1,32 @@
+create table if not exists events (
+  id text primary key,                         -- <start date>-<slug of title>
+  title text not null,
+  start_date date not null,
+  end_date date not null,
+  duration text not null default '',
+  city text not null default '',
+  country text not null default '',
+  online boolean not null default false,
+  type text not null default 'Other',
+  organizer text not null default '',
+  cost text not null default '',
+  apply_by date,
+  url text not null,                           -- source link, https only
+  time_text text not null default '',          -- local time with zone, as text
+  source text not null default '',
+  via text not null default 'auto',            -- auto = pipeline, post = public form
+  status text not null default 'published',    -- published | pending | rejected
+  dedupe_key text not null,                    -- <start date>|<normalized title>
+  ip_hash text,                                -- hashed, for rate limiting public posts
+  added_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists events_status_start on events (status, start_date);
+create index if not exists events_dedupe on events (dedupe_key);
+create index if not exists events_ip on events (ip_hash, added_at);
+
+create table if not exists runs (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  stats jsonb not null
+);

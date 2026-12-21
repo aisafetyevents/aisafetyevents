@@ -1,0 +1,30 @@
+{
+  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Luma calendars, Firebell), ics = iCal feed. RSS feeds work as html.",
+  "sources": [
+    { "name": "Firebell", "url": "https://firebell.ai/#calendar", "kind": "render" },
+    { "name": "PauseAI Global", "url": "https://luma.com/PauseAI", "kind": "render" },
+    { "name": "PauseAI UK", "url": "https://pauseai.uk/", "kind": "html" },
+    { "name": "PauseAI UK (Luma)", "url": "https://luma.com/pauseai.uk", "kind": "render" },
+    { "name": "PauseAI US", "url": "https://luma.com/PauseAIUS", "kind": "render" },
+    { "name": "PauseAI Australia", "url": "https://luma.com/PauseAIAustralia", "kind": "render" },
+    { "name": "PauseAI Netherlands", "url": "https://luma.com/calendar/cal-0dMbO8NmMCgRASa", "kind": "render" },
+    { "name": "AI Safety San Francisco", "url": "https://luma.com/aisafety-sf", "kind": "render" },
+    { "name": "Mox", "url": "https://luma.com/mox", "kind": "render" },
+    { "name": "BlueDot Impact", "url": "https://luma.com/bluedotevents", "kind": "render" },
+    { "name": "AI Safety Awareness Project", "url": "https://luma.com/aisap", "kind": "render" },
+    { "name": "Trajectory Labs Toronto", "url": "https://luma.com/trajectory-labs", "kind": "render" },
+    { "name": "AISafety.com events", "url": "https://aisafety.com/events", "kind": "render" },
+    { "name": "AISafety.com training", "url": "https://aisafety.com/training", "kind": "render" },
+    { "name": "LessWrong events", "url": "https://www.lesswrong.com/upcomingEvents", "kind": "render" },
+    { "name": "EA Forum events", "url": "https://forum.effectivealtruism.org/events", "kind": "render" },
+    { "name": "AI Safety Berlin", "url": "https://aisafety.berlin/", "kind": "html" },
+    { "name": "FAR.AI", "url": "https://www.far.ai/events", "kind": "html" },
+    { "name": "EA Global", "url": "https://www.effectivealtruism.org/ea-global", "kind": "html" },
+    { "name": "Zurich AI Safety", "url": "https://zurich.aisafety.ch/", "kind": "html" },
+    { "name": "allai.events AI safety", "url": "https://allai.events/ai-safety-events", "kind": "html" },
+    { "name": "AI Conference Finder", "url": "https://aiconferencefinder.com/topics/ai-safety/", "kind": "html" },
+    { "name": "Indybay calendar", "url": "https://www.indybay.org/calendar", "kind": "html" },
+    { "name": "Oxford AI Safety Initiative", "url": "https://oaisi.org/", "kind": "html" },
+    { "name": "Cambridge AI Safety Hub", "url": "https://caish.org/", "kind": "html" }
+  ]
+}

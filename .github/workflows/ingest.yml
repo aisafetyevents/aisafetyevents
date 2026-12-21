@@ -1,0 +1,40 @@
+name: Ingest events
+
+on:
+  schedule:
+    # 4 times a day (UTC): about 4:23 pm, 10:23 pm, 4:23 am and 10:23 am Pacific
+    - cron: '23 0,6,12,18 * * *'
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Dry run (find and log, write nothing)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node pipeline/run.mjs ${{ inputs.dry && '--dry' || '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INGEST_MODE: ${{ vars.INGEST_MODE }}   # set the repository variable to "review" to hold new events for approval
+          # Only needed in review mode, to email the approval links:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          REVIEW_SECRET: ${{ secrets.REVIEW_SECRET }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          SITE_URL: ${{ vars.SITE_URL }}
