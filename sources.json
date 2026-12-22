@@ -80,7 +80,6 @@
     { "name": "Safe AI Germany – SAIGE (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-FrV5p0UXBw6OgsQ", "kind": "ics", "home": "Europe/Berlin" },
     { "name": "AI Safety Bulgaria (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-k2bJxkeGfG9WEgm", "kind": "ics", "tz": "Europe/Sofia" },
     { "name": "AI Safety Türkiye", "url": "https://aisafetyturkiye.org/en/events/", "kind": "html", "tz": "Europe/Istanbul" },
-    { "name": "Effective Altruism Finland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-wV4FMn6wRdt7ApG", "kind": "ics", "tz": "Europe/Helsinki" },
     { "name": "ControlAI Austin (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-828fEG1Y4GwA2oh", "kind": "ics", "tz": "America/Chicago" },
     { "name": "ControlAI Portland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2iHPnLXe4dRT9oE", "kind": "ics", "tz": "America/Los_Angeles" },
     { "name": "ControlAI Seattle (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-ODOE059G7wY5YHI", "kind": "ics", "tz": "America/Los_Angeles" },
