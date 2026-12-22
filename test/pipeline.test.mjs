@@ -31,6 +31,8 @@ test('duplicates are caught across sources by link, key and near-identical title
   assert.ok(findDuplicate(reworded, existing));
   assert.equal(findDuplicate(otherDay, existing), null);
   assert.equal(findDuplicate(different, existing), null);
+  const site = (title, url) => normalize({ title, start: '2027-01-04', url });
+  assert.ok(findDuplicate(site('T-Minus: Generalist Bootcamp', 'https://www.tminusbootcamp.org/'), [site('T-Minus (for university AI safety group organizers)', 'https://tminusbootcamp.org')]));
 });
 
 test('cleanUrl strips tracking and invite codes', () => {
