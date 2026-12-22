@@ -58,6 +58,9 @@ for (const src of cfg.sources) {
         stats.skipped++;
         continue;
       }
+      if (dry || !dup) for (const x of lookAlikes(e, existing)) {
+        if (x !== dup && x.status === 'published') console.log(`  look ${x.id} (${x.start} ${x.time || 'no time'}, ${x.source}, ${x.url}) may also be ${e.start} ${e.title}`);
+      }
       if (dup) {
         stats.duplicates++;
         if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
@@ -67,9 +70,6 @@ for (const src of cfg.sources) {
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
       const status = mode === 'review' ? 'pending' : 'published';
       if (!dry && !(await insertEvent(e, status))) { stats.duplicates++; continue; }
-      for (const x of lookAlikes(e, existing)) {
-        if (x.status === 'published') console.log(`  look ${x.id} (${x.start} ${x.time || 'no time'}, ${x.source}, ${x.url}) may be the same event as the next line`);
-      }
       existing.push({ ...e, status });
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);
