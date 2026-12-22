@@ -184,8 +184,9 @@ test('older rows that link to the feed are matched by source, day and title', ()
 
 test('of two rows for one page a day apart, the unconverted copy goes', () => {
   const page = 'https://luma.com/ehxg74ha';
-  const good = row({ start: '2027-01-06', time: '16:00–18:00 PT', url: page });
-  const copy = row({ start: '2027-01-07', time: '00:00–02:00 UTC', url: page });
+  const title = 'Canada AI Safety - January Meetup!';
+  const good = row({ title, start: '2027-01-06', time: '16:00–18:00 PT', url: page });
+  const copy = row({ title, start: '2027-01-07', time: '00:00–02:00 UTC', url: page });
   const e = normalize({ title: 'Canada AI Safety - January Meetup!', start: '2027-01-07', url: page, time: '00:00–02:00 UTC', online: true });
   const noZone = { utcDay: '2027-01-07', utcClock: '00:00', tz: 'UTC' };
   assert.deepEqual(corrections(e, noZone, [good, copy]), { fixes: [], drop: [copy] });
@@ -193,6 +194,12 @@ test('of two rows for one page a day apart, the unconverted copy goes', () => {
   assert.deepEqual(corrections(e, noZone, [copy]), { fixes: [], drop: [] });
   const shown = { ...e, start: '2027-01-06', end: '2027-01-06', time: '16:00 PT' };
   assert.deepEqual(corrections(shown, { zoned: true }, [good, copy]).drop, [copy], 'a page read in its own zone');
+  const twin = { ...copy, url: 'https://firebell.ai/', source: 'Firebell' };
+  const lastYear = { ...twin, start: '2026-01-07', end: '2027-01-07', id: 'old' };
+  const listed = { ...shown, source: 'Firebell' };
+  assert.deepEqual(corrections(listed, { zoned: true, titleDays: ['2027-01-06'] }, [good, twin]).drop, [twin], 'a copy with another link');
+  assert.deepEqual(corrections(listed, { zoned: true, titleDays: ['2027-01-06', '2027-01-07'] }, [good, twin]).drop, [], 'held on both days');
+  if (Date.now() - Date.parse('2026-01-07') > 300 * 864e5) assert.deepEqual(corrections(listed, { zoned: true }, [good, lastYear]).drop, [lastYear], 'a copy with the wrong year');
   assert.deepEqual(corrections(shown, {}, [good, copy]).drop, [], 'a page read in an unknown zone proves nothing');
   assert.deepEqual(corrections(shown, { zoned: true }, [copy]), { fixes: [], drop: [] }, 'nothing is moved on the word of a page');
 });
