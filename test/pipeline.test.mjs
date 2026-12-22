@@ -167,6 +167,16 @@ test('a row stored on the UTC date is moved, or dropped when the right one exist
   assert.deepEqual(corrections(call, utc, [wrong, row({ start: '2026-12-21', time: '17:00 PT' })]).drop, [wrong]);
 });
 
+test('older rows that link to the feed are matched by source, day and title', () => {
+  const link = 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1';
+  const e = { ...call, title: 'Stop The AI Race Weekly Mass Call', source: 'Feed' };
+  const old = row({ start: '2026-12-22', time: '01:00–01:30 PT', url: link, source: 'Feed' });
+  assert.deepEqual(corrections(e, utc, [old]), { fixes: [{ row: old, set: { start: '2026-12-21', end: '2026-12-21', time: '17:00–17:30 PT', url: 'https://luma.com/abc' } }], drop: [] });
+  for (const other of [{ source: 'Another feed' }, { title: 'Weekly Planning Call' }, { start: '2026-12-29' }]) {
+    assert.deepEqual(corrections(e, utc, [{ ...old, ...other }]), { fixes: [], drop: [] }, JSON.stringify(other));
+  }
+});
+
 test('rows are left alone without proof', () => {
   const none = { fixes: [], drop: [] };
   const wrong = { start: '2026-12-22', time: '01:00 PT' };

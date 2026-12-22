@@ -46,7 +46,7 @@ for (const src of cfg.sources) {
       }
       let dup = findDuplicate(uncancelled(e), existing);
       // One page in a feed is one event, so a row with that page and another date is the same event, not a new one.
-      if (!dup && onePage && r.utcDay && (dup = existing.find((x) => eventPage(x.url) === page))) {
+      if (!dup && onePage && r.utcDay && (dup = existing.find((x) => eventPage(x.url) === page)) && r.tz !== 'UTC') {
         console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, the feed says ${e.start} ${e.time}: please check`);
       }
       if (!dup && findDuplicate(e, rejected)) {
