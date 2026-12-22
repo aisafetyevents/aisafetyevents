@@ -88,10 +88,11 @@
     { "name": "AI Safety Awareness Group Portland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-portland/events/ical/", "kind": "ics" },
     { "name": "NYC AI Governance & Safety (Meetup ICS)", "url": "https://www.meetup.com/nyc-ai-governance-safety/events/ical/", "kind": "ics" },
     { "name": "Toronto AI Safety (Meetup ICS)", "url": "https://www.meetup.com/toronto-ai-aligners/events/ical/", "kind": "ics" },
-    { "name": "AI Safety Poland", "url": "https://luma.com/aisafetypl", "kind": "render", "tz": "Europe/Warsaw" },
-    { "name": "Secure AI Futures Lab – SAFL", "url": "https://luma.com/safl", "kind": "render", "tz": "Asia/Kolkata" },
-    { "name": "SAIN Utrecht", "url": "https://luma.com/sain-utrecht-events", "kind": "render", "tz": "Europe/Amsterdam" },
+    { "name": "AI Safety Poland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-NVnZuKq5mAMSq4Q", "kind": "ics", "tz": "Europe/Warsaw" },
+    { "name": "Secure AI Futures Lab – SAFL (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RYw9reHZET52UXd", "kind": "ics", "tz": "Asia/Kolkata" },
+    { "name": "SAIN Utrecht (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2gYun0D26BriJ5z", "kind": "ics", "tz": "Europe/Amsterdam" },
     { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
-    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" }
+    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" },
+    { "name": "London Interface for AI Safety – LIaiSE (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-JiNHJ2Mv6I2eHzZ", "kind": "ics", "tz": "Europe/London" }
   ]
 }
