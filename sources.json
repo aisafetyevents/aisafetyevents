@@ -74,6 +74,19 @@
     { "name": "ControlAI DC (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-tRJcAAgk1FCarRi", "kind": "ics" },
     { "name": "ControlAI Boston (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-AaskvQXhKSsicBA", "kind": "ics" },
     { "name": "IASEAI upcoming events", "url": "https://iaseai.org/upcoming-events", "kind": "render" },
-    { "name": "TAIS 2027 conference", "url": "https://www.tais2027.cc/", "kind": "html" }
+    { "name": "TAIS 2027 conference", "url": "https://www.tais2027.cc/", "kind": "html" },
+    { "name": "ControlAI Austin (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-828fEG1Y4GwA2oh", "kind": "ics", "tz": "America/Chicago" },
+    { "name": "ControlAI Portland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2iHPnLXe4dRT9oE", "kind": "ics", "tz": "America/Los_Angeles" },
+    { "name": "ControlAI Phoenix (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-k8iCV5vbSdv8OF4", "kind": "ics", "tz": "America/Phoenix" },
+    { "name": "ControlAI Orlando (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-GFktDzXljeBgm16", "kind": "ics", "tz": "America/New_York" },
+    { "name": "Seattle AI Safety Coworking (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-AZXn3tupTNnUHxr", "kind": "ics", "tz": "America/Los_Angeles" },
+    { "name": "AI Safety Initiative at Georgia Tech (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Z8TvOdkc3k3HAyN", "kind": "ics", "tz": "America/New_York" },
+    { "name": "NU AI Safety (ICS)", "url": "https://nuaisafety.com/events.ics", "kind": "ics" },
+    { "name": "AI Safety Awareness Group Boston (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-boston/events/ical/", "kind": "ics" },
+    { "name": "AI Safety Awareness Group Chicago (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-chicago/events/ical/", "kind": "ics" },
+    { "name": "AI Safety Awareness Group Philadelphia (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-philadelphia/events/ical/", "kind": "ics" },
+    { "name": "AI Safety Awareness Group Portland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-portland/events/ical/", "kind": "ics" },
+    { "name": "NYC AI Governance & Safety (Meetup ICS)", "url": "https://www.meetup.com/nyc-ai-governance-safety/events/ical/", "kind": "ics" },
+    { "name": "Toronto AI Safety (Meetup ICS)", "url": "https://www.meetup.com/toronto-ai-aligners/events/ical/", "kind": "ics" }
   ]
 }
