@@ -23,7 +23,8 @@ for (const src of cfg.sources) {
     const raw = await extract(src, content, today);
     stats.candidates += raw.length;
     if (!raw.length) stats.emptySources.push(src.name);
-    const pages = (content.refs ? [...content.refs.values()] : raw).map((r) => eventPage(r.url)).filter(Boolean);
+    const pages = (content.refs ? [...content.refs.values()] : raw)
+      .flatMap((r) => [...new Set([eventPage(r.url), eventPage(r.idUrl)])]).filter(Boolean);
     let kept = 0;
     for (const r of raw) {
       if (src.kind === 'render' && src.tz) {
@@ -58,17 +59,18 @@ for (const src of cfg.sources) {
         stats.skipped++;
         continue;
       }
+      if (dry || !dup) for (const x of lookAlikes(e, existing)) {
+        if (x !== dup && x.status === 'published') console.log(`  look ${x.id} (${x.start} ${x.time || 'no time'}, ${x.source}, ${x.url}) may also be ${e.start} ${e.title}`);
+      }
       if (dup) {
         stats.duplicates++;
+        if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
         if (!dry && dup.id && (await fillMissing(dup.id, e))) stats.updated++;
         continue;
       }
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
       const status = mode === 'review' ? 'pending' : 'published';
       if (!dry && !(await insertEvent(e, status))) { stats.duplicates++; continue; }
-      for (const x of lookAlikes(e, existing)) {
-        if (x.status === 'published') console.log(`  look ${x.id} (${x.start} ${x.time || 'no time'}, ${x.source}, ${x.url}) may be the same event as the next line`);
-      }
       existing.push({ ...e, status });
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);
