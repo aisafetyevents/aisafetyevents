@@ -26,6 +26,7 @@ for (const src of cfg.sources) {
     const pages = (content.refs ? [...content.refs.values()] : raw).map((r) => eventPage(r.url)).filter(Boolean);
     let kept = 0;
     for (const r of raw) {
+      if (src.kind === 'render' && src.tz) r.zoned = true;
       const e = normalize({ ...r, source: src.name }, { base: src.url });
       if (!e || e.end < today) { stats.skipped++; continue; }
       if (r.relevant !== true || !(Number(r.confidence) >= minConfidence)) { stats.filtered++; continue; }

@@ -182,6 +182,21 @@ test('older rows that link to the feed are matched by source, day and title', ()
   }
 });
 
+test('of two rows for one page a day apart, the unconverted copy goes', () => {
+  const page = 'https://luma.com/ehxg74ha';
+  const good = row({ start: '2027-01-06', time: '16:00–18:00 PT', url: page });
+  const copy = row({ start: '2027-01-07', time: '00:00–02:00 UTC', url: page });
+  const e = normalize({ title: 'Canada AI Safety - January Meetup!', start: '2027-01-07', url: page, time: '00:00–02:00 UTC', online: true });
+  const noZone = { utcDay: '2027-01-07', utcClock: '00:00', tz: 'UTC' };
+  assert.deepEqual(corrections(e, noZone, [good, copy]), { fixes: [], drop: [copy] });
+  assert.deepEqual(corrections(e, noZone, [good]), { fixes: [], drop: [] });
+  assert.deepEqual(corrections(e, noZone, [copy]), { fixes: [], drop: [] });
+  const shown = { ...e, start: '2027-01-06', end: '2027-01-06', time: '16:00 PT' };
+  assert.deepEqual(corrections(shown, { zoned: true }, [good, copy]).drop, [copy], 'a page read in its own zone');
+  assert.deepEqual(corrections(shown, {}, [good, copy]).drop, [], 'a page read in an unknown zone proves nothing');
+  assert.deepEqual(corrections(shown, { zoned: true }, [copy]), { fixes: [], drop: [] }, 'nothing is moved on the word of a page');
+});
+
 test('rows are left alone without proof', () => {
   const none = { fixes: [], drop: [] };
   const wrong = { start: '2026-12-22', time: '01:00 PT' };
