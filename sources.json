@@ -75,6 +75,7 @@
     { "name": "ControlAI Boston (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-AaskvQXhKSsicBA", "kind": "ics" },
     { "name": "IASEAI upcoming events", "url": "https://iaseai.org/upcoming-events", "kind": "render" },
     { "name": "TAIS 2027 conference", "url": "https://www.tais2027.cc/", "kind": "html" },
+    { "name": "London Interface for AI Safety – LIaiSE (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-JiNHJ2Mv6I2eHzZ", "kind": "ics", "tz": "Europe/London" },
     { "name": "ControlAI Austin (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-828fEG1Y4GwA2oh", "kind": "ics", "tz": "America/Chicago" },
     { "name": "ControlAI Portland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2iHPnLXe4dRT9oE", "kind": "ics", "tz": "America/Los_Angeles" },
     { "name": "ControlAI Phoenix (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-k8iCV5vbSdv8OF4", "kind": "ics", "tz": "America/Phoenix" },
@@ -92,7 +93,6 @@
     { "name": "Secure AI Futures Lab – SAFL (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RYw9reHZET52UXd", "kind": "ics", "tz": "Asia/Kolkata" },
     { "name": "SAIN Utrecht (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2gYun0D26BriJ5z", "kind": "ics", "tz": "Europe/Amsterdam" },
     { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
-    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" },
-    { "name": "London Interface for AI Safety – LIaiSE (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-JiNHJ2Mv6I2eHzZ", "kind": "ics", "tz": "Europe/London" }
+    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" }
   ]
 }
