@@ -35,6 +35,14 @@ test('duplicates are caught across sources by link, key and near-identical title
   assert.ok(findDuplicate(site('T-Minus: Generalist Bootcamp', 'https://www.tminusbootcamp.org/'), [site('T-Minus (for university AI safety group organizers)', 'https://tminusbootcamp.org')]));
 });
 
+test('a row under the other address of a Luma page is the same event, even with a longer title', () => {
+  const row = normalize({ title: 'Weekly Mass Call', start: '2026-12-28', url: 'https://luma.com/event/evt-EG5ssigrW78LQzF' });
+  const e = normalize({ title: 'Stop The AI Race Weekly Mass Call', start: '2026-12-28', url: 'https://luma.com/oxmur967' });
+  assert.equal(findDuplicate(e, [row]), null);
+  assert.equal(findDuplicate(e, [row], 'https://luma.com/event/evt-EG5ssigrW78LQzF'), row);
+  assert.equal(findDuplicate({ ...e, start: '2027-01-04' }, [row], 'https://luma.com/event/evt-EG5ssigrW78LQzF'), null);
+});
+
 test('two tracks with their own pages on one site are two events', () => {
   const track = (name, url) => normalize({ title: `GovAI UK Winter Fellowship: 2027, ${name} Track`, start: '2027-01-18', city: 'London', url });
   const research = track('Research', 'https://www.governance.ai/post/winter-fellowship-2027-research-track');
