@@ -1,7 +1,8 @@
 {
-  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed (Luma calendars expose a public ICS at api.lu.ma/ics/get?entity=calendar&id=cal-...), json = JSON API. RSS feeds work as html. JSON responses are also detected automatically.",
+  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed (Luma calendars expose a public ICS at api.lu.ma/ics/get?entity=calendar&id=cal-...), json = JSON API, file = data/found.json (single events checked by hand). tz = IANA zone, only when every event of the source is in one place; a render source is also read in that zone. RSS feeds work as html. JSON responses are also detected automatically.",
   "sources": [
-    { "name": "Firebell", "url": "https://firebell.ai/#calendar", "kind": "render" },
+    { "name": "Checked by hand", "url": "https://github.com/aisafetyevents/aisafetyevents/blob/main/data/found.json", "path": "data/found.json", "kind": "file" },
+    { "name": "Firebell", "url": "https://firebell.ai/#calendar", "kind": "render", "tz": "America/Los_Angeles" },
     { "name": "PauseAI Global", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-E1qhLPs5IvlQr8S", "kind": "ics" },
     { "name": "PauseAI UK", "url": "https://pauseai.uk/", "kind": "html" },
     { "name": "PauseAI UK (Luma)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Z327EhtiFdHuVie", "kind": "ics" },

@@ -9,7 +9,9 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page (rendering it in a browser where needed), has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
-- `sources.json`: the list of calendars. Add a line to add a source.
+- `sources.json`: the list of calendars. Add a line to add a source. Give it a `tz` when all its events are in one place.
+- `data/found.json`: single events that no calendar covers, checked by hand on the organizer's page. A title starting with `Cancelled: ` relabels the event already on the site.
+- `lib/time.js`: works out local dates and times from the exact times in calendar feeds.
 - `schema.sql`, `scripts/setup.mjs`, `data/seed.json`: tables and starter events.
 
 ## Set up (all possible from a phone browser)

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, findDuplicate, cleanUrl } from '../lib/normalize.js';
-import { icsToText, icsFeedText, htmlToText, jsonToText, extract } from '../pipeline/extract.mjs';
+import { normalize, findDuplicate, cleanUrl, corrections } from '../lib/normalize.js';
+import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, LINES_PER_CALL } from '../pipeline/extract.mjs';
 import { screen } from '../lib/llm.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
@@ -39,8 +39,8 @@ test('cleanUrl strips tracking and invite codes', () => {
 
 test('iCal feeds become one line per event, with folded lines joined', () => {
   const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:AI Safety Reading\r\n  Group\r\nDTSTART;TZID=Europe/Berlin:20270112T190000\r\nLOCATION:TU Berlin\\, Institut\r\nURL:https://luma.com/u07\r\nEND:VEVENT\r\nEND:VCALENDAR';
-  const text = icsToText(ics, { today: '2026-12-21' });
-  assert.match(text, /EVENT: AI Safety Reading Group \| START: 20270112T190000 \(Europe\/Berlin\)/);
+  const text = icsFeed(ics, { today: '2026-12-21' }).lines.join('\n');
+  assert.match(text, /EVENT: AI Safety Reading Group \| START: 2027-01-12 19:00 \(Europe\/Berlin\)/);
   assert.match(text, /LOCATION: TU Berlin, Institut \| URL: https:\/\/luma\.com\/u07/);
 });
 
@@ -65,7 +65,7 @@ test('iCal loader drops past events and sorts upcoming ones before the 45k trunc
     return `EVENT: ${title} | START: 20240101T120000Z (UTC) | END: 20240101T130000Z (UTC) | LOCATION:  | URL: `;
   }).join('\n');
   assert.ok(unfilteredPast.length > 45000, 'fixture must exceed the truncation limit if past events were kept');
-  const text = icsFeedText(ics, today);
+  const text = icsFeed(ics, { today }).lines.join('\n');
   assert.ok(text.length <= 45000);
   assert.match(text, /EVENT: Soonest upcoming meetup/);
   assert.match(text, /EVENT: Later upcoming workshop/);
@@ -83,12 +83,12 @@ test('html keeps structured data and link targets, drops scripts', () => {
 });
 
 test('JSON APIs become one compact line per dated record', () => {
-  const text = jsonToText(JSON.stringify({
+  const text = jsonFeed(JSON.stringify({
     data: [
       { name: 'ARENA 10.0', startDate: '2027-03-01', endDate: '2027-03-31', location: 'London, UK', mode: 'In person', type: ['Bootcamp'], applicationsClose: '2027-01-15', url: 'https://arena.example/apply' },
       { name: 'Undated reading group', url: 'https://example.com/reading' },
     ],
-  }));
+  })).lines.join('\n');
   assert.match(text, /EVENT: ARENA 10.0 \| START: 2027-03-01 \| END: 2027-03-31/);
   assert.match(text, /APPLY_BY: 2027-01-15 \| URL: https:\/\/arena\.example\/apply/);
   assert.doesNotMatch(text, /Undated reading group/);
@@ -106,4 +106,87 @@ test('extract and screen pass untrusted content to the model and read its JSON v
   assert.equal(found.filter((r) => r.relevant).length, 1);
   const verdict = await screen({ title: 'Buy followers', start: '2027-01-01', url: 'https://spam.example' }, fake);
   assert.deepEqual(verdict, { keep: false, confidence: 0.95, category: 'spam', reason: 'advert' });
+});
+
+const feed = (...events) => 'BEGIN:VCALENDAR\r\n' + events.map((lines) => ['BEGIN:VEVENT', ...lines, 'END:VEVENT'].join('\r\n')).join('\r\n') + '\r\nEND:VCALENDAR';
+const answer = (...events) => async () => ({ events: events.map((e) => ({ relevant: true, confidence: 0.9, ...e })) });
+const source = { name: 'Feed', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1' };
+
+test('feed times are set by code, whatever date the model wrote', async () => {
+  const call = ['SUMMARY:Weekly Mass Call', 'DTSTART:20261222T010000Z', 'DTEND:20261222T013000Z', 'UID:evt-abc@events.lu.ma', 'DESCRIPTION:Get up-to-date information at: https://luma.com/4x2bg2l7\\n\\nHosted by'];
+  const model = answer({ ref: 1, title: 'Weekly Mass Call', start: '2026-12-22', end: '2026-12-22', time: '01:00 PT', tz: 'America/Los_Angeles', url: '' });
+  const [e] = await extract(source, icsFeed(feed(call), { today: '2026-12-21' }), '2026-12-21', model);
+  assert.deepEqual([e.start, e.end, e.time, e.url, e.tzKnown], ['2026-12-21', '2026-12-21', '17:00–17:30 PT', 'https://luma.com/4x2bg2l7', false]);
+  const [set] = await extract(source, icsFeed(feed(call), { today: '2026-12-21', tz: 'America/New_York' }), '2026-12-21', model);
+  assert.deepEqual([set.start, set.time, set.tzKnown], ['2026-12-21', '20:00–20:30 ET', true], "the source's own zone wins over the model's");
+});
+
+test('all-day events, events past midnight, and events without a link or a zone', async () => {
+  const ics = feed(
+    ['SUMMARY:Retreat', 'DTSTART;VALUE=DATE:20270110', 'DTEND;VALUE=DATE:20270113', 'URL:https://a.example/retreat'],
+    ['SUMMARY:Party', 'DTSTART;TZID=Europe/Berlin:20270115T220000', 'DTEND;TZID=Europe/Berlin:20270116T010000', 'UID:evt-xyz@events.lu.ma'],
+    ['SUMMARY:Call', 'DTSTART:20270120T170000Z', 'URL:https://a.example/call'],
+  );
+  const found = await extract(source, icsFeed(ics, { today: '2026-12-21' }), '2026-12-21', answer(
+    { ref: 1, title: 'Retreat', start: '2027-01-09' }, { ref: 2, title: 'Party', start: '2027-01-15' }, { ref: 3, title: 'Call', start: '2027-01-20', tz: 'Nowhere/Town' }, { title: 'Invented', start: '2027-01-21' },
+  ));
+  assert.deepEqual(found.map((e) => [e.start, e.end, e.time, e.url]), [
+    ['2027-01-10', '2027-01-12', '', 'https://a.example/retreat'],
+    ['2027-01-15', '2027-01-15', '22:00–01:00 CET', 'https://luma.com/event/evt-xyz'],
+    ['2027-01-20', '2027-01-20', '17:00 UTC', 'https://a.example/call'],
+  ]);
+});
+
+test('long feeds go to the model in parts', async () => {
+  const lines = Array.from({ length: LINES_PER_CALL + 5 }, (_, i) => ({ name: 'Event ' + i, startDate: '2027-02-01', url: 'https://a.example/' + i }));
+  const sizes = [];
+  await extract(source, jsonFeed(JSON.stringify(lines)), '2026-12-21', async (_, user) => { sizes.push(user.match(/EVENT:/g).length); return { events: [] }; });
+  assert.deepEqual(sizes, [LINES_PER_CALL, 5]);
+});
+
+test('normalize refuses feed links and repairs a year that is one too early', () => {
+  const e = { title: 'X', start: '2027-01-05' };
+  for (const url of ['https://api.lu.ma/ics/get?entity=calendar&id=cal-1', 'https://a.example/events.ics', 'https://www.meetup.com/g/events/ical/']) assert.equal(normalize({ ...e, url }), null, url);
+  const today = '2026-12-21';
+  const url = 'https://partiful.com/e/iHt0';
+  assert.equal(normalize({ title: 'Talk', start: '2025-12-24', end: '2026-12-24', url }, { today }).start, '2026-12-24');
+  assert.equal(normalize({ title: 'Fellowship', type: 'Fellowship', start: '2025-12-24', end: '2026-12-24', url }, { today }).start, '2025-12-24');
+});
+
+const row = (r) => ({ via: 'auto', url: 'https://luma.com/abc', title: 'Weekly Mass Call', time: '', ...r, id: r.id || r.start + '-x' });
+const call = normalize({ title: 'Weekly Mass Call', start: '2026-12-21', url: 'https://luma.com/abc', time: '17:00–17:30 PT' });
+const utc = { utcDay: '2026-12-22', utcClock: '01:00' };
+
+test('a row stored on the UTC date is moved, or dropped when the right one exists', () => {
+  const wrong = row({ start: '2026-12-22', time: '01:00–01:30 PT', url: 'https://lu.ma/abc' });
+  assert.deepEqual(corrections(call, utc, [wrong]), { fixes: [{ row: wrong, set: { start: '2026-12-21', end: '2026-12-21', time: '17:00–17:30 PT' } }], drop: [] });
+  assert.deepEqual(corrections(call, utc, [wrong, row({ start: '2026-12-21', time: '17:00 PT' })]).drop, [wrong]);
+});
+
+test('rows are left alone without proof', () => {
+  const none = { fixes: [], drop: [] };
+  const wrong = { start: '2026-12-22', time: '01:00 PT' };
+  assert.deepEqual(corrections(call, utc, [row({ ...wrong, via: 'post' })]), none, 'posted by a person');
+  assert.deepEqual(corrections(call, utc, [row({ ...wrong, url: 'https://luma.com/other' })]), none, 'another event');
+  assert.deepEqual(corrections(call, utc, [row({ start: '2026-12-28' })]), none, 'zone read by the model and not the UTC date');
+  assert.deepEqual(corrections(call, utc, [row(wrong)], false), none, 'several events share the link');
+  assert.deepEqual(corrections({ ...call, time: '03:00–03:30 Tokyo time' }, utc, [row(wrong)]), none, 'the model read the wrong place');
+  assert.deepEqual(corrections(call, {}, [row(wrong)]), none, 'no exact time');
+});
+
+test('a moved event is followed when the zone is known, and a UTC clock on the right day is replaced', () => {
+  const known = { ...utc, tzKnown: true };
+  assert.equal(corrections(call, known, [row({ start: '2026-12-28' })]).fixes[0].set.start, '2026-12-21');
+  assert.deepEqual(corrections(call, known, [row({ start: '2026-12-21', time: '01:00-00:00 PT' })]).fixes[0].set, { time: '17:00–17:30 PT' });
+  assert.deepEqual(corrections(call, known, [row({ start: '2026-12-21', time: '17:00 PT' })]).fixes, []);
+});
+
+test('checked events correct the time, cancel a listed one and replace a feed link', () => {
+  assert.deepEqual(corrections(call, { checked: true }, [row({ start: '2026-12-21', time: '01:30 PT' })]).fixes[0].set, { time: '17:00–17:30 PT' });
+  const { ready: [raw] } = foundEvents('{"events":[{"title":"Cancelled: The Trusted AI Social","start":"2027-01-06","url":"https://www.meetup.com/g/events/abc/"}]}');
+  const e = normalize(raw);
+  const listed = row({ start: '2027-01-06', title: 'The Trusted AI Social: Drinks & Conversations', url: 'https://www.meetup.com/g/events/abc/' });
+  assert.deepEqual(corrections(e, raw, [listed]).fixes, [{ row: listed, set: { title: 'Cancelled: The Trusted AI Social: Drinks & Conversations' } }]);
+  const feedLink = row({ start: '2026-12-21', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1' });
+  assert.deepEqual(corrections(call, {}, [feedLink]).fixes, [{ row: feedLink, set: { url: 'https://luma.com/abc' } }]);
 });
