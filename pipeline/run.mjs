@@ -60,6 +60,7 @@ for (const src of cfg.sources) {
       }
       if (dup) {
         stats.duplicates++;
+        if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
         if (!dry && dup.id && (await fillMissing(dup.id, e))) stats.updated++;
         continue;
       }
