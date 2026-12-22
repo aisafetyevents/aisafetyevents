@@ -172,6 +172,9 @@ test('older rows that link to the feed are matched by source, day and title', ()
   const e = { ...call, title: 'Stop The AI Race Weekly Mass Call', source: 'Feed' };
   const old = row({ start: '2026-12-22', time: '01:00–01:30 PT', url: link, source: 'Feed' });
   assert.deepEqual(corrections(e, utc, [old]), { fixes: [{ row: old, set: { start: '2026-12-21', end: '2026-12-21', time: '17:00–17:30 PT', url: 'https://luma.com/abc' } }], drop: [] });
+  const viaCalendar = { ...old, url: 'https://luma.com/stop-the-ai-race' };
+  assert.equal(corrections(e, utc, [viaCalendar]).fixes[0].set.url, 'https://luma.com/abc', 'a link to the calendar page');
+  assert.deepEqual(corrections(e, utc, [viaCalendar], ['luma.com/abc', 'luma.com/stop-the-ai-race']).fixes, [], 'that page is another event of the feed');
   for (const other of [{ source: 'Another feed' }, { title: 'Weekly Planning Call' }, { start: '2026-12-29' }]) {
     assert.deepEqual(corrections(e, utc, [{ ...old, ...other }]), { fixes: [], drop: [] }, JSON.stringify(other));
   }
@@ -183,7 +186,7 @@ test('rows are left alone without proof', () => {
   assert.deepEqual(corrections(call, utc, [row({ ...wrong, via: 'post' })]), none, 'posted by a person');
   assert.deepEqual(corrections(call, utc, [row({ ...wrong, url: 'https://luma.com/other' })]), none, 'another event');
   assert.deepEqual(corrections(call, utc, [row({ start: '2026-12-28' })]), none, 'zone read by the model and not the UTC date');
-  assert.deepEqual(corrections(call, utc, [row(wrong)], false), none, 'several events share the link');
+  assert.deepEqual(corrections(call, utc, [row(wrong)], ['luma.com/abc', 'luma.com/abc']), none, 'several events share the link');
   assert.deepEqual(corrections({ ...call, time: '03:00–03:30 Tokyo time' }, utc, [row(wrong)]), none, 'the model read the wrong place');
   assert.deepEqual(corrections(call, {}, [row(wrong)]), none, 'no exact time');
 });

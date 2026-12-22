@@ -1,7 +1,7 @@
 // Ingestion run: collect -> extract + relevance -> normalize -> dedupe -> write -> log.
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile } from 'node:fs/promises';
-import { normalize, findDuplicate, corrections, eventPage, isCancelled, uncancelled } from '../lib/normalize.js';
+import { normalize, findDuplicate, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun } from '../lib/db.js';
 import { loadSource, extract, closeBrowser } from './extract.mjs';
 
@@ -23,7 +23,7 @@ for (const src of cfg.sources) {
     const raw = await extract(src, content, today);
     stats.candidates += raw.length;
     if (!raw.length) stats.emptySources.push(src.name);
-    const pages = raw.map((r) => eventPage(r.url)).filter(Boolean);
+    const pages = (content.refs ? [...content.refs.values()] : raw).map((r) => eventPage(r.url)).filter(Boolean);
     let kept = 0;
     for (const r of raw) {
       const e = normalize({ ...r, source: src.name }, { base: src.url });
@@ -31,7 +31,7 @@ for (const src of cfg.sources) {
       if (r.relevant !== true || !(Number(r.confidence) >= minConfidence)) { stats.filtered++; continue; }
       const page = eventPage(e.url);
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
-      const { fixes, drop } = corrections(e, r, existing, onePage);
+      const { fixes, drop } = corrections(e, r, existing, pages);
       for (const { row, set } of fixes) {
         console.log(`  fix  ${row.id} (${row.start} ${row.time || 'no time'}): ${JSON.stringify(set)}`);
         if (!dry && !(await correctEvent(row.id, set))) continue;
@@ -62,6 +62,9 @@ for (const src of cfg.sources) {
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
       const status = mode === 'review' ? 'pending' : 'published';
       if (!dry && !(await insertEvent(e, status))) { stats.duplicates++; continue; }
+      for (const x of lookAlikes(e, existing)) {
+        if (x.status === 'published') console.log(`  look ${x.id} (${x.start} ${x.time || 'no time'}, ${x.source}, ${x.url}) may be the same event as the next line`);
+      }
       existing.push({ ...e, status });
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);

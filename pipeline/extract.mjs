@@ -227,7 +227,7 @@ function applyFeedTimes(r, refs) {
     if (!ref.start.clock) out.time = '';
     return out;
   }
-  const tz = ref.knownTz || validZone(r.tz) || ref.homeTz || 'UTC';
+  const tz = ref.knownTz || (isUtc(r.tz) ? '' : validZone(r.tz)) || ref.homeTz || 'UTC';
   const utc = wallClock(ref.start.ms, 'UTC');
   return { ...out, ...localTimes(ref.start.ms, ref.end?.ms, tz), tz, tzKnown: Boolean(ref.knownTz), utcDay: utc.day, utcClock: utc.clock };
 }
