@@ -9,9 +9,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page (rendering it in a browser where needed), has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
-- `sources.json`: the list of calendars. Add a line to add a source. Give it a `tz` when all its events are in one place.
-- `data/found.json`: single events that no calendar covers, checked by hand on the organizer's page. A title starting with `Cancelled: ` relabels the event already on the site.
-- `lib/time.js`: works out local dates and times from the exact times in calendar feeds.
+- `sources.json`: the list of calendars. Add a line to add a source.
 - `schema.sql`, `scripts/setup.mjs`, `data/seed.json`: tables and starter events.
 
 ## Set up (all possible from a phone browser)
@@ -27,6 +25,8 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 
 - It runs four times a day on its own (`.github/workflows/ingest.yml`).
 - Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing.
+- Dates and times: `lib/time.js` works them out from the exact times in calendar feeds. In `sources.json`, give a source a `tz` when all its events are in one place.
+- Single events: `data/found.json` holds events that no calendar covers, checked by hand on the organizer's page. A title starting with `Cancelled: ` relabels the event already on the site.
 - Review mode: add a repository variable `INGEST_MODE` with the value `review` and pipeline finds wait as `pending` instead of publishing.
 
 ## Tests
