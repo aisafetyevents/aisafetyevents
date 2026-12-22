@@ -23,7 +23,8 @@ for (const src of cfg.sources) {
     const raw = await extract(src, content, today);
     stats.candidates += raw.length;
     if (!raw.length) stats.emptySources.push(src.name);
-    const pages = (content.refs ? [...content.refs.values()] : raw).map((r) => eventPage(r.url)).filter(Boolean);
+    const pages = (content.refs ? [...content.refs.values()] : raw)
+      .flatMap((r) => [...new Set([eventPage(r.url), eventPage(r.idUrl)])]).filter(Boolean);
     let kept = 0;
     for (const r of raw) {
       if (src.kind === 'render' && src.tz) {

@@ -30,13 +30,17 @@ function eventEndDate(ev) {
 
 const EVENT_PAGE = /https:\/\/(?:lu\.ma|luma\.com|(?:www\.)?partiful\.com\/e|(?:www\.)?meetup\.com\/[\w-]+\/events)\/[\w/-]+/;
 
-// Luma feeds have no URL line: the link is in the description, and the id in the UID also opens the page.
+// Luma opens the same page under the event's id, which its feeds give in the UID.
+const idLink = (ev) => {
+  const uid = String(ev.UID || '').match(/^(evt-\w+)@/);
+  return uid ? 'https://luma.com/event/' + uid[1] : '';
+};
+
+// Luma feeds have no URL line: the link is in the description.
 function eventLink(ev) {
   if (ev.URL) return ev.URL;
   const inText = [ev.DESCRIPTION, ev.LOCATION].map((t) => (String(t || '').match(EVENT_PAGE) || [])[0]).find(Boolean);
-  if (inText) return inText;
-  const uid = String(ev.UID || '').match(/^(evt-\w+)@/);
-  return uid ? 'https://luma.com/event/' + uid[1] : '';
+  return inText || idLink(ev);
 }
 
 const show = (t, tz) => {
@@ -99,7 +103,7 @@ export function icsFeed(ics, { today = utcToday(), tz = '', home = '' } = {}) {
     if (size > ICS_TEXT_LIMIT) break; // keeps the soonest events
     lines.push(line);
     refs.set(ref, {
-      start: ev.start, end: ev.end, lastDay: eventEndDate(ev), url: eventLink(ev), cancelled: ev.STATUS === 'CANCELLED',
+      start: ev.start, end: ev.end, lastDay: eventEndDate(ev), url: eventLink(ev), idUrl: idLink(ev), cancelled: ev.STATUS === 'CANCELLED',
       knownTz: ev.start?.tz || tz, homeTz: home || (isUtc(calendarTz) ? '' : calendarTz),
     });
   }
@@ -218,7 +222,7 @@ function applyFeedTimes(r, refs) {
   const sameUrl = r.url ? [...refs.values()].filter((x) => x.url === r.url) : [];
   const ref = sameUrl.length === 1 ? sameUrl[0] : refs.get(Number(r.ref));
   if (!ref) return null; // cannot be traced to a line in the feed
-  const out = { ...r, url: ref.url || r.url };
+  const out = { ...r, url: ref.url || r.url, idUrl: ref.idUrl };
   if (ref.cancelled && !/^cancell?ed/i.test(String(r.title))) out.title = 'Cancelled: ' + r.title;
   if (!ref.start) return out;
   if (ref.start.ms == null) {
