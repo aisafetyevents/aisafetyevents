@@ -200,6 +200,12 @@ test('of two rows for one page a day apart, the unconverted copy goes', () => {
   assert.deepEqual(corrections(listed, { zoned: true, titleDays: ['2027-01-06'] }, [good, twin]).drop, [twin], 'a copy with another link');
   assert.deepEqual(corrections(listed, { zoned: true, titleDays: ['2027-01-06', '2027-01-07'] }, [good, twin]).drop, [], 'held on both days');
   if (Date.now() - Date.parse('2026-01-07') > 300 * 864e5) assert.deepEqual(corrections(listed, { zoned: true }, [good, lastYear]).drop, [lastYear], 'a copy with the wrong year');
+  const noLink = { ...listed, url: 'https://firebell.ai/' };
+  assert.deepEqual(corrections(noLink, { zoned: true, titleDays: ['2027-01-06'] }, [good, twin]).drop, [twin], 'the page left out the link');
+  const byId = row({ title, start: '2027-01-06', time: '16:00–18:00 PT', url: 'https://luma.com/event/evt-abc', id: 'by-id' });
+  const zone = { ...noZone, tz: 'America/Vancouver', idUrl: 'https://luma.com/event/evt-abc' };
+  assert.deepEqual(corrections(shown, zone, [good, byId]).drop, [byId], 'listed under both addresses of its page');
+  assert.deepEqual(corrections(shown, { ...zone, idUrl: 'https://luma.com/event/evt-xyz' }, [good, byId], ['luma.com/ehxg74ha', 'luma.com/event/evt-xyz', 'luma.com/event/evt-abc']).drop, [], 'the id of another event');
   assert.deepEqual(corrections(shown, {}, [good, copy]).drop, [], 'a page read in an unknown zone proves nothing');
   assert.deepEqual(corrections(shown, { zoned: true }, [copy]), { fixes: [], drop: [] }, 'nothing is moved on the word of a page');
 });
