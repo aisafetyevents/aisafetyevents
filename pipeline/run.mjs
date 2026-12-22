@@ -2,7 +2,7 @@
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile } from 'node:fs/promises';
 import { normalize, findDuplicate, corrections, eventPage, isCancelled, uncancelled } from '../lib/normalize.js';
-import { listFrom, insertEvent, fillMissing, correctEvent, setStatus, logRun } from '../lib/db.js';
+import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun } from '../lib/db.js';
 import { loadSource, extract, closeBrowser } from './extract.mjs';
 
 const dry = process.argv.includes('--dry');
@@ -14,7 +14,8 @@ const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url
 const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
 const existing = await listFrom(today); // a database failure here should fail the run loudly
-console.log(`Loaded ${existing.length} current events. Mode: ${mode}${dry ? ' (dry run)' : ''}`);
+const rejected = await listRejected(today);
+console.log(`Loaded ${existing.length} current events, ${rejected.length} rejected. Mode: ${mode}${dry ? ' (dry run)' : ''}`);
 
 for (const src of cfg.sources) {
   try {
@@ -29,7 +30,8 @@ for (const src of cfg.sources) {
       if (!e || e.end < today) { stats.skipped++; continue; }
       if (r.relevant !== true || !(Number(r.confidence) >= minConfidence)) { stats.filtered++; continue; }
       const page = eventPage(e.url);
-      const { fixes, drop } = corrections(e, r, existing, pages.filter((p) => p === page).length === 1);
+      const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
+      const { fixes, drop } = corrections(e, r, existing, onePage);
       for (const { row, set } of fixes) {
         console.log(`  fix  ${row.id} (${row.start} ${row.time || 'no time'}): ${JSON.stringify(set)}`);
         if (!dry && !(await correctEvent(row.id, set))) continue;
@@ -42,7 +44,16 @@ for (const src of cfg.sources) {
         existing.splice(existing.indexOf(row), 1);
         stats.removed++;
       }
-      const dup = findDuplicate(uncancelled(e), existing);
+      let dup = findDuplicate(uncancelled(e), existing);
+      // One page in a feed is one event, so a row with that page and another date is the same event, not a new one.
+      if (!dup && onePage && r.utcDay && (dup = existing.find((x) => eventPage(x.url) === page))) {
+        console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, the feed says ${e.start} ${e.time}: please check`);
+      }
+      if (!dup && findDuplicate(e, rejected)) {
+        console.log(`  skip ${e.start} ${e.title}: rejected earlier`);
+        stats.skipped++;
+        continue;
+      }
       if (dup) {
         stats.duplicates++;
         if (!dry && dup.id && (await fillMissing(dup.id, e))) stats.updated++;
@@ -57,7 +68,7 @@ for (const src of cfg.sources) {
       if (status === 'pending') stats.pending++; else stats.added++;
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
-    console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new`);
+    console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new${content.note ? ` (${content.note})` : ''}`);
   } catch (err) {
     stats.failedSources.push({ name: src.name, reason: String(err.message || err).slice(0, 200) });
     console.log(`FAIL ${src.name}: ${err.message}`);

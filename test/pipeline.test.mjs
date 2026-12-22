@@ -87,11 +87,12 @@ test('JSON APIs become one compact line per dated record', () => {
     data: [
       { name: 'ARENA 10.0', startDate: '2027-03-01', endDate: '2027-03-31', location: 'London, UK', mode: 'In person', type: ['Bootcamp'], applicationsClose: '2027-01-15', url: 'https://arena.example/apply' },
       { name: 'Undated reading group', url: 'https://example.com/reading' },
+      { name: 'Early 2027 residency', startDate: '2027-01-01', startDateApprox: 'Early 2027', url: 'https://example.com/residency' },
     ],
   })).lines.join('\n');
   assert.match(text, /EVENT: ARENA 10.0 \| START: 2027-03-01 \| END: 2027-03-31/);
   assert.match(text, /APPLY_BY: 2027-01-15 \| URL: https:\/\/arena\.example\/apply/);
-  assert.doesNotMatch(text, /Undated reading group/);
+  assert.doesNotMatch(text, /Undated reading group|Early 2027/);
 });
 
 test('extract and screen pass untrusted content to the model and read its JSON verdict', async () => {
@@ -119,6 +120,9 @@ test('feed times are set by code, whatever date the model wrote', async () => {
   assert.deepEqual([e.start, e.end, e.time, e.url, e.tzKnown], ['2026-12-21', '2026-12-21', '17:00–17:30 PT', 'https://luma.com/4x2bg2l7', false]);
   const [set] = await extract(source, icsFeed(feed(call), { today: '2026-12-21', tz: 'America/New_York' }), '2026-12-21', model);
   assert.deepEqual([set.start, set.time, set.tzKnown], ['2026-12-21', '20:00–20:30 ET', true], "the source's own zone wins over the model's");
+  const home = icsFeed(feed(call), { today: '2026-12-21', home: 'America/Los_Angeles' });
+  const [unsure] = await extract(source, home, '2026-12-21', answer({ ref: 1, title: 'Weekly Mass Call', start: '2026-12-22', tz: '' }));
+  assert.deepEqual([unsure.start, unsure.time], ['2026-12-21', '17:00–17:30 PT'], 'the home zone counts when the model cannot tell');
 });
 
 test('all-day events, events past midnight, and events without a link or a zone', async () => {
@@ -179,6 +183,11 @@ test('a moved event is followed when the zone is known, and a UTC clock on the r
   assert.equal(corrections(call, known, [row({ start: '2026-12-28' })]).fixes[0].set.start, '2026-12-21');
   assert.deepEqual(corrections(call, known, [row({ start: '2026-12-21', time: '01:00-00:00 PT' })]).fixes[0].set, { time: '17:00–17:30 PT' });
   assert.deepEqual(corrections(call, known, [row({ start: '2026-12-21', time: '17:00 PT' })]).fixes, []);
+  const rally = row({ start: '2026-12-21', time: '15:00-17:00 UTC' });
+  const madrid = { ...call, city: 'Madrid', time: '16:00–18:00 CET' };
+  const read = { utcDay: '2026-12-21', utcClock: '15:00', tz: 'Europe/Madrid' };
+  assert.deepEqual(corrections(madrid, read, [rally]).fixes[0].set, { time: '16:00–18:00 CET' }, 'in person but shown in UTC');
+  assert.deepEqual(corrections({ ...madrid, online: true }, read, [rally]).fixes, [], 'UTC is a fair way to show an online call');
 });
 
 test('checked events correct the time, cancel a listed one and replace a feed link', () => {

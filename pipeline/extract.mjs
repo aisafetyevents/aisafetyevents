@@ -78,13 +78,14 @@ const sortKey = (ev) => (ev.start ? ev.start.day || wallClock(ev.start.ms, 'UTC'
 
 // Drop events that ended before yesterday, then list upcoming events soonest first.
 // refs holds each event's exact times by its REF number, so extract() can set them after the model has read the text.
-export function icsFeed(ics, { today = utcToday(), tz = '' } = {}) {
+export function icsFeed(ics, { today = utcToday(), tz = '', home = '' } = {}) {
   const cutoff = addDays(today, -1);
   const calendarTz = validZone((ics.match(/^X-WR-TIMEZONE:(\S+)/m) || [])[1]);
   const refs = new Map();
   const lines = [];
   let size = 0;
-  const events = parseIcsEvents(ics)
+  const all = parseIcsEvents(ics);
+  const events = all
     .filter((ev) => ev.SUMMARY)
     .filter((ev) => {
       const end = eventEndDate(ev);
@@ -99,10 +100,10 @@ export function icsFeed(ics, { today = utcToday(), tz = '' } = {}) {
     lines.push(line);
     refs.set(ref, {
       start: ev.start, end: ev.end, lastDay: eventEndDate(ev), url: eventLink(ev), cancelled: ev.STATUS === 'CANCELLED',
-      knownTz: ev.start?.tz || tz, calendarTz: isUtc(calendarTz) ? '' : calendarTz,
+      knownTz: ev.start?.tz || tz, homeTz: home || (isUtc(calendarTz) ? '' : calendarTz),
     });
   }
-  return { header: 'CALENDAR FEED:', lines, refs };
+  return { header: 'CALENDAR FEED:', lines, refs, note: `feed has ${all.length} events, ${events.length} upcoming` };
 }
 
 // HTML: keep structured data blocks (they often hold exact dates) plus the visible text.
@@ -140,13 +141,13 @@ export function jsonFeed(body) {
     : Array.isArray(parsed?.results) ? parsed.results
     : null;
   if (!rows) return { header: 'JSON DATA:', lines: [JSON.stringify(parsed).slice(0, 45000)] };
-  const dated = rows.filter((rec) => rec && typeof rec === 'object' && first(rec, ['startDate', 'start', 'date', 'dtstart', 'startDateApprox']));
+  const dated = rows.filter((rec) => rec && typeof rec === 'object' && first(rec, ['startDate', 'start', 'date', 'dtstart']));
   const use = dated.length ? dated : rows;
   const lines = [];
   for (const rec of use) {
     if (!rec || typeof rec !== 'object') continue;
     const title = first(rec, ['name', 'title', 'summary']);
-    if (!title) continue;
+    if (!title || rec.startDateApprox) continue; // only events with a definite day
     const parts = [
       'EVENT: ' + title,
       'START: ' + first(rec, ['startDate', 'start', 'date', 'dtstart']),
@@ -157,7 +158,7 @@ export function jsonFeed(body) {
       'APPLY_BY: ' + first(rec, ['applicationsClose', 'applyBy', 'applicationDeadline']),
       'URL: ' + first(rec, ['url', 'link', 'homepage']),
     ];
-    const note = first(rec, ['startDateApprox', 'when']);
+    const note = first(rec, ['when']);
     if (note) parts.push('START_NOTE: ' + note);
     lines.push(parts.join(' | '));
   }
@@ -197,13 +198,14 @@ export function foundEvents(text) {
 
 export async function loadSource(src) {
   const tz = validZone(src.tz);
-  if (src.tz && !tz) throw new Error('Unknown time zone ' + src.tz);
+  const home = validZone(src.home);
+  if ((src.tz && !tz) || (src.home && !home)) throw new Error('Unknown time zone ' + (src.tz || src.home));
   if (src.kind === 'file') return foundEvents(await readFile(new URL('../' + src.path, import.meta.url), 'utf8'));
   if (src.kind === 'render') return render(src.url, tz || 'UTC');
   const res = await fetch(src.url, { headers: { 'user-agent': UA, accept: 'text/html,application/json,text/calendar,application/xml;q=0.9,*/*;q=0.8' }, signal: AbortSignal.timeout(30000), redirect: 'follow' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const body = await res.text();
-  if (src.kind === 'ics' || body.startsWith('BEGIN:VCALENDAR')) return icsFeed(body, { tz });
+  if (src.kind === 'ics' || body.startsWith('BEGIN:VCALENDAR')) return icsFeed(body, { tz, home });
   const trimmed = body.trim();
   const ctype = res.headers.get('content-type') || '';
   if (src.kind === 'json' || ctype.includes('json') || trimmed.startsWith('{') || trimmed.startsWith('[')) return jsonFeed(body);
@@ -225,7 +227,7 @@ function applyFeedTimes(r, refs) {
     if (!ref.start.clock) out.time = '';
     return out;
   }
-  const tz = ref.knownTz || validZone(r.tz) || ref.calendarTz || 'UTC';
+  const tz = ref.knownTz || validZone(r.tz) || ref.homeTz || 'UTC';
   const utc = wallClock(ref.start.ms, 'UTC');
   return { ...out, ...localTimes(ref.start.ms, ref.end?.ms, tz), tz, tzKnown: Boolean(ref.knownTz), utcDay: utc.day, utcClock: utc.clock };
 }
@@ -251,7 +253,7 @@ name such as USA, UK, Germany; empty for online-only events); online (true if pe
 Conference, Workshop, Talk, Meetup, Course, Fellowship, Competition, Protest, Action, Other; Action means canvassing,
 flyering or call-in days); organizer; cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine; never
 a feed or calendar file); relevant (true or false by the policy above); confidence (0-1); reason (one short clause).${refs ? '\nGive ref: the REF number of the line the event came from.' : ''}
-Skip anything without a clear date. Do not invent details. Answer with only this JSON: {"events":[...]}`;
+Skip anything without a definite day, such as "early 2027", "date to be confirmed" or a placeholder. Do not invent details. Answer with only this JSON: {"events":[...]}`;
   const found = [];
   for (const part of parts) {
     const out = await ask(system, `SOURCE: ${src.name} (${src.url})\n\n${part}`, { maxTokens: 12000 });
