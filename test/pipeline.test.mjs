@@ -198,6 +198,16 @@ test('older rows that link to the feed are matched by source, day and title', ()
   }
 });
 
+test('a long title in two languages, with accents, still matches its short form', () => {
+  const both = 'Rencontre sociale PauseAI Montréal + court métrage (PauseAI Montreal Social Gathering w short video)';
+  const feedUrl = 'https://api.lu.ma/ics/get?entity=calendar&id=cal-x';
+  const x = row({ start: '2026-12-28', time: '19:00-22:00 ET', title: both, source: 'Feed', url: feedUrl });
+  for (const title of ['PauseAI Montreal Social Gathering w short video', 'Rencontre sociale PauseAI Montreal + court metrage']) {
+    const e = normalize({ title, start: '2026-12-28', url: 'https://luma.com/c9v1y894', time: '19:00–22:00 Montreal time', source: 'Feed' });
+    assert.deepEqual(corrections(e, { utcDay: '2026-12-29', utcClock: '00:00', tz: 'America/Toronto' }, [x]), { fixes: [{ row: x, set: { url: e.url } }], drop: [] });
+  }
+});
+
 test('of two rows for one page a day apart, the unconverted copy goes', () => {
   const page = 'https://luma.com/ehxg74ha';
   const title = 'Canada AI Safety - January Meetup!';
