@@ -87,6 +87,11 @@
     { "name": "AI Safety Awareness Group Philadelphia (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-philadelphia/events/ical/", "kind": "ics" },
     { "name": "AI Safety Awareness Group Portland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-portland/events/ical/", "kind": "ics" },
     { "name": "NYC AI Governance & Safety (Meetup ICS)", "url": "https://www.meetup.com/nyc-ai-governance-safety/events/ical/", "kind": "ics" },
-    { "name": "Toronto AI Safety (Meetup ICS)", "url": "https://www.meetup.com/toronto-ai-aligners/events/ical/", "kind": "ics" }
+    { "name": "Toronto AI Safety (Meetup ICS)", "url": "https://www.meetup.com/toronto-ai-aligners/events/ical/", "kind": "ics" },
+    { "name": "AI Safety Poland", "url": "https://luma.com/aisafetypl", "kind": "render", "tz": "Europe/Warsaw" },
+    { "name": "Secure AI Futures Lab – SAFL", "url": "https://luma.com/safl", "kind": "render", "tz": "Asia/Kolkata" },
+    { "name": "SAIN Utrecht", "url": "https://luma.com/sain-utrecht-events", "kind": "render", "tz": "Europe/Amsterdam" },
+    { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
+    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" }
   ]
 }
