@@ -35,6 +35,14 @@ test('duplicates are caught across sources by link, key and near-identical title
   assert.ok(findDuplicate(site('T-Minus: Generalist Bootcamp', 'https://www.tminusbootcamp.org/'), [site('T-Minus (for university AI safety group organizers)', 'https://tminusbootcamp.org')]));
 });
 
+test('two tracks with their own pages on one site are two events', () => {
+  const track = (name, url) => normalize({ title: `GovAI UK Winter Fellowship: 2027, ${name} Track`, start: '2027-01-18', city: 'London', url });
+  const research = track('Research', 'https://www.governance.ai/post/winter-fellowship-2027-research-track');
+  assert.equal(findDuplicate(track('Applied', 'https://www.governance.ai/post/winter-fellowship-2027-applied-track'), [research]), null);
+  assert.ok(findDuplicate(track('Research', 'https://aisafety.com/training/govai'), [research]));
+  assert.ok(findDuplicate(track('Applied', 'https://allai.events/event/govai'), [research])); // another site: not enough to tell them apart
+});
+
 test('cleanUrl strips tracking and invite codes', () => {
   assert.equal(cleanUrl('https://partiful.com/e/abc?c=KgJS2Nrp#x'), 'https://partiful.com/e/abc');
 });
