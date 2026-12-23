@@ -71,6 +71,14 @@ test('a page that lists one march per city gives one event per city', () => {
   assert.ok(findDuplicate(march('Oakland', 'March to Freeze AI'), [march('San Francisco', 'March to Freeze AI')])); // one listing, read in two ways
 });
 
+test('titles that are merely alike do not match across countries', () => {
+  const canada = (country) => normalize({ title: 'Canada AI Safety - January Meetup!', start: '2027-01-07', country, url: 'https://luma.com/ehxg74ha' });
+  const canberra = normalize({ title: "January '27 meetup - AI Safety Canberra", start: '2027-01-07', city: 'Canberra', country: 'Australia', url: 'https://luma.com/x1' });
+  assert.equal(findDuplicate(canberra, [canada('Canada')]), null);
+  const talk = (title, country) => normalize({ title, start: '2027-01-07', city: 'London', country, url: 'https://a.example/' + country.length });
+  assert.ok(findDuplicate(talk('Is AI Safety Solvable? A Talk', 'United Kingdom'), [talk('Is AI Safety Solvable', 'UK')]));
+});
+
 test('one city under two spellings is one city', () => {
   for (const [a, b] of [['Montréal', 'Montreal'], ['London, UK', 'London'], ['Washington D.C.', 'Washington, DC'], ['Bay Area and London', 'Berkeley'], ['', 'Rome']]) assert.ok(sameCity(a, b), `${a} / ${b}`);
   for (const [a, b] of [['Berlin', 'New York'], ['San Francisco', 'Berkeley'], ['York', 'New York']]) assert.ok(!sameCity(a, b), `${a} / ${b}`);
