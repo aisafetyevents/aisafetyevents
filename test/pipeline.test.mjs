@@ -271,3 +271,10 @@ test('checked events correct the time, cancel a listed one and replace a feed li
   const feedLink = row({ start: '2026-12-21', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1' });
   assert.deepEqual(corrections(call, {}, [feedLink]).fixes, [{ row: feedLink, set: { url: 'https://luma.com/abc' } }]);
 });
+
+test('without a zone from the model, an online event gets the zone of its organizer', async () => {
+  const ics = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Call\nDTSTART:20270108T023000Z\nDTEND:20270108T040000Z\nURL:https://luma.com/abc\nEND:VEVENT\nEND:VCALENDAR';
+  const ask = async () => ({ events: [{ ref: 1, title: 'Call', start: '2027-01-08', tz: '', online: true }] });
+  const [r] = await extract({}, icsFeed(ics, { today: '2027-01-01', home: 'America/Los_Angeles' }), '2027-01-01', ask);
+  assert.deepEqual([r.start, r.time], ['2027-01-07', '18:30–20:00 PT']);
+});
