@@ -5,6 +5,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 ## How it works
 
 - `public/index.html`: the calendar. Loads events from `/api/events`.
+- `public/time.js`: shows online events in the visitor's time zone.
 - `api/events.js`: published events as JSON.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.

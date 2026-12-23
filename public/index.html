@@ -87,14 +87,17 @@ select.pill{padding-right:1.55rem;max-width:var(--w,10.2rem);background-image:li
 
 .status{color:var(--muted);margin:.6rem 0}
 #list{list-style:none;margin:0;padding:0}
-.grp{margin:1.15rem 0 .35rem}
+.grp{margin:1.15rem 0 0}
 .grp button,.grp span{background:none;border:0;padding:0;font:inherit;font-weight:650;letter-spacing:-0.02em;color:var(--ink);cursor:pointer}
 .grp .count{color:var(--muted);font-weight:500;margin-left:.35rem}
-.ev{border-top:1px solid var(--line);padding:.8rem 0}
+.ev{--when:3.6rem;--gap:.6rem;padding:.9rem 0 .8rem}
 .ev:last-child{border-bottom:1px solid var(--line)}
+.ev.same{padding-top:.35rem}
 .ev.past{opacity:.5}
-.row{position:relative;display:grid;grid-template-columns:4.4rem minmax(0,1fr);gap:.85rem}
-.when{font-variant-numeric:tabular-nums;font-size:.78rem;font-weight:600;letter-spacing:.04em;color:var(--muted);padding-top:.18rem;text-transform:uppercase}
+.row{position:relative;display:grid;grid-template-columns:var(--when) minmax(0,1fr);gap:var(--gap)}
+.date{display:flex;align-items:center;gap:.7rem;margin:0 0 .55rem;font-size:.84rem;font-weight:700;letter-spacing:.03em}
+.date::after{content:"";flex:1;border-top:1px solid var(--line)}
+.when{font-variant-numeric:tabular-nums;font-size:.78rem;color:var(--muted);padding:.18rem 0 0 .7rem}
 .ev h2{font-size:1.02rem;line-height:1.3;margin:0;font-weight:600;letter-spacing:-0.02em;overflow-wrap:anywhere}
 .ev h2 button{background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer}
 .ev h2 button::after{content:"";position:absolute;inset:0}   /* the whole row opens the event */
@@ -106,7 +109,7 @@ select.pill{padding-right:1.55rem;max-width:var(--w,10.2rem);background-image:li
   text-decoration:underline dotted 1.5px;text-underline-offset:.2em
 }
 .by{display:inline-block}
-.detail{display:none;margin:.7rem 0 0 5.25rem;color:var(--muted);font-size:.9rem}
+.detail{display:none;margin:.7rem 0 0 calc(var(--when) + var(--gap));color:var(--muted);font-size:.9rem}
 .ev.open .detail{display:block}
 .detail p{margin:0 0 .45rem}
 .detail a,.detail button{margin-right:.85rem;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;font:inherit}
@@ -137,8 +140,6 @@ form button:disabled{opacity:.5;cursor:default}
 footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
 
 @media (max-width:520px){
-  .row{grid-template-columns:3.8rem minmax(0,1fr);gap:.65rem}
-  .detail{margin-left:4.45rem}
   .orgcals ul{grid-template-columns:1fr}
   .tools select.pill{flex:1 1 9rem;max-width:none}
   .tools #endorser{flex-basis:100%}
@@ -246,6 +247,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   </footer>
 </div>
 
+<script src="/time.js"></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -277,10 +279,13 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
   function norm(x){
     if(!x||!isDate(x.start)||!str(x.title))return null;
     var url=str(x.url),end=isDate(x.end)&&x.end>=x.start?x.end:x.start;
-    return {id:str(x.id),title:str(x.title),start:x.start,end:end,span:Math.round((toDate(end)-toDate(x.start))/864e5),
+    var e={id:str(x.id),title:str(x.title),start:x.start,end:end,
       city:str(x.city),country:str(x.country),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
+    localize(e);
+    e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
+    return e;
   }
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
@@ -306,8 +311,14 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     for(var i=0,h=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))%360;
     return h;
   }
+  // Some long events give a length such as "5 weeks" and no end date.
+  function isLong(e){return e.span>0||/\b(?!1[\s-]*day)\d+[\s-]*(day|week|month|year)/i.test(e.duration)}
+  // Within a day: events lasting several days, then by time, then those without a time.
   function byStart(a,b){
     if(a.start!==b.start)return a.start<b.start?-1:1;
+    if(isLong(a)!==isLong(b))return isLong(a)?-1:1;
+    var at=a.clock||'99',bt=b.clock||'99';
+    if(at!==bt&&!isLong(a))return at<bt?-1:1;
     var ai=isIrl(a),bi=isIrl(b);
     if(ai!==bi)return ai?-1:1;
     return a.title.localeCompare(b.title);
@@ -339,11 +350,10 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(e.id||'event')+'.ics';
     document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
   }
-  function dateCol(e){
-    var a=toDate(e.start),b=toDate(e.end),mon=MON[a.getMonth()].toUpperCase();
-    if(e.start===e.end)return a.getDate()+' '+mon;
-    if(a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear())return a.getDate()+'–'+b.getDate()+' '+mon;
-    return a.getDate()+' '+mon;
+  function dateCol(e){var d=toDate(e.start);return d.getDate()+' '+MON[d.getMonth()].toUpperCase()}
+  function until(e){
+    var a=toDate(e.start),b=toDate(e.end);
+    return 'until\u00a0'+b.getDate()+'\u00a0'+MON[b.getMonth()]+(a.getFullYear()!==b.getFullYear()?'\u00a0'+b.getFullYear():'');
   }
   function rangeText(e){
     var a=toDate(e.start),b=toDate(e.end),y=b.getFullYear();
@@ -468,16 +478,19 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     if(row.children.length)cal.appendChild(row);
   }
 
-  function row(e,today){
-    var li=el('li','ev'+(e.end<today?' past':'')+(state.open===e.id?' open':''));
-    var line=el('div','row');
-    line.appendChild(el('div','when',dateCol(e)));
+  function row(e,today,same){
+    var li=el('li','ev'+(e.end<today?' past':'')+(state.open===e.id?' open':'')+(same?' same':''));
+    var line=el('div','row'),time=e.clock;
+    li.appendChild(el('p',same?'sr':'date',dateCol(e)));
+    line.appendChild(el('div','when',time));
     var what=el('div'),h=el('h2'),btn=el('button',null,e.title);btn.type='button';
     btn.setAttribute('aria-expanded',String(state.open===e.id));
     btn.addEventListener('click',function(){state.open=state.open===e.id?'':e.id;render()});
     h.appendChild(btn);what.appendChild(h);
     var meta=el('p','meta'),bits=[place(e)];
-    if(e.time||e.duration)bits.push(e.time||e.duration);
+    if(e.span)bits.push(until(e));
+    else if(e.duration&&(isLong(e)||!e.time))bits.push(e.duration);
+    if(!time&&e.time)bits.push(e.time);
     if(e.host){
       var org=el('a','org',e.host);org.href='/?org='+encodeURIComponent(orgSlug(e.org));org.style.setProperty('--hue',hue(e.org));
       org.addEventListener('click',function(ev){
@@ -492,6 +505,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     what.appendChild(meta);line.appendChild(what);li.appendChild(line);
     var detail=el('div','detail');
     var extra=[rangeText(e)];
+    if(time)extra.push(e.time);
     if(e.type)extra.push(e.type);
     if(e.cost)extra.push(e.cost);
     if(e.applyBy)extra.push('Apply by '+e.applyBy);
@@ -553,9 +567,7 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     var shown,title,mode;
     if(state.sel){
       mode='day';var sd=toDate(state.sel);
-      shown=state.events.filter(function(e){return pass(e)&&e.start<=state.sel&&e.end>=state.sel}).sort(function(a,b){
-        var ai=isIrl(a),bi=isIrl(b);if(ai!==bi)return ai?-1:1;return byStart(a,b);
-      });
+      shown=state.events.filter(function(e){return pass(e)&&e.start<=state.sel&&e.end>=state.sel}).sort(byStart);
       title=DOW[sd.getDay()]+' '+sd.getDate()+' '+MONTH[sd.getMonth()]+' '+sd.getFullYear();
     }else if(state.view==='cal'){
       mode='month';shown=inMonth(state.y,state.m);title='';
@@ -566,7 +578,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
     $('a-title').textContent=title;
     $('a-clear').hidden=mode!=='day';
 
-    var list=$('list');list.replaceChildren();
+    var list=$('list'),prev='';list.replaceChildren();
+    var addRow=function(e){list.appendChild(row(e,today,e.start===prev));prev=e.start};
     if(state.sort==='org'){
       var groups={},order=[];
       shown.forEach(function(e){if(!groups[e.org]){groups[e.org]=[];order.push(e.org)}groups[e.org].push(e)});
@@ -575,8 +588,8 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
         return groups[b].length-groups[a].length||a.localeCompare(b);
       });
       order.forEach(function(name){
-        addGroup(list,name,groups[name].length,name);
-        groups[name].sort(byStart).forEach(function(e){list.appendChild(row(e,today))});
+        addGroup(list,name,groups[name].length,name);prev='';
+        groups[name].sort(byStart).forEach(addRow);
       });
     }else{
       var group='';
@@ -585,9 +598,9 @@ footer{margin-top:1.8rem;color:var(--muted);font-size:.85rem}
           var d=toDate(e.start),g=e.end<today?'Earlier':monthLabel(d.getFullYear(),d.getMonth());
           if(e.start<today&&e.end>=today)g='Ongoing';
           if(mode==='month'&&e.start<bounds(state.y,state.m).first&&e.end>=today)g='Ongoing';
-          if(g!==group){group=g;addGroup(list,g)}
+          if(g!==group){group=g;addGroup(list,g);prev=''}
         }
-        list.appendChild(row(e,today));
+        addRow(e);
       });
     }
 
