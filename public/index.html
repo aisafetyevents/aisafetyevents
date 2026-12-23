@@ -49,37 +49,43 @@ header{position:sticky;top:0;z-index:5;background:var(--bar);-webkit-backdrop-fi
 .mark{color:var(--ink);font-weight:600}
 .post-btn{padding:.36rem .9rem;border-radius:99px;background:var(--blue-fill);color:#fff;font-weight:500}
 .post-btn:hover{filter:brightness(1.08)}
-main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
+main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* The headline is the location picker: a real select lies over the blue line. */
-.hero{padding:3.5rem 0 1.6rem;text-align:center}
-.hero h1{font-size:clamp(2.1rem,8.4vw,3.35rem);line-height:1.08;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
-.where{position:relative;display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin-top:.15em;padding:.08em .42em .12em;color:var(--blue);background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);text-wrap:balance}
-.where select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:1rem}
-.where:focus-within{outline:3px solid color-mix(in srgb,var(--blue-fill) 55%,transparent);outline-offset:4px}
-.where svg{width:.42em;height:.42em;margin-left:.28em;vertical-align:.08em}
-.place-hint{display:inline-block;margin:.85rem 0 0;color:var(--blue);font-size:.9375rem}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:1.1rem 0 0}
-.chips button{display:inline-flex;align-items:center;gap:.5rem;padding:.42rem .95rem;border-radius:99px;background:var(--card);font-size:.9375rem}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:0 0 .7rem}
+.place-pill,.filters-btn,.sub-btn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.35rem;padding:0 .85rem;border-radius:99px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:.9375rem;font-weight:500}
+.place-pill{min-width:0;max-width:100%;color:var(--ink)}
+.place-pill .pin{width:.95rem;height:.95rem;color:var(--blue);flex:none}
+.place-pill .chev{width:.55rem;height:.4rem;color:var(--muted);flex:none}
+.place-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filters-btn[aria-expanded="true"],.sub-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.filters-btn[aria-expanded="true"] .pin,.sub-btn[aria-expanded="true"] .pin,.place-pill[aria-expanded="true"] .pin,
+.place-pill[aria-expanded="true"] .chev{color:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .7rem}
+.chips button{display:inline-flex;align-items:center;gap:.45rem;padding:.32rem .8rem;border-radius:99px;background:var(--card);font-size:.875rem;box-shadow:inset 0 0 0 1px var(--line)}
 .chips svg{width:.6rem;height:.6rem;color:var(--muted)}
+.seg{display:flex;margin-left:auto;padding:3px;border-radius:99px;background:var(--fill)}
+.seg button{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:calc(2.35rem - 6px);padding:0 .9rem;border-radius:99px;color:var(--muted);font-weight:500;font-size:.9375rem}
+.seg button[aria-pressed="true"]{background:var(--thumb);color:var(--ink)}
 
-.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin:0 0 1.6rem;font-size:.9375rem}
-.filters-btn,.sub-btn,.place-btn{min-height:2.5rem;padding:0 1.15rem;border-radius:99px;background:var(--fill);font-weight:500}
-.filters-btn[aria-expanded="true"],.sub-btn[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
-.sub-panel{margin:0 0 1.25rem;padding:1.15rem 1.25rem 1.25rem}
+.sheet-back{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.28)}
+.sheet{position:fixed;z-index:21;left:50%;top:6.7rem;transform:translateX(-50%);width:min(26rem,calc(100% - 1.5rem));max-height:min(34rem,calc(100vh - 8rem));overflow:auto;padding:1rem 1.15rem 1.15rem;box-shadow:0 18px 50px rgba(0,0,0,.16)}
+.sheet h2{margin:0 0 .75rem;font-size:1.05rem;font-weight:600;letter-spacing:-.02em}
+.place-list{display:flex;flex-direction:column}
+.place-list button,.place-group{width:100%;text-align:left}
+.place-group{padding:.7rem .15rem .25rem;color:var(--muted);font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.place-list button{min-height:2.6rem;padding:.35rem .2rem;border-top:1px solid var(--line);font-size:.975rem}
+.place-list button[aria-selected="true"]{color:var(--blue);font-weight:600}
 .sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45}
-.sub-panel .sub-cover{margin:0 0 .55rem;color:var(--ink);font-size:1.02rem;font-weight:600;letter-spacing:-.015em}
-.sub-panel #sub-note{margin:0 0 1rem}
+.sub-panel .sub-cover{margin:0 0 .45rem;color:var(--ink);font-size:1.02rem;font-weight:600;letter-spacing:-.015em}
+.sub-panel #sub-note{margin:0 0 .9rem}
 .sub-acts{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .9rem}
 .sub-acts a,.sub-acts button{display:inline-flex;align-items:center;min-height:2.4rem;padding:0 1.05rem;border-radius:99px;background:var(--fill);color:var(--ink);font-weight:500}
 .sub-acts a:hover,.sub-acts button:hover{filter:brightness(.96)}
 .sub-url{display:block;width:100%;margin:0;padding:.7rem .85rem;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
-.seg{display:flex;padding:3px;border-radius:99px;background:var(--fill)}
-.seg button{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:calc(2.5rem - 6px);padding:0 1rem;border-radius:99px;color:var(--muted);font-weight:500}
-.seg button[aria-pressed="true"]{background:var(--thumb);color:var(--ink)}
 
 .card{background:var(--card);border-radius:20px}
-.panel{margin:0 0 1.25rem;padding:.2rem 1.25rem}
+.sheet.panel{padding:.35rem 1.15rem .45rem}
 .opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.25rem;border-top:1px solid var(--line)}
 .opt:first-child{border-top:0}
 .opt>span:first-child,.opt>label:first-child{flex:none}
@@ -95,7 +101,7 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
 .switch input:focus-visible+i{outline:3px solid color-mix(in srgb,var(--blue-fill) 55%,transparent);outline-offset:2px}
 .switch input:disabled+i{opacity:.5}
 
-.month{padding:1.1rem 1.25rem 1rem}
+.month{padding:.85rem 1.1rem .85rem}
 .monthbar{display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;text-align:center;margin:0 0 .5rem}
 .monthbar h2{font-size:1.3rem;font-weight:600;letter-spacing:-.02em}
 .step{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;color:var(--blue)}
@@ -118,8 +124,8 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
 .legend{display:flex;justify-content:center;align-items:center;gap:1.4rem;min-height:1.6rem;margin-top:.35rem;color:var(--muted);font-size:.8125rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
 
-.status{padding:3rem 1rem;text-align:center;color:var(--muted)}
-.grp{display:flex;align-items:baseline;gap:.5rem;margin:2.1rem 0 .65rem;padding:0 1.25rem}
+.status{padding:1.6rem 1rem;text-align:center;color:var(--muted)}
+.grp{display:flex;align-items:baseline;gap:.5rem;margin:1.45rem 0 .55rem;padding:0 1.25rem}
 .grp h3,.grp h3 button{font-size:1.3rem;font-weight:600;letter-spacing:-.02em}
 .grp span{color:var(--muted)}
 .grp .link{margin-left:auto;font-size:.9375rem}
@@ -179,10 +185,13 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
 
 @media (max-width:520px){
   .bar,main{padding-left:1rem;padding-right:1rem}
-  .hero{padding:2rem 0 1.4rem}
-  .tools{margin-bottom:1.3rem}
+  main{padding-top:.7rem}
+  .toolbar{gap:.4rem}
+  .place-pill{max-width:100%}
+  .seg{margin-left:0}
+  .sheet{top:auto;bottom:0;left:0;right:0;transform:none;width:100%;max-height:min(78vh,36rem);border-radius:20px 20px 0 0;padding:1.05rem 1.1rem 1.4rem}
   .day{height:3.15rem}
-  .month{padding:.8rem .6rem .8rem}
+  .month{padding:.7rem .55rem .7rem}
   .grp{padding:0 1rem}
   .row{grid-template-columns:4.1rem 4px minmax(0,1fr) .7rem;gap:0 .7rem;padding:.95rem 1rem}
   .when,.ev .at{font-size:.875rem}
@@ -202,14 +211,14 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
 </header>
 <main>
   <div id="browse">
-    <div class="hero">
-      <h1>AI safety events<br><span class="where"><span id="where">everywhere</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="place" aria-label="Choose a location"><option value="">Everywhere</option></select></span></h1>
-      <button class="place-hint" id="place-hint" type="button">Choose a city or country</button>
-      <div class="chips" id="chips" hidden></div>
-    </div>
-
-    <div class="tools">
-      <button class="place-btn" id="place-btn" type="button">Location</button>
+    <h1 class="sr-only">AI safety events</h1>
+    <div class="toolbar">
+      <button class="place-pill" id="place-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="place-sheet">
+        <svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s5-4.1 5-7.2A5 5 0 0 0 3 6.8C3 9.9 8 14 8 14z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="6.7" r="1.5" fill="currentColor"/></svg>
+        <span id="where">All locations</span>
+        <svg class="chev" viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <select class="sr-only" id="place" aria-label="Choose a city or country" tabindex="-1"><option value="">All locations</option></select>
       <button class="filters-btn" id="filters" type="button" aria-expanded="false" aria-controls="panel">Filters</button>
       <button class="sub-btn" id="subscribe" type="button" aria-expanded="false" aria-controls="sub-panel">Subscribe</button>
       <span class="seg" role="group" aria-label="View">
@@ -217,27 +226,7 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
         <button id="view-list" type="button" aria-pressed="false">List</button>
       </span>
     </div>
-
-    <div class="card sub-panel" id="sub-panel" hidden>
-      <p class="sub-cover" id="sub-cover">All events</p>
-      <p id="sub-note">Add this calendar once. New events for this selection appear automatically in Google Calendar, Apple Calendar, Outlook, and other apps.</p>
-      <div class="sub-acts">
-        <a id="sub-google" href="#" target="_blank" rel="noopener noreferrer">Google Calendar</a>
-        <a id="sub-apple" href="#">Apple Calendar</a>
-        <a id="sub-outlook" href="#" target="_blank" rel="noopener noreferrer">Outlook</a>
-        <a id="sub-office" href="#" target="_blank" rel="noopener noreferrer">Outlook 365</a>
-        <button id="sub-copy" type="button">Copy feed URL</button>
-        <a id="sub-download" href="#" download="ai-safety-events.ics">Download .ics</a>
-      </div>
-      <code class="sub-url" id="sub-url"></code>
-    </div>
-
-    <div class="card panel" id="panel" hidden>
-      <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
-      <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
-      <label class="opt switch" for="inc-online"><span>Online events</span><input id="inc-online" type="checkbox" checked><i aria-hidden="true"></i></label>
-      <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
-    </div>
+    <div class="chips" id="chips" hidden></div>
 
     <p class="status" id="missing" role="status" hidden>No organization has that link. Here are all events.</p>
 
@@ -258,6 +247,32 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
     <p class="status" id="status">Loading events…</p>
     <div id="list"></div>
     <div class="more"><button id="earlier-btn" type="button" hidden></button><button id="more-btn" type="button" hidden></button></div>
+  </div>
+
+  <div class="sheet-back" id="sheet-back" hidden></div>
+  <div class="card sheet" id="place-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="place-sheet-title">
+    <h2 id="place-sheet-title">Choose a city or country</h2>
+    <div class="place-list" id="place-list"></div>
+  </div>
+  <div class="card sheet sub-panel" id="sub-panel" hidden role="dialog" aria-modal="true" aria-labelledby="sub-cover">
+    <p class="sub-cover" id="sub-cover">All events</p>
+    <p id="sub-note">Add this calendar once. New events for this selection appear automatically in Google Calendar, Apple Calendar, Outlook, and other apps.</p>
+    <div class="sub-acts">
+      <a id="sub-google" href="#" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+      <a id="sub-apple" href="#">Apple Calendar</a>
+      <a id="sub-outlook" href="#" target="_blank" rel="noopener noreferrer">Outlook</a>
+      <a id="sub-office" href="#" target="_blank" rel="noopener noreferrer">Outlook 365</a>
+      <button id="sub-copy" type="button">Copy feed URL</button>
+      <a id="sub-download" href="#" download="ai-safety-events.ics">Download .ics</a>
+    </div>
+    <code class="sub-url" id="sub-url"></code>
+  </div>
+  <div class="card sheet panel" id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="filters-title">
+    <h2 id="filters-title">Filters</h2>
+    <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
+    <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
+    <label class="opt switch" for="inc-online"><span>Online events</span><input id="inc-online" type="checkbox" checked><i aria-hidden="true"></i></label>
+    <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
   </div>
 
   <div id="post-sec" hidden>
@@ -477,21 +492,45 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
     var key=names.map(function(n){return n+by[n].n+Object.keys(by[n].cities).join()}).join('|');
     $('inc-online').checked=state.incOnline;
     $('inc-online').disabled=state.place==='@online';
-    if(key===state.placeKey){$('place').value=state.place;return}
+    if(key===state.placeKey){$('place').value=state.place;markPlaceChoices();return}
     state.placeKey=key;
     var s=$('place');s.replaceChildren();
+    var list=$('place-list');list.replaceChildren();
     var add=function(parent,value,label){var o=el('option',null,label);o.value=value;parent.appendChild(o)};
-    add(s,'','Everywhere');add(s,'@online','Online only');
+    var choice=function(value,label){
+      var b=el('button',null,label);b.type='button';b.dataset.place=value;b.setAttribute('role','option');
+      b.addEventListener('click',function(){choosePlace(value)});
+      list.appendChild(b);
+    };
+    add(s,'','All locations');add(s,'@online','Online only');
+    choice('','All locations');choice('@online','Online only');
     names.forEach(function(n){
       var cities=Object.keys(by[n].cities).sort(function(a,b){return by[n].cities[b]-by[n].cities[a]||a.localeCompare(b)});
-      if(cities.length<2){add(s,'c:'+n,n);return}
+      if(cities.length<2){add(s,'c:'+n,n);choice('c:'+n,n);return}
       var g=document.createElement('optgroup');g.label=n;
       add(g,'c:'+n,'All of '+n);
-      cities.forEach(function(c){add(g,'p:'+n+'|'+c,c)});
+      list.appendChild(el('div','place-group',n));
+      choice('c:'+n,'All of '+n);
+      cities.forEach(function(c){add(g,'p:'+n+'|'+c,c);choice('p:'+n+'|'+c,c)});
       s.appendChild(g);
     });
-    if(state.place&&!Array.prototype.some.call(s.options,function(o){return o.value===state.place}))add(s,state.place,state.place.slice(2).split('|').pop());
+    if(state.place&&!Array.prototype.some.call(s.options,function(o){return o.value===state.place})){
+      add(s,state.place,state.place.slice(2).split('|').pop());
+      choice(state.place,state.place.slice(2).split('|').pop());
+    }
     s.value=state.place;
+    markPlaceChoices();
+  }
+  function markPlaceChoices(){
+    Array.prototype.forEach.call($('place-list').querySelectorAll('button'),function(b){
+      b.setAttribute('aria-selected',String(b.dataset.place===state.place));
+    });
+  }
+  function choosePlace(value){
+    state.place=value;state.sel='';state.open='';
+    if(state.place==='@online')state.incOnline=true;
+    $('place').value=state.place;
+    savePlace();closeSheets();render();
   }
   function renderOrgs(up){
     var by={};
@@ -520,7 +559,13 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
     s.value=state.endorser;
   }
 
-  // The headline says what is on the page: "in Berlin and online".
+  function placePillText(){
+    var p=state.place;
+    if(p==='@online')return 'Online only';
+    if(!p)return 'All locations';
+    return p.slice(2).split('|').pop();
+  }
+  // The subscribe panel still says what the feed covers: "in Berlin and online".
   function whereText(){
     var p=state.place;
     if(p==='@online')return 'online';
@@ -530,7 +575,8 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
     return 'in '+name+(state.incOnline?' and online':'');
   }
   function renderHead(){
-    $('where').textContent=whereText();
+    $('where').textContent=placePillText();
+    $('place-btn').setAttribute('aria-label','Location: '+placePillText()+'. Choose a city or country');
     var chips=$('chips');chips.replaceChildren();
     var add=function(text,clear){
       var b=el('button',null,text);b.type='button';b.setAttribute('aria-label','Remove filter: '+text);
@@ -543,7 +589,6 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
     var n=(state.org?1:0)+(state.endorser?1:0)+(state.incOnline?0:1)+(state.sort==='org'?1:0);
     $('filters').textContent=n?'Filters ('+n+')':'Filters';
     $('by-org').checked=state.sort==='org';
-    $('place-hint').textContent=state.place||!state.incOnline?'Change location':'Choose a city or country';
     renderSubscribe();
   }
   function feedUrl(){
@@ -701,6 +746,7 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
     $('view-cal').setAttribute('aria-pressed',String(view==='cal'));
     $('cal-panel').hidden=view!=='cal';
     if(view==='list')state.sel='';
+    closeSheets();
     render();
   }
   function filterOrg(name){state.org=name;$('missing').hidden=true;state.sel='';state.open='';render()}
@@ -810,10 +856,28 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
   $('next').addEventListener('click',function(){step(1)});
   $('today').addEventListener('click',function(){var d=new Date();state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render()});
   $('earlier-btn').addEventListener('click',function(){state.earlier=!state.earlier;render()});
-  $('filters').addEventListener('click',function(){var p=$('panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){$('sub-panel').hidden=true;$('subscribe').setAttribute('aria-expanded','false')}});
-  $('subscribe').addEventListener('click',function(){var p=$('sub-panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){$('panel').hidden=true;$('filters').setAttribute('aria-expanded','false');renderSubscribe()}});
-  $('place-btn').addEventListener('click',function(){var s=$('place');if(s.showPicker)try{s.showPicker();return}catch(_){}s.focus();s.click()});
-  $('place-hint').addEventListener('click',function(){$('place-btn').click()});
+  function closeSheets(){
+    ['place-sheet','panel','sub-panel'].forEach(function(id){$(id).hidden=true});
+    $('sheet-back').hidden=true;
+    $('place-btn').setAttribute('aria-expanded','false');
+    $('filters').setAttribute('aria-expanded','false');
+    $('subscribe').setAttribute('aria-expanded','false');
+  }
+  function openSheet(id,btn){
+    var open=$(id).hidden;
+    closeSheets();
+    if(!open)return;
+    $(id).hidden=false;
+    $('sheet-back').hidden=false;
+    btn.setAttribute('aria-expanded','true');
+    if(id==='sub-panel')renderSubscribe();
+    if(id==='place-sheet')markPlaceChoices();
+  }
+  $('filters').addEventListener('click',function(){openSheet('panel',this)});
+  $('subscribe').addEventListener('click',function(){openSheet('sub-panel',this)});
+  $('place-btn').addEventListener('click',function(){openSheet('place-sheet',this)});
+  $('sheet-back').addEventListener('click',closeSheets);
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeSheets()});
   $('sub-copy').addEventListener('click',function(){
     var copy=$('sub-copy'),url=feedUrl();
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(function(){copy.textContent='Copied'}).catch(function(){copy.textContent='Copy failed'});
@@ -829,11 +893,7 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
   $('view-cal').setAttribute('aria-pressed',String(state.view==='cal'));
   $('cal-panel').hidden=state.view!=='cal';
   function savePlace(){if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline}))}catch(_){}}
-  $('place').addEventListener('change',function(e){
-    state.place=e.target.value;state.sel='';state.open='';
-    if(state.place==='@online')state.incOnline=true;
-    savePlace();render();
-  });
+  $('place').addEventListener('change',function(e){choosePlace(e.target.value)});
   $('org').addEventListener('change',function(e){filterOrg(e.target.value)});
   $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){
