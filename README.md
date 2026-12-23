@@ -40,6 +40,12 @@ To add an organization or change what it endorses, edit `orgs.js` and open a pul
 
 Events posted through the public form are not endorsed automatically, because anyone can type any organizer there. Add the event's id to `include` once the organization confirms it.
 
+## Submitting events and calendars
+
+- One event: "Post an event" on the site, without an account (`api/submit.js`).
+- A whole calendar: the same page, "A whole calendar". `public/calendars.js` recognizes the kind of calendar and opens a GitHub issue that is already filled in, with the line for `sources.json`. The site stores and sends nothing.
+- Adding a submitted calendar: open its address, check that the group is about AI safety, and put the line into `sources.json` in a pull request with `Closes #N`.
+
 ## Calendar subscriptions
 
 The Subscribe button on the calendar adds a live feed for the location and filters currently on the page. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.

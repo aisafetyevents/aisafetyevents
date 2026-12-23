@@ -1,0 +1,51 @@
+name: Submit an event
+description: One event that is on no calendar the site reads. Without a GitHub account, use "Post an event" on the site.
+title: "Event: "
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Event name
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Event page
+      description: The organizer's own page, where the date can be checked.
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: start
+    attributes:
+      label: Starts
+      placeholder: 2027-02-05
+    validations:
+      required: true
+  - type: input
+    id: end
+    attributes:
+      label: Ends
+      placeholder: 2027-02-06
+  - type: input
+    id: time
+    attributes:
+      label: Time and time zone
+      placeholder: 18:30–20:30 PT
+  - type: input
+    id: place
+    attributes:
+      label: City and country, or online
+    validations:
+      required: true
+  - type: input
+    id: organizer
+    attributes:
+      label: Organizer
+  - type: checkboxes
+    id: hybrid
+    attributes:
+      label: Taking part
+      options:
+        - label: People can also join an in-person event online

@@ -170,7 +170,10 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
 .post-head{padding:3rem 0 1.8rem;text-align:center}
 .post-head h1{font-size:clamp(2rem,7vw,2.6rem);line-height:1.1;font-weight:700;letter-spacing:-.03em}
 .post-head p{margin:.7rem 0 0;color:var(--muted)}
-#post{max-width:30rem;margin:0 auto}
+#post,#cal-form{max-width:30rem;margin:0 auto}
+.pick{display:flex;max-width:30rem;margin:0 auto 1.5rem}
+.pick button{flex:1}
+.f .hint{margin:.4rem 0 0 .2rem;color:var(--muted);font-size:.875rem}
 .f{margin:0 0 1.1rem}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 .f label{display:block;margin:0 0 .4rem .2rem;font-size:.9375rem;font-weight:500}
@@ -179,9 +182,9 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
 .f input::placeholder{color:var(--muted);opacity:.8}
 #post .panel{margin:0 0 1.1rem;border:1px solid var(--line);border-radius:12px;padding:0 1rem}
 .hp{position:absolute;left:-9999px}
-#p-send{width:100%;min-height:3.1rem;margin-top:.4rem;border-radius:99px;background:var(--blue-fill);color:#fff;font-weight:600}
+#p-send,#c-send{width:100%;min-height:3.1rem;margin-top:.4rem;border-radius:99px;background:var(--blue-fill);color:#fff;font-weight:600}
 #p-send:disabled{opacity:.5;cursor:default}
-#post-msg{min-height:1.5rem;margin:.9rem 0 0;text-align:center;color:var(--muted)}
+#post-msg,#cal-msg{min-height:1.5rem;margin:.9rem 0 0;text-align:center;color:var(--muted)}
 
 @media (max-width:520px){
   .bar,main{padding-left:1rem;padding-right:1rem}
@@ -277,8 +280,12 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
 
   <div id="post-sec" hidden>
     <div class="post-head">
-      <h1>Post an event</h1>
-      <p>Free, and no account needed.</p>
+      <h1 id="post-title">Post an event</h1>
+      <p id="post-sub">Free, and no account needed.</p>
+    </div>
+    <div class="seg pick" role="group" aria-label="What to add">
+      <button id="pick-event" type="button" aria-pressed="true">One event</button>
+      <button id="pick-cal" type="button" aria-pressed="false">A whole calendar</button>
     </div>
     <form id="post" novalidate>
       <div class="f"><label for="p-title">Event name</label><input id="p-title" type="text" maxlength="160" required></div>
@@ -297,6 +304,15 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       <div class="hp" aria-hidden="true"><label for="p-website">Leave this empty</label><input id="p-website" type="text" tabindex="-1" autocomplete="off"></div>
       <button id="p-send" type="submit">Add to calendar</button>
       <p id="post-msg" role="status" aria-live="polite"></p>
+    </form>
+    <form id="cal-form" novalidate hidden>
+      <div class="f"><label for="c-name">Group</label><input id="c-name" type="text" maxlength="80" required></div>
+      <div class="f"><label for="c-url">Calendar address</label><input id="c-url" type="url" inputmode="url" maxlength="500" placeholder="https://" aria-describedby="c-hint" required>
+        <p class="hint" id="c-hint">Luma, Meetup, Google Calendar, Eventbrite, an iCal feed or your events page.</p></div>
+      <div class="f"><label for="c-place">Where the group meets <small>optional</small></label><input id="c-place" type="text" maxlength="80" placeholder="City and country, or online"></div>
+      <div class="f"><label for="c-tz">Time zone</label><input id="c-tz" type="text" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="Europe/Berlin"></div>
+      <button id="c-send" type="submit">Continue on GitHub</button>
+      <p id="cal-msg" role="status" aria-live="polite"></p>
     </form>
   </div>
 
@@ -326,6 +342,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
 </main>
 
 <script src="/time.js"></script>
+<script src="/calendars.js"></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -900,6 +917,32 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     state.incOnline=e.target.checked;
     if(!state.incOnline&&state.place==='@online')state.place='';
     savePlace();render();
+  });
+
+  function pick(cal){
+    $('pick-event').setAttribute('aria-pressed',String(!cal));$('pick-cal').setAttribute('aria-pressed',String(cal));
+    $('post').hidden=cal;$('cal-form').hidden=!cal;
+    $('post-title').textContent=cal?'Submit a calendar':'Post an event';
+    $('post-sub').textContent=cal?'Send it once. After a short review, new events on it appear here by themselves.':'Free, and no account needed.';
+    if(cal&&!$('c-tz').value)try{$('c-tz').value=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
+  }
+  $('pick-event').addEventListener('click',function(){pick(false)});
+  $('pick-cal').addEventListener('click',function(){pick(true)});
+  $('c-url').addEventListener('input',function(){
+    var c=calendarSource(this.value);
+    $('c-hint').textContent=c.error&&this.value.trim().length>12?c.error:c.label||'Luma, Meetup, Google Calendar, Eventbrite, an iCal feed or your events page.';
+  });
+  $('cal-form').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var tell=function(t,id){$('cal-msg').textContent=t;if(id)$(id).focus()};
+    var name=$('c-name').value.trim(),tz=$('c-tz').value.trim(),c=calendarSource($('c-url').value);
+    if(!name){tell('Add the name of the group.','c-name');return}
+    if(c.error){tell(c.error,'c-url');return}
+    if(tz)try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch(_){tell('Write the time zone as region and city, such as Europe/Berlin.','c-tz');return}
+    var url=calendarIssue({name:name,url:c.url,kind:c.kind,place:$('c-place').value.trim(),tz:tz});
+    tell('GitHub opens with everything filled in. Sign in there and press Create.');
+    var tab=window.open(url,'_blank');
+    if(tab)tab.opener=null;else location.href=url;
   });
 
   function openPost(){$('browse').hidden=true;$('post-sec').hidden=false;$('go-post').textContent='Back to events';$('post-msg').textContent='';window.scrollTo(0,0);$('p-title').focus({preventScroll:true})}
