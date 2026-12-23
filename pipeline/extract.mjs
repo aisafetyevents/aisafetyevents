@@ -236,6 +236,27 @@ function applyFeedTimes(r, refs) {
   return { ...out, ...localTimes(ref.start.ms, ref.end?.ms, tz), tz, tzKnown: Boolean(ref.knownTz), utcDay: utc.day, utcClock: utc.clock };
 }
 
+const padClock = (h, m) => `${String(h).padStart(2, '0')}:${m}`;
+
+// A rendered page with a known zone can still come back as a UTC clock on the UTC date.
+// Turn that into the source's local date and time so Firebell evenings stay on the Pacific day.
+export function localizeUtcEvent(e, tz) {
+  const zone = validZone(tz);
+  if (!e || !zone || isUtc(zone) || !e.start) return e;
+  const m = String(e.time || '').match(/^([01]?\d|2[0-3]):([0-5]\d)(?:\s*[–-]\s*([01]?\d|2[0-3]):([0-5]\d))?\s*UTC\b/i);
+  if (!m) return e;
+  const startMs = Date.parse(`${e.start}T${padClock(m[1], m[2])}:00Z`);
+  if (!Number.isFinite(startMs)) return e;
+  let endMs = NaN;
+  if (m[3]) {
+    const endClock = padClock(m[3], m[4]);
+    const endDay = e.end && e.end > e.start ? e.end : e.start;
+    endMs = Date.parse(`${endDay}T${endClock}:00Z`);
+    if (endDay === e.start && endClock <= padClock(m[1], m[2])) endMs += 864e5;
+  }
+  return { ...e, ...localTimes(startMs, endMs, zone), tz: zone };
+}
+
 export const LINES_PER_CALL = 40; // a longer answer gets cut off
 
 // Returns raw candidates: schema fields plus relevant, confidence and reason.
@@ -266,5 +287,7 @@ Skip anything without a definite day, such as "early 2027", "date to be confirme
     const list = Array.isArray(out) ? out : out.events;
     if (Array.isArray(list)) found.push(...list);
   }
-  return refs ? found.map((r) => applyFeedTimes(r, refs)).filter(Boolean) : found;
+  const rows = refs ? found.map((r) => applyFeedTimes(r, refs)).filter(Boolean) : found;
+  const zone = validZone(src.tz);
+  return zone && !isUtc(zone) ? rows.map((r) => localizeUtcEvent(r, zone)) : rows;
 }
