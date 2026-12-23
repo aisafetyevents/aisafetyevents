@@ -89,7 +89,7 @@ export async function forumFeed(url, get, { home = '', today = utcToday() } = {}
     return data.posts.results;
   };
   // The text of each event helps to judge it, but the list matters more than the text.
-  const rows = await ask(true).catch(() => ask(false));
+  const rows = await ask(true).catch((err) => { if (/HTTP 400|gave no list/.test(err.message)) return ask(false); throw err; });
   const content = feedOf('FORUM EVENTS:', rows.filter((r) => r?.title && moment(r.startTime)).map((r) => ({
     title: r.title, start: moment(r.startTime), end: r.endTime ? moment(r.endTime) : null, location: r.location,
     format: r.onlineEvent ? 'online' : '', url: r.pageUrl, about: r.contents?.plaintextDescription,

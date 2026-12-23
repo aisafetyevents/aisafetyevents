@@ -95,7 +95,7 @@ for (const src of cfg.sources) {
       }
       if (dup) {
         stats.duplicates++;
-        if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
+        if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} (${r.format || 'no format'}) = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
         // The same page read as online only: the place on the row is that of the group, from before this was told apart.
         if (r.format === 'online' && page && page === eventPage(dup.url) && dup.online && (dup.city || dup.country) && dup.via === 'auto' && dup.id) {
           console.log(`  fix  ${dup.id}: online, so not in ${[dup.city, dup.country].filter(Boolean).join(', ')}`);

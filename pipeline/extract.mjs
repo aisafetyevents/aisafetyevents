@@ -74,7 +74,9 @@ function formatIcsEvent(ev, times, ref, tz) {
   const zone = first.start?.tz || tz;
   const repeats = times.length > 1 ? ` | REPEATS: ${times.length} dates` : '';
   const cancelled = times.every((t) => t.cancelled) ? ' | CANCELLED' : '';
-  return `REF: ${ref} | EVENT: ${ev.SUMMARY} | START: ${show(first.start, zone)} | END: ${show(first.end, zone)}${repeats} | LOCATION: ${ev.LOCATION || ''} | URL: ${eventLink(ev)}${cancelled} | ABOUT: ${(ev.DESCRIPTION || '').replace(/\s+/g, ' ').slice(0, 300)}`;
+  // Luma writes the event's own link here when it is online, or when only guests see the address.
+  const where = /^https:\/\/(luma\.com|lu\.ma)\/\S*$/.test(ev.LOCATION || '') ? 'no address given' : ev.LOCATION || '';
+  return `REF: ${ref} | EVENT: ${ev.SUMMARY} | START: ${show(first.start, zone)} | END: ${show(first.end, zone)}${repeats} | LOCATION: ${where} | URL: ${eventLink(ev)}${cancelled} | ABOUT: ${(ev.DESCRIPTION || '').replace(/\s+/g, ' ').slice(0, 300)}`;
 }
 
 // iCal: unfold lines and collect each VEVENT. A reminder inside an event has a DESCRIPTION of its own, which is skipped.
@@ -151,7 +153,7 @@ export function datedEvents(ics, from, feedUrl = '') {
     }
   }
   const order = ({ times: [{ start }] }) => (start ? dayOf(start) + (start.ms != null ? wallClock(start.ms, 'UTC').clock : start.clock || '') : '9999');
-  return { total: all.length, problems, groups: groups.sort((a, b) => order(a).localeCompare(order(b))) };
+  return { total: all.length, repeating: masters.length, problems, groups: groups.sort((a, b) => order(a).localeCompare(order(b))) };
 }
 
 // Upcoming events of a feed, soonest first. An event that ended yesterday stays, for the zones where it is still on.
@@ -159,7 +161,7 @@ export function datedEvents(ics, from, feedUrl = '') {
 export function icsFeed(ics, { today = utcToday(), tz = '', home = '', url = '' } = {}) {
   if (!/BEGIN:VCALENDAR/i.test(ics.slice(0, 2000))) throw new Error('The answer is not a calendar feed');
   const calendarTz = validZone((ics.match(/^X-WR-TIMEZONE:(\S+)/m) || [])[1]);
-  const { total, groups, problems } = datedEvents(ics, addDays(today, -1), url);
+  const { total, repeating, groups, problems } = datedEvents(ics, addDays(today, -1), url);
   const refs = new Map();
   const lines = [];
   for (const { ev, times } of groups.slice(0, MAX_LINES)) {
@@ -168,7 +170,7 @@ export function icsFeed(ics, { today = utcToday(), tz = '', home = '', url = '' 
     refs.set(ref, { title: ev.SUMMARY, times, url: eventLink(ev), idUrl: idLink(ev), knownTz: times[0].start?.tz || tz, homeTz: home || (isUtc(calendarTz) ? '' : calendarTz) });
   }
   if (groups.length > MAX_LINES) problems.push(`${groups.length - MAX_LINES} later events were not read`);
-  return { header: 'CALENDAR FEED:', lines, refs, problems, note: `feed has ${total} events, ${groups.reduce((n, g) => n + g.times.length, 0)} upcoming` };
+  return { header: 'CALENDAR FEED:', lines, refs, problems, note: `feed has ${total} events${repeating ? `, ${repeating} repeating` : ''}, ${groups.reduce((n, g) => n + g.times.length, 0)} upcoming` };
 }
 
 // HTML: keep structured data blocks (they often hold exact dates) plus the visible text.
@@ -393,12 +395,16 @@ export function localizeUtcEvent(e, tz) {
 
 export const LINES_PER_CALL = 40; // a longer answer gets cut off
 
+let retryMs = 8000;
+export const setRetryDelay = (ms) => { retryMs = ms; }; // for tests
+
 // Now and then the model writes broken JSON. Asked again it usually does not. If it does, the answer was most likely
 // cut off, so the part is asked in halves.
 async function askPart(ask, system, intro, lines, depth = 0) {
   const request = () => ask(system, intro + lines.join('\n'), { maxTokens: 12000 });
   try {
-    const out = await request().catch((err) => { if (err instanceof SyntaxError) return request(); throw err; });
+    // A lost connection or a busy model would otherwise cost the source this run.
+    const out = await request().catch(async (err) => { if (!(err instanceof SyntaxError)) await new Promise((done) => setTimeout(done, retryMs)); return request(); });
     const list = Array.isArray(out) ? out : out.events;
     return (Array.isArray(list) ? list : []).filter((r) => r && typeof r === 'object');
   } catch (err) {
@@ -428,7 +434,9 @@ Conference, Workshop, Talk, Meetup, Course, Fellowship, Competition, Protest, Ac
 flyering or call-in days); organizer; cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine; never
 a feed or calendar file); relevant (true or false by the policy above); confidence (0-1); reason (one short clause).${refs ? `
 Give ref: the REF number of the line the event came from. Give one event for every line, also when it is not relevant, and
-only one when the line says REPEATS. A LOCATION that is only a link does not tell where the event is.` : ''}
+only one when the line says REPEATS. When a line gives no address, go by its title and text: calls, member meetings and
+introductions of a national or global group are online, and so is anything with a video link. A rally, flyering, a dinner or
+a meetup of a city group is in person.` : ''}
 Skip anything without a definite day, such as "early 2027", "date to be confirmed" or a placeholder. Do not invent details. Answer with only this JSON: {"events":[...]}`;
   const intro = `SOURCE: ${src.name} (${src.url})\n\n`;
   const found = [];

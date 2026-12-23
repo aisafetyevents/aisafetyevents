@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blockedPage, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, structuredFeed } from '../pipeline/adapters.mjs';
-import { extract, icsFeed, textParts, renderedPage } from '../pipeline/extract.mjs';
+import { extract, icsFeed, textParts, renderedPage, setRetryDelay } from '../pipeline/extract.mjs';
 import { normalize } from '../lib/normalize.js';
 
 const today = '2026-12-23';
@@ -97,6 +97,14 @@ test('an answer that is cut off is asked for in halves', async () => {
   const short = async (_, user) => { const list = refsIn(user); if (list.length > 10) throw new SyntaxError('Unterminated string in JSON'); return { events: list }; };
   const found = await extract({ name: 'F', url: 'https://a.example' }, icsFeed(feed(35), { today }), today, short);
   assert.equal(found.length, 35);
+});
+
+test('one lost connection does not cost the source its events', async () => {
+  setRetryDelay(0);
+  let n = 0;
+  const shaky = async (_, user) => { if (n++ === 0) throw new TypeError('fetch failed'); return { events: refsIn(user) }; };
+  assert.equal((await extract({ name: 'F', url: 'https://a.example' }, icsFeed(feed(3), { today }), today, shaky)).length, 3);
+  await assert.rejects(extract({ name: 'F', url: 'https://a.example' }, icsFeed(feed(3), { today }), today, async () => { throw new Error('LLM request failed with HTTP 529'); }), /529/);
 });
 
 test('long pages are read to the end, in parts that overlap', async () => {
