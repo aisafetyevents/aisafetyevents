@@ -2,6 +2,7 @@
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
+import { collapseDuplicates, findShiftedDuplicate } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun } from '../lib/db.js';
 import { loadSource, extract, closeBrowser } from './extract.mjs';
 
@@ -13,8 +14,16 @@ const today = new Date().toISOString().slice(0, 10);
 const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
 const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
-const existing = await listFrom(today); // a database failure here should fail the run loudly
+const loaded = await listFrom(today); // a database failure here should fail the run loudly
 const rejected = await listRejected(today);
+const collapsed = collapseDuplicates(loaded);
+const existing = collapsed.events;
+for (const row of collapsed.dropped) {
+  if (row.via !== 'auto' || !row.id) continue;
+  console.log(`  drop ${row.id} (${row.start} ${row.time || 'no time'}): duplicate listing of the same URL and title`);
+  if (!dry) await setStatus(row.id, 'rejected');
+  stats.removed++;
+}
 console.log(`Loaded ${existing.length} current events, ${rejected.length} rejected. Mode: ${mode}${dry ? ' (dry run)' : ''}`);
 
 // In a dry run, list what the site shows and which of those rows look like one event, to check a change to the matching.
@@ -59,7 +68,7 @@ for (const src of cfg.sources) {
         existing.splice(existing.indexOf(row), 1);
         stats.removed++;
       }
-      let dup = findDuplicate(uncancelled(e), existing, r.idUrl);
+      let dup = findDuplicate(uncancelled(e), existing, r.idUrl) || findShiftedDuplicate(uncancelled(e), existing);
       // One page in a feed is one event, so a row with that page and another date is the same event, not a new one.
       if (!dup && onePage && r.utcDay && (dup = existing.find((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)))) && r.tz !== 'UTC') {
         console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, the feed says ${e.start} ${e.time}: please check`);

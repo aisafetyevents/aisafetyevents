@@ -7,6 +7,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `public/index.html`: the calendar. Loads events from `/api/events`.
 - `public/time.js`: shows online events in the visitor's time zone.
 - `api/events.js`: published events as JSON.
+- `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page (rendering it in a browser where needed), has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
@@ -38,6 +39,10 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 To add an organization or change what it endorses, edit `orgs.js` and open a pull request. An organization can endorse everything another one runs (`endorsesOrgs`), leave out single events (`exclude`) and add single events from anyone (`include`).
 
 Events posted through the public form are not endorsed automatically, because anyone can type any organizer there. Add the event's id to `include` once the organization confirms it.
+
+## Calendar subscriptions
+
+The Subscribe button on the calendar adds a live feed for the location and filters currently on the page. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.
 
 ## Tests
 
