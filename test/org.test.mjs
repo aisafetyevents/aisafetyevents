@@ -12,13 +12,16 @@ test('PauseAI chapters collapse to the parent organization', () => {
   }
 });
 
-test('ControlAI, STAIR, Stop AI, Ban RSI, Firebell, IASEAI and named labs normalize', () => {
+test('ControlAI, Stop The AI Race, Stop AI, Ban RSI, Firebell, IASEAI and named labs normalize', () => {
   assert.equal(hostOrg({ organizer: 'ControlAI San Francisco Citizen Group' }), 'ControlAI');
   assert.equal(hostOrg({ organizer: 'ControlAI NYC' }), 'ControlAI');
   assert.equal(hostOrg({ organizer: 'ControlAI Seattle Citizen Group' }), 'ControlAI');
   assert.equal(hostOrg({ organizer: "ControlAI Philadelphia Citizens' Group" }), 'ControlAI');
-  assert.equal(hostOrg({ organizer: 'Stop The AI Race' }), 'STAIR');
-  assert.equal(hostOrg({ organizer: 'STAIR' }), 'STAIR');
+  assert.equal(hostOrg({ organizer: 'Stop The AI Race' }), 'Stop The AI Race');
+  assert.equal(hostOrg({ organizer: 'STAIR' }), 'Stop The AI Race');
+  assert.equal(displayOrg({ organizer: 'STAIR' }), 'Stop The AI Race');
+  assert.equal(hostOrg({ organizer: 'CEA' }), 'Centre for Effective Altruism');
+  assert.equal(displayOrg({ organizer: 'CEA' }), 'Centre for Effective Altruism');
   assert.equal(hostOrg({ organizer: 'Stop AI .live' }), 'Stop AI');
   assert.equal(hostOrg({ organizer: 'Stop AI' }), 'Stop AI');
   assert.equal(hostOrg({ organizer: 'Ban RSI Bay Area' }), 'Ban RSI');

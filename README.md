@@ -5,11 +5,13 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 ## How it works
 
 - `public/index.html`: the calendar. Loads events from `/api/events`.
+- `public/time.js`: shows online events in the visitor's time zone.
 - `api/events.js`: published events as JSON.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page (rendering it in a browser where needed), has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
 - `sources.json`: the list of calendars. Add a line to add a source.
+- `orgs.js`: organizations with their own link, and what each one endorses.
 - `schema.sql`, `scripts/setup.mjs`, `data/seed.json`: tables and starter events.
 
 ## Set up (all possible from a phone browser)
@@ -29,9 +31,17 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - Single events: `data/found.json` holds events that no calendar covers, checked by hand on the organizer's page. A title starting with `Cancelled: ` relabels the event already on the site.
 - Review mode: add a repository variable `INGEST_MODE` with the value `review` and pipeline finds wait as `pending` instead of publishing.
 
+## Organization links and endorsements
+
+`aisafetyevents.com/stair` redirects to `/?endorsedBy=stair`: the normal calendar, showing the events Stop The AI Race runs plus the events it endorses. Organizations can put that link on a QR code or flyer.
+
+To add an organization or change what it endorses, edit `orgs.js` and open a pull request. An organization can endorse everything another one runs (`endorsesOrgs`), leave out single events (`exclude`) and add single events from anyone (`include`).
+
+Events posted through the public form are not endorsed automatically, because anyone can type any organizer there. Add the event's id to `include` once the organization confirms it.
+
 ## Tests
 
-`npm test` covers normalization, organization grouping, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
+`npm test` covers normalization, organization grouping, endorsements, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
 
 ## Contributing
 
