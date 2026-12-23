@@ -33,6 +33,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - Kinds of source: `luma`, `meetup` and `google` take the address people know and find the feed behind it. `ics` is any other iCal feed, `forum` is LessWrong or the EA Forum, `jsonld` is a page with event data such as an Eventbrite organizer page, and `html`, `render` and `json` are read as pages or data. `pipeline/adapters.mjs` has the readers.
 - Repeating events (`lib/recur.js`): each date of the next 90 days is an event of its own, and a rarer one shows its next date. A date taken out of the series is marked `Cancelled: ` if it was already on the site.
 - Source health (`lib/health.js`): every run compares each source with the run before. *Broken* sources (an HTTP error, a browser check, not a calendar), *dropped* ones (their events are gone before the dates passed) and *partial* ones (some events could not be read) show as warnings on the run, in its summary, and in one GitHub issue called "Source health" that the run keeps up to date.
+- Before adding a source: `node pipeline/check-source.mjs https://luma.com/your-group` tells whether it can be read, whether it is listed already, and gives the line for `sources.json`.
 - New communities: once a week "Find new communities" compares the list on AISafety.com with `sources.json` and names the calendars that are not read yet in a GitHub issue.
 - Review mode: add a repository variable `INGEST_MODE` with the value `review` and pipeline finds wait as `pending` instead of publishing.
 

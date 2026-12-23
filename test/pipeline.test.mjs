@@ -53,6 +53,7 @@ test('two tracks with their own pages on one site are two events', () => {
 
 test('cleanUrl strips tracking and invite codes', () => {
   assert.equal(cleanUrl('https://partiful.com/e/abc?c=KgJS2Nrp#x'), 'https://partiful.com/e/abc');
+  assert.equal(cleanUrl('https://www.meetup.com/de-DE/pauseai-freiburg/events/317746353/'), 'https://www.meetup.com/pauseai-freiburg/events/317746353/');
 });
 
 test('iCal feeds become one line per event, with folded lines joined', () => {
