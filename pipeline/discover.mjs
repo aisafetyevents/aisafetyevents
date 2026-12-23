@@ -40,7 +40,7 @@ export async function unread(communities, sources, today, resolve) {
 
 const text = (s) => String(s).replace(/[\r\n]+/g, ' ').replace(/[|[\]<`]/g, ' ').replace(/@/g, '@\u200b').trim().slice(0, 120);
 export function discoveryBody({ calendars, fresh }) {
-  const line = (c) => `- ${text(c.name)}${c.place ? `, ${text(c.place)}` : ''}: <${encodeURI(decodeURI(c.url)).replace(/[<>\s]/g, '')}>`;
+  const line = (c) => `- ${text(c.name)}${c.place ? `, ${text(c.place)}` : ''}: <${new URL(c.url).href}>`;
   return [`From the [communities on AISafety.com](https://www.aisafety.com/communities). Written once a week; edits here are overwritten.`,
     ...(calendars.length ? ['', '**Calendars that are not read yet.** Check that the group is about AI safety, then add the line to `sources.json`:', '',
       ...calendars.flatMap((c) => [line(c), '  ```json', `  ${JSON.stringify({ name: text(c.name), url: c.url, kind: c.kind })}`, '  ```'])] : []),
