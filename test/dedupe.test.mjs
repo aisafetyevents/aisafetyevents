@@ -164,3 +164,9 @@ test('a Firebell page read in Pacific time converts leftover UTC clocks', async 
   assert.equal(e.start, '2026-12-23');
   assert.equal(e.time, '19:00 PT');
 });
+
+test('one campaign page with a like-named march in several countries keeps every march', () => {
+  const march = (city, country, start = '2027-03-13') => ({ title: 'March to Freeze AI', url: 'https://marchtofreeze.ai/', start, end: start, city, country });
+  assert.equal(collapseDuplicates([march('Paris', 'France'), march('London', 'UK'), march('London', 'United Kingdom')]).events.length, 2);
+  assert.equal(collapseDuplicates([march('Berkeley', 'USA'), march('Boston', 'USA', '2027-03-14')]).events.length, 2);
+});

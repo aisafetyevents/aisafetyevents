@@ -14,7 +14,7 @@
     { "name": "BlueDot Impact", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-4g8MKXGW8nmoHby", "kind": "ics" },
     { "name": "AI Safety Awareness Project", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-wh9UuDcw3cszNr8", "kind": "ics" },
     { "name": "Trajectory Labs Toronto", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Kl3Rp17RAiMPSC5", "kind": "ics", "home": "America/Toronto" },
-    { "name": "AISafety.com events", "url": "https://aisafety.com/events", "kind": "render" },
+    { "name": "AISafety.com events", "url": "https://aisafety.com/api/v1/events", "kind": "json" },
     { "name": "AISafety.com training", "url": "https://aisafety.com/api/v1/training", "kind": "json" },
     { "name": "LessWrong events", "url": "https://www.lesswrong.com/upcomingEvents", "kind": "render" },
     { "name": "EA Forum events", "url": "https://forum.effectivealtruism.org/events", "kind": "render" },
@@ -115,7 +115,6 @@
     { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
     { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" },
     { "name": "People for a Pause (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XeW2m73s6p0QXko", "kind": "ics" },
-    { "name": "AISafety.com events (API)", "url": "https://aisafety.com/api/v1/events", "kind": "json" },
     { "name": "RESI Events", "url": "https://resi.org/events/", "kind": "html" },
     { "name": "Centre pour la Sécurité de l'IA – CeSIA (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-GD8B0KY4sYo06SM", "kind": "ics", "tz": "Europe/Paris" },
     { "name": "Nouvelle Machine Paris (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-gwYMy5LI7QXBjQt", "kind": "ics", "tz": "Europe/Paris" },
@@ -138,6 +137,7 @@
     { "name": "Responsible AI Melbourne (Meetup ICS)", "url": "https://www.meetup.com/responsible-ai-melbourne/events/ical/", "kind": "ics", "tz": "Australia/Melbourne" },
     { "name": "TARA Program Australia", "url": "https://www.taraprogram.org/events", "kind": "html", "tz": "Australia/Melbourne" },
     { "name": "AI Safety Kazakhstan (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-SGiyxmGSIwbZ8lI", "kind": "ics", "tz": "Asia/Almaty" },
-    { "name": "Responsible AI Africa Events", "url": "https://responsibleai.africa/events", "kind": "render" }
+    { "name": "Responsible AI Africa Events", "url": "https://responsibleai.africa/events", "kind": "render" },
+    { "name": "AI Plans", "url": "https://ai-plans.com/events", "kind": "render" }
   ]
 }
