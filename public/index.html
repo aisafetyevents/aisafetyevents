@@ -54,17 +54,26 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
 /* The headline is the location picker: a real select lies over the blue line. */
 .hero{padding:3.5rem 0 1.6rem;text-align:center}
 .hero h1{font-size:clamp(2.1rem,8.4vw,3.35rem);line-height:1.08;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
-.where{position:relative;display:inline-block;max-width:100%;color:var(--blue);border-radius:12px}
+.where{position:relative;display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin-top:.15em;padding:.08em .42em .12em;color:var(--blue);background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);text-wrap:balance}
 .where select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:1rem}
 .where:focus-within{outline:3px solid color-mix(in srgb,var(--blue-fill) 55%,transparent);outline-offset:4px}
-.where svg{width:.42em;height:.42em;margin-left:.2em;vertical-align:.08em}
+.where svg{width:.42em;height:.42em;margin-left:.28em;vertical-align:.08em}
+.place-hint{display:inline-block;margin:.85rem 0 0;color:var(--blue);font-size:.9375rem}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:1.1rem 0 0}
 .chips button{display:inline-flex;align-items:center;gap:.5rem;padding:.42rem .95rem;border-radius:99px;background:var(--card);font-size:.9375rem}
 .chips svg{width:.6rem;height:.6rem;color:var(--muted)}
 
-.tools{display:flex;justify-content:center;gap:.6rem;margin:0 0 1.6rem;font-size:.9375rem}
-.filters-btn{min-height:2.5rem;padding:0 1.15rem;border-radius:99px;background:var(--fill);font-weight:500}
-.filters-btn[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin:0 0 1.6rem;font-size:.9375rem}
+.filters-btn,.sub-btn,.place-btn{min-height:2.5rem;padding:0 1.15rem;border-radius:99px;background:var(--fill);font-weight:500}
+.filters-btn[aria-expanded="true"],.sub-btn[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+.sub-panel{margin:0 0 1.25rem;padding:1.15rem 1.25rem 1.25rem}
+.sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45}
+.sub-panel .sub-cover{margin:0 0 .55rem;color:var(--ink);font-size:1.02rem;font-weight:600;letter-spacing:-.015em}
+.sub-panel #sub-note{margin:0 0 1rem}
+.sub-acts{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .9rem}
+.sub-acts a,.sub-acts button{display:inline-flex;align-items:center;min-height:2.4rem;padding:0 1.05rem;border-radius:99px;background:var(--fill);color:var(--ink);font-weight:500}
+.sub-acts a:hover,.sub-acts button:hover{filter:brightness(.96)}
+.sub-url{display:block;width:100%;margin:0;padding:.7rem .85rem;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
 .seg{display:flex;padding:3px;border-radius:99px;background:var(--fill)}
 .seg button{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:calc(2.5rem - 6px);padding:0 1rem;border-radius:99px;color:var(--muted);font-weight:500}
 .seg button[aria-pressed="true"]{background:var(--thumb);color:var(--ink)}
@@ -194,16 +203,33 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
 <main>
   <div id="browse">
     <div class="hero">
-      <h1>AI safety events<br><span class="where"><span id="where">everywhere</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="place" aria-label="Location"><option value="">Everywhere</option></select></span></h1>
+      <h1>AI safety events<br><span class="where"><span id="where">everywhere</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="place" aria-label="Choose a location"><option value="">Everywhere</option></select></span></h1>
+      <button class="place-hint" id="place-hint" type="button">Choose a city or country</button>
       <div class="chips" id="chips" hidden></div>
     </div>
 
     <div class="tools">
+      <button class="place-btn" id="place-btn" type="button">Location</button>
       <button class="filters-btn" id="filters" type="button" aria-expanded="false" aria-controls="panel">Filters</button>
+      <button class="sub-btn" id="subscribe" type="button" aria-expanded="false" aria-controls="sub-panel">Subscribe</button>
       <span class="seg" role="group" aria-label="View">
         <button id="view-cal" type="button" aria-pressed="true">Calendar</button>
         <button id="view-list" type="button" aria-pressed="false">List</button>
       </span>
+    </div>
+
+    <div class="card sub-panel" id="sub-panel" hidden>
+      <p class="sub-cover" id="sub-cover">All events</p>
+      <p id="sub-note">Add this calendar once. New events for this selection appear automatically in Google Calendar, Apple Calendar, Outlook, and other apps.</p>
+      <div class="sub-acts">
+        <a id="sub-google" href="#" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+        <a id="sub-apple" href="#">Apple Calendar</a>
+        <a id="sub-outlook" href="#" target="_blank" rel="noopener noreferrer">Outlook</a>
+        <a id="sub-office" href="#" target="_blank" rel="noopener noreferrer">Outlook 365</a>
+        <button id="sub-copy" type="button">Copy feed URL</button>
+        <a id="sub-download" href="#" download="ai-safety-events.ics">Download .ics</a>
+      </div>
+      <code class="sub-url" id="sub-url"></code>
     </div>
 
     <div class="card panel" id="panel" hidden>
@@ -498,7 +524,7 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
   function whereText(){
     var p=state.place;
     if(p==='@online')return 'online';
-    if(!p)return state.incOnline?'everywhere':'in person';
+    if(!p)return state.incOnline?'everywhere':'everywhere, in person';
     var name=p.slice(2).split('|').pop();
     if(/^(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(name)&&p.charAt(0)==='c')name='the '+name;
     return 'in '+name+(state.incOnline?' and online':'');
@@ -517,6 +543,57 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
     var n=(state.org?1:0)+(state.endorser?1:0)+(state.incOnline?0:1)+(state.sort==='org'?1:0);
     $('filters').textContent=n?'Filters ('+n+')':'Filters';
     $('by-org').checked=state.sort==='org';
+    $('place-hint').textContent=state.place||!state.incOnline?'Change location':'Choose a city or country';
+    renderSubscribe();
+  }
+  function feedUrl(){
+    var q=new URLSearchParams();
+    if(state.place)q.set('place',state.place);
+    if(state.org)q.set('org',orgSlug(state.org));
+    if(state.endorser)q.set('endorsedBy',state.endorser);
+    if(!state.incOnline)q.set('online','0');
+    var s=q.toString();
+    return location.origin+'/api/events.ics'+(s?'?'+s:'');
+  }
+  function calendarTitle(){
+    var bits=[],p=state.place;
+    if(p==='@online')bits.push('Online');
+    else if(p.charAt(0)==='c'||p.charAt(0)==='p')bits.push(p.slice(2).split('|').pop());
+    else if(!state.incOnline)bits.push('In person');
+    if(state.org)bits.push(state.org);
+    if(state.endorser){
+      var o=state.orgs.filter(function(x){return x.slug===state.endorser})[0];
+      bits.push('Endorsed by '+(o?(o.short||o.name):state.endorser));
+    }
+    if(!state.incOnline&&p&&p!=='@online')bits.push('In person');
+    return bits.length?'AI Safety Events — '+bits.join(' · '):'AI Safety Events';
+  }
+  function subscribeLinks(httpsUrl,name){
+    var webcal=httpsUrl.replace(/^https?:\/\//,'webcal://');
+    var encoded=encodeURIComponent(webcal);
+    return {
+      url:httpsUrl,webcal:webcal,
+      google:'https://calendar.google.com/calendar/r?cid='+encoded,
+      outlook:'https://outlook.live.com/calendar/0/addfromweb?url='+encoded+'&name='+encodeURIComponent(name),
+      office365:'https://outlook.office.com/calendar/0/addfromweb?url='+encoded+'&name='+encodeURIComponent(name)
+    };
+  }
+  function renderSubscribe(){
+    var url=feedUrl(),name=calendarTitle(),links=subscribeLinks(url,name);
+    var cover=whereText();
+    if(state.org)cover+=' · run by '+state.org;
+    if(state.endorser){
+      var o=state.orgs.filter(function(x){return x.slug===state.endorser})[0];
+      cover+=' · endorsed by '+(o?o.name:state.endorser);
+    }
+    $('sub-cover').textContent='Events '+cover;
+    $('sub-url').textContent=url;
+    $('sub-google').href=links.google;
+    $('sub-apple').href=links.webcal;
+    $('sub-outlook').href=links.outlook;
+    $('sub-office').href=links.office365;
+    $('sub-download').href=url;
+    $('sub-copy').textContent='Copy feed URL';
   }
 
   function renderCal(today){
@@ -733,7 +810,15 @@ main{max-width:42rem;margin:0 auto;padding:0 1.25rem 4rem}
   $('next').addEventListener('click',function(){step(1)});
   $('today').addEventListener('click',function(){var d=new Date();state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render()});
   $('earlier-btn').addEventListener('click',function(){state.earlier=!state.earlier;render()});
-  $('filters').addEventListener('click',function(){var p=$('panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden))});
+  $('filters').addEventListener('click',function(){var p=$('panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){$('sub-panel').hidden=true;$('subscribe').setAttribute('aria-expanded','false')}});
+  $('subscribe').addEventListener('click',function(){var p=$('sub-panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){$('panel').hidden=true;$('filters').setAttribute('aria-expanded','false');renderSubscribe()}});
+  $('place-btn').addEventListener('click',function(){var s=$('place');if(s.showPicker)try{s.showPicker();return}catch(_){}s.focus();s.click()});
+  $('place-hint').addEventListener('click',function(){$('place-btn').click()});
+  $('sub-copy').addEventListener('click',function(){
+    var copy=$('sub-copy'),url=feedUrl();
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(function(){copy.textContent='Copied'}).catch(function(){copy.textContent='Copy failed'});
+    else copy.textContent='Copy failed';
+  });
   $('view-list').addEventListener('click',function(){setView('list')});
   $('view-cal').addEventListener('click',function(){setView('cal')});
   $('by-org').addEventListener('change',function(e){state.sort=e.target.checked?'org':'date';render()});
