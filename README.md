@@ -27,6 +27,8 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 
 - It runs four times a day on its own (`.github/workflows/ingest.yml`).
 - Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing.
+- Dates and times: `lib/time.js` works them out from the exact times in calendar feeds. In `sources.json`, give a source a `tz` when all its events are in one place.
+- Single events: `data/found.json` holds events that no calendar covers, checked by hand on the organizer's page. A title starting with `Cancelled: ` relabels the event already on the site.
 - Review mode: add a repository variable `INGEST_MODE` with the value `review` and pipeline finds wait as `pending` instead of publishing.
 
 ## Organization links and endorsements
