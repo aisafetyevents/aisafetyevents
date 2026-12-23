@@ -88,9 +88,22 @@ test('marches with one name in several cities keep their own rows and links', ()
   assert.equal(findDuplicate(oslo, [london]), null);
   assert.equal(findDuplicate(march('March to Freeze AI', '', 'USA', 'https://luma.com/dc-m1'), [london]), null);
   assert.ok(findDuplicate(march('March to Freeze AI', '', 'United Kingdom', 'https://luma.com/x9'), [london]));
+  const noPlace = (time) => ({ ...march('March to Freeze AI', '', '', 'https://luma.com/dc-m1'), time });
+  assert.equal(findDuplicate(noPlace('11:00–13:00 ET'), [{ ...london, time: '12:00-15:00 GMT' }]), null);
+  assert.ok(findDuplicate(noPlace('12:00–15:00 UK time'), [{ ...london, time: '12:00-15:00 GMT' }]));
   const checked = march('March to Freeze AI', 'London', 'UK', 'https://lu.ma/pauseai-march-27');
   const wrongLink = { ...london, url: 'https://luma.com/j0wg1hj9' };
   assert.deepEqual(corrections(checked, { checked: true }, [wrongLink]).fixes.map((f) => f.set), [{ url: 'https://lu.ma/pauseai-march-27' }]);
+});
+
+test('a title that names the city is one event, also under the name of a suburb', () => {
+  const flyer = (title, city, url) => normalize({ title, start: '2027-01-07', city, country: 'Australia', url, source: 'PauseAI Australia', time: '18:30–19:15 Melbourne time' });
+  const title = 'PauseAI Melbourne - Flyering outside the screening of Artificial';
+  const row = { ...flyer(title, 'Melbourne', 'https://luma.com/a'), via: 'auto', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-g' };
+  const e = flyer(title, 'Hawthorn', 'https://luma.com/qsq73yte');
+  assert.equal(findDuplicate(e, [row]), row);
+  assert.deepEqual(corrections(e, { utcDay: '2027-01-07', utcClock: '07:30', tz: 'Australia/Melbourne' }, [row]).fixes.map((f) => f.set), [{ url: 'https://luma.com/qsq73yte' }]);
+  assert.equal(findDuplicate(flyer(title.replace('Melbourne', 'Sydney'), 'Sydney', 'https://luma.com/o68dg94y'), [row]), null);
 });
 
 test('one city under two spellings is one city', () => {
