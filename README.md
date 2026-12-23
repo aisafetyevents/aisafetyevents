@@ -10,7 +10,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
-- `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page (rendering it in a browser where needed), has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
+- `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page or feed (rendering it in a browser where needed), works out the dates of repeating events, has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
 - `sources.json`: the list of calendars. Add a line to add a source.
 - `orgs.js`: organizations with their own link, and what each one endorses.
 - `schema.sql`, `scripts/setup.mjs`, `data/seed.json`: tables and starter events.
@@ -30,6 +30,11 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing. A dry run also lists every row on the site (`live`) and the rows that look like one event (`twin`).
 - Dates and times: `lib/time.js` works them out from the exact times in calendar feeds. In `sources.json`, give a source a `tz` when all its events are in one place.
 - Single events: `data/found.json` holds events that no calendar covers, checked by hand on the organizer's page. A title starting with `Cancelled: ` relabels the event already on the site.
+- Kinds of source: `luma`, `meetup` and `google` take the address people know and find the feed behind it. `ics` is any other iCal feed, `forum` is LessWrong or the EA Forum, `jsonld` is a page with event data such as an Eventbrite organizer page, and `html`, `render` and `json` are read as pages or data. `pipeline/adapters.mjs` has the readers.
+- Repeating events (`lib/recur.js`): each date of the next 90 days is an event of its own, and a rarer one shows its next date. A date taken out of the series is marked `Cancelled: ` if it was already on the site.
+- Source health (`lib/health.js`): every run compares each source with the run before. *Broken* sources (an HTTP error, a browser check, not a calendar), *dropped* ones (their events are gone before the dates passed) and *partial* ones (some events could not be read) show as warnings on the run, in its summary, and in one GitHub issue called "Source health" that the run keeps up to date.
+- Before adding a source: `node pipeline/check-source.mjs https://luma.com/your-group` tells whether it can be read, whether it is listed already, and gives the line for `sources.json`.
+- New communities: once a week "Find new communities" compares the list on AISafety.com with `sources.json` and names the calendars that are not read yet in a GitHub issue.
 - Review mode: add a repository variable `INGEST_MODE` with the value `review` and pipeline finds wait as `pending` instead of publishing.
 
 ## Organization links and endorsements

@@ -135,6 +135,7 @@ test('a second row for one page that links to the feed is removed, and a similar
 
 test('cleanUrl strips tracking and invite codes', () => {
   assert.equal(cleanUrl('https://partiful.com/e/abc?c=KgJS2Nrp#x'), 'https://partiful.com/e/abc');
+  assert.equal(cleanUrl('https://www.meetup.com/de-DE/pauseai-freiburg/events/317746353/'), 'https://www.meetup.com/pauseai-freiburg/events/317746353/');
 });
 
 test('iCal feeds become one line per event, with folded lines joined', () => {
@@ -361,7 +362,7 @@ test('without a zone from the model, an online event gets the zone of its organi
   assert.deepEqual([r.start, r.time], ['2027-01-07', '18:30–20:00 PT']);
 });
 
-test('an answer that is not valid JSON is asked for once more, any other failure is not', async () => {
+test('an answer that is not valid JSON is asked for once more, a refusal is not', async () => {
   let calls = 0;
   const once = async () => { calls++; if (calls === 1) JSON.parse('{"events":[{} {}]}'); return { events: [{ title: 'A' }] }; };
   assert.equal((await extract({}, 'PAGE TEXT: ...', '2026-12-22', once)).length, 1);
@@ -370,6 +371,6 @@ test('an answer that is not valid JSON is asked for once more, any other failure
   await assert.rejects(extract({}, 'PAGE TEXT: ...', '2026-12-22', async () => { calls++; return JSON.parse('{'); }), SyntaxError);
   assert.equal(calls, 2);
   calls = 0;
-  await assert.rejects(extract({}, 'PAGE TEXT: ...', '2026-12-22', async () => { calls++; throw new Error('HTTP 529'); }), /529/);
+  await assert.rejects(extract({}, 'PAGE TEXT: ...', '2026-12-22', async () => { calls++; throw new Error('LLM request failed with HTTP 401'); }), /401/);
   assert.equal(calls, 1);
 });

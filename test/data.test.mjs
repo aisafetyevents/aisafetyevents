@@ -28,6 +28,11 @@ test('every source has a name, an https address, a kind and real time zones', ()
   }
 });
 
+test('every kind of source is one the pipeline has a reader for', () => {
+  const kinds = ['file', 'html', 'render', 'ics', 'json', 'luma', 'meetup', 'google', 'forum', 'jsonld'];
+  for (const s of sources) assert.ok(kinds.includes(s.kind), `${s.name}: ${s.kind}`);
+});
+
 test('every hand-checked event is complete and listed once', () => {
   const events = found.map((raw) => {
     const e = normalize(raw, { today });

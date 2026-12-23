@@ -15,6 +15,10 @@ concurrency:
   group: ingest
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  issues: write   # one issue, "Source health", is kept up to date
+
 jobs:
   ingest:
     runs-on: ubuntu-latest
@@ -38,3 +42,14 @@ jobs:
           OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           SITE_URL: ${{ vars.SITE_URL }}
+          HEALTH_FILE: source-health.json
+      - if: always() && !inputs.dry && hashFiles('source-health.json') != ''
+        run: node pipeline/report-health.mjs source-health.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: always() && hashFiles('source-health.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-health
+          path: source-health.json
+          retention-days: 30

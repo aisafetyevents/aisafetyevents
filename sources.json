@@ -1,5 +1,5 @@
 {
-  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed (Luma calendars expose a public ICS at api.lu.ma/ics/get?entity=calendar&id=cal-...), json = JSON API, file = data/found.json (single events checked by hand). tz = IANA zone, only when every event of the source is in one place; a render source is also read in that zone. home = IANA zone of the organizer, for online events whose place is not clear. RSS feeds work as html. JSON responses are also detected automatically.",
+  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed, luma / meetup / google = the public address of a Luma calendar, a Meetup group or a Google calendar (its feed is found on each run), forum = LessWrong or EA Forum (read through its API), jsonld = page with event data for search engines, such as an Eventbrite organizer page (https://www.eventbrite.com/o/...), json = JSON API, file = data/found.json (single events checked by hand). tz = IANA zone, only when every event of the source is in one place; a render source is also read in that zone. home = IANA zone of the organizer, for online events whose place is not clear. RSS feeds work as html. JSON responses are also detected automatically.",
   "sources": [
     { "name": "Checked by hand", "url": "https://github.com/aisafetyevents/aisafetyevents/blob/main/data/found.json", "path": "data/found.json", "kind": "file" },
     { "name": "Firebell", "url": "https://firebell.ai/#calendar", "kind": "render", "tz": "America/Los_Angeles" },
@@ -16,8 +16,8 @@
     { "name": "Trajectory Labs Toronto", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Kl3Rp17RAiMPSC5", "kind": "ics", "home": "America/Toronto" },
     { "name": "AISafety.com events", "url": "https://aisafety.com/api/v1/events", "kind": "json" },
     { "name": "AISafety.com training", "url": "https://aisafety.com/api/v1/training", "kind": "json" },
-    { "name": "LessWrong events", "url": "https://www.lesswrong.com/upcomingEvents", "kind": "render" },
-    { "name": "EA Forum events", "url": "https://forum.effectivealtruism.org/events", "kind": "render" },
+    { "name": "LessWrong events", "url": "https://www.lesswrong.com/upcomingEvents", "kind": "forum" },
+    { "name": "EA Forum events", "url": "https://forum.effectivealtruism.org/events", "kind": "forum" },
     { "name": "AI Safety Berlin", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-aF0EndfLzVcSK80", "kind": "ics", "home": "Europe/Berlin" },
     { "name": "FAR.AI", "url": "https://www.far.ai/events", "kind": "html" },
     { "name": "EA Global", "url": "https://www.effectivealtruism.org/ea-global", "kind": "html" },
