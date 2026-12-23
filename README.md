@@ -27,7 +27,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 ## Running the pipeline
 
 - It runs four times a day on its own (`.github/workflows/ingest.yml`).
-- Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing.
+- Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing. A dry run also lists every row on the site (`live`) and the rows that look like one event (`twin`).
 - Dates and times: `lib/time.js` works them out from the exact times in calendar feeds. In `sources.json`, give a source a `tz` when all its events are in one place.
 - Single events: `data/found.json` holds events that no calendar covers, checked by hand on the organizer's page. A title starting with `Cancelled: ` relabels the event already on the site.
 - Kinds of source: `luma`, `meetup` and `google` take the address people know and find the feed behind it. `ics` is any other iCal feed, `forum` is LessWrong or the EA Forum, `jsonld` is a page with event data such as an Eventbrite organizer page, and `html`, `render` and `json` are read as pages or data. `pipeline/adapters.mjs` has the readers.
@@ -51,7 +51,7 @@ The Subscribe button on the calendar adds a live feed for the location and filte
 
 ## Tests
 
-`npm test` covers normalization, organization grouping, endorsements, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
+`npm test` runs on every pull request. It fails when `sources.json` or `data/found.json` lists something twice, and covers normalization, organization grouping, endorsements, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
 
 ## Contributing
 

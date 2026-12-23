@@ -404,7 +404,12 @@ async function askPart(ask, system, intro, lines, depth = 0) {
   const request = () => ask(system, intro + lines.join('\n'), { maxTokens: 12000 });
   try {
     // A lost connection or a busy model would otherwise cost the source this run.
-    const out = await request().catch(async (err) => { if (!(err instanceof SyntaxError)) await new Promise((done) => setTimeout(done, retryMs)); return request(); });
+    const out = await request().catch(async (err) => {
+      const passing = err.name === 'TimeoutError' || /fetch failed|HTTP (429|5\d\d)/.test(err.message);
+      if (!passing && !(err instanceof SyntaxError)) throw err;
+      if (passing) await new Promise((done) => setTimeout(done, retryMs));
+      return request();
+    });
     const list = Array.isArray(out) ? out : out.events;
     return (Array.isArray(list) ? list : []).filter((r) => r && typeof r === 'object');
   } catch (err) {
