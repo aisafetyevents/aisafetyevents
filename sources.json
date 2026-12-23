@@ -85,6 +85,9 @@
     { "name": "ControlAI San Francisco (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-NGoxPNDSocVafpH", "kind": "ics", "tz": "America/Los_Angeles" },
     { "name": "ControlAI Philadelphia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-OKHuPMnnrueabAc", "kind": "ics", "tz": "America/New_York" },
     { "name": "AI Safety Colombia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-K1XAPsokjf8C20J", "kind": "ics", "home": "America/Bogota" },
+    { "name": "AI Safety Awareness Group Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-los-angeles/events/ical/", "kind": "ics", "home": "America/Los_Angeles" },
+    { "name": "AI Safety Awareness Group Newark (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-newark/events/ical/", "kind": "ics", "home": "America/New_York" },
+    { "name": "PauseAI West of England (Meetup ICS)", "url": "https://www.meetup.com/pauseai-west-of-england/events/ical/", "kind": "ics", "home": "Europe/London" },
     { "name": "AI Safety Awareness Group Houston (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-houston/events/ical/", "kind": "ics" },
     { "name": "ControlAI Seattle (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-ODOE059G7wY5YHI", "kind": "ics", "tz": "America/Los_Angeles" },
     { "name": "NTU AI Safety, Taiwan", "url": "https://ntuais.org/en/events/", "kind": "html", "tz": "Asia/Taipei" },
@@ -104,9 +107,6 @@
     { "name": "Secure AI Futures Lab – SAFL (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RYw9reHZET52UXd", "kind": "ics", "tz": "Asia/Kolkata" },
     { "name": "SAIN Utrecht (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2gYun0D26BriJ5z", "kind": "ics", "tz": "Europe/Amsterdam" },
     { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
-    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" },
-    { "name": "AI Safety Awareness Group Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-los-angeles/events/ical/", "kind": "ics", "home": "America/Los_Angeles" },
-    { "name": "AI Safety Awareness Group Newark (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-newark/events/ical/", "kind": "ics", "home": "America/New_York" },
-    { "name": "PauseAI West of England (Meetup ICS)", "url": "https://www.meetup.com/pauseai-west-of-england/events/ical/", "kind": "ics", "home": "Europe/London" }
+    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" }
   ]
 }
