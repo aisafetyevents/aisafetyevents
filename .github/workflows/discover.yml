@@ -1,0 +1,24 @@
+name: Find new communities
+
+on:
+  schedule:
+    - cron: '41 9 * * 1' # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node pipeline/discover.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

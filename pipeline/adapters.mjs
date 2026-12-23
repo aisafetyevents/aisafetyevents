@@ -1,0 +1,149 @@
+// Readers for sites that need more than a page or a feed address: finding the feed behind a Luma, Meetup or Google
+// Calendar address, the LessWrong and EA Forum APIs, and the event data many pages carry for search engines (JSON-LD).
+import { validZone } from '../lib/time.js';
+
+// A check for bots loads without an error, and the pipeline would then read "no events" from it. It is not worked
+// around: the source is reported, so that someone can find another address or ask the site.
+export function blockedPage(text) {
+  const t = String(text || '');
+  return t.replace(/<(script|style)[\s\S]*?<\/\1>|<[^>]+>/gi, '').length < 4000
+    && /Security Checkpoint|verifying your browser|Failed to verify your browser|Just a moment\.\.\.|Attention Required! \| Cloudflare|Verify you are human|are not a robot|enable JavaScript and cookies to continue/i.test(t);
+}
+
+export const lumaFeed = (id) => `https://api.lu.ma/ics/get?entity=calendar&id=${id}`;
+
+// The calendar id on a Luma calendar's page: in the link that opens the app, or else in the page's own data.
+export function lumaCalendarId(html) {
+  const m = String(html).match(/luma:\/\/calendar\/(cal-\w+)/) || String(html).match(/"calendar":\s*\{"[^{}]*?"api_id":\s*"(cal-\w+)"/)
+    || String(html).match(/"calendar_api_id":\s*"(cal-\w+)"/);
+  return m ? m[1] : '';
+}
+
+// The iCal feed behind an address that people know: luma.com/mox, meetup.com/some-group, or a Google Calendar link.
+export async function feedAddress({ kind, url }, getText) {
+  const x = new URL(url);
+  if (kind === 'luma') {
+    const id = (url.match(/\bcal-\w+/) || [])[0] || lumaCalendarId(await getText(url));
+    if (!id) throw new Error('No Luma calendar on that page');
+    return lumaFeed(id);
+  }
+  if (kind === 'meetup') {
+    const group = x.pathname.replace(/^\/[a-z]{2}-[A-Z]{2}(?=\/)/, '').split('/')[1];
+    if (!/^[\w-]+$/.test(group || '')) throw new Error('No Meetup group in that address');
+    return `https://www.meetup.com/${group}/events/ical/`;
+  }
+  if (/^\/calendar\/ical\//.test(x.pathname)) return url;
+  const cid = x.searchParams.get('cid');
+  const id = x.searchParams.get('src') || (cid && (cid.includes('@') ? cid : Buffer.from(cid, 'base64').toString()));
+  if (!/^[\w.%+#-]+@[\w.-]+$/.test(id || '')) throw new Error('No Google calendar in that address');
+  return `https://calendar.google.com/calendar/ical/${encodeURIComponent(id)}/public/basic.ics`;
+}
+
+const moment = (iso) => (Number.isFinite(Date.parse(iso)) ? { ms: Date.parse(iso), tz: '' } : null);
+const lastDayOf = (start, end) => {
+  const t = end || start;
+  return t.day || new Date(t.ms).toISOString().slice(0, 10);
+};
+const clean = (s, max) => String(s ?? '').replace(/<[^>]+>/g, ' ').replace(/[\s|]+/g, ' ').trim().slice(0, max);
+
+// The same shape as icsFeed gives: one line per event for the model, and the exact times by REF number.
+function feedOf(header, events, { today, tz = '', home = '', note }) {
+  const from = new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10);
+  const refs = new Map();
+  const lines = [];
+  for (const e of events) {
+    const lastDay = lastDayOf(e.start, e.end);
+    if (lastDay < from) continue;
+    const ref = lines.length + 1;
+    const show = (t) => (!t ? '' : t.clock ? `${t.day} ${t.clock} (local time)` : t.day || new Date(t.ms).toISOString().slice(0, 16).replace('T', ' ') + ' (UTC)');
+    lines.push([`REF: ${ref}`, `EVENT: ${clean(e.title, 200)}`, `START: ${show(e.start)}`, `END: ${show(e.end)}`, `LOCATION: ${clean(e.location, 200)}`,
+      `FORMAT: ${e.format || ''}`, `HOST: ${clean(e.host, 100)}`, `URL: ${e.url}`, `ABOUT: ${clean(e.about, 300)}`].join(' | '));
+    refs.set(ref, { title: e.title, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: tz, homeTz: home, format: e.format });
+  }
+  return { header, lines, refs, problems: [], note: note || `${events.length} events, ${lines.length} upcoming` };
+}
+const utcToday = () => new Date().toISOString().slice(0, 10);
+
+// LessWrong and the EA Forum run related software with a public GraphQL API. Their event pages load a few events at a
+// time, and the EA Forum shows a browser check to the page reader, so neither can be read as a page.
+export const FORUM_LIMIT = 300;
+const FORUM_FIELDS = '_id title startTime endTime location onlineEvent pageUrl';
+export function forumQuery(url, about = true) {
+  const fields = FORUM_FIELDS + (about ? ' contents { plaintextDescription }' : '');
+  return /lesswrong\.com/.test(url)
+    ? `{ posts(selector: { upcomingEvents: {} }, limit: ${FORUM_LIMIT}) { results { ${fields} } } }`
+    : `{ posts(input: { terms: { view: "upcomingEvents", limit: ${FORUM_LIMIT} } }) { results { ${fields} } } }`;
+}
+
+export async function forumFeed(url, get, { home = '', today = utcToday() } = {}) {
+  const ask = async (about) => {
+    const res = await get(new URL('/graphql', url).href, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': 'aisafetyevents.com calendar (+https://github.com/aisafetyevents/aisafetyevents)' },
+      body: JSON.stringify({ query: forumQuery(url, about) }),
+    });
+    const text = await res.text();
+    if (blockedPage(text)) throw new Error('The site showed a browser check instead of its API');
+    const { data, errors } = JSON.parse(text);
+    if (!Array.isArray(data?.posts?.results)) throw new Error('The API gave no list of events: ' + (errors?.[0]?.message || text).slice(0, 150));
+    return data.posts.results;
+  };
+  // The text of each event helps to judge it, but the list matters more than the text.
+  const rows = await ask(true).catch(() => ask(false));
+  const content = feedOf('FORUM EVENTS:', rows.filter((r) => r?.title && moment(r.startTime)).map((r) => ({
+    title: r.title, start: moment(r.startTime), end: r.endTime ? moment(r.endTime) : null, location: r.location,
+    format: r.onlineEvent ? 'online' : '', url: r.pageUrl, about: r.contents?.plaintextDescription,
+  })), { home, today });
+  if (rows.length >= FORUM_LIMIT) content.problems.push(`More than ${FORUM_LIMIT} events: the later ones were not read`);
+  return content;
+}
+
+// "2027-01-12T19:00:00+01:00" gives the moment and what the clock shows there; without an offset, only the clock.
+export function isoTime(value) {
+  const m = String(value || '').match(/^(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d)(?::\d\d(?:\.\d+)?)?\s*(Z|[+-]\d\d:?\d\d)?)?$/);
+  if (!m || Number.isNaN(Date.parse(m[1]))) return null;
+  if (!m[2]) return { day: m[1] };
+  if (!m[3]) return { day: m[1], clock: m[2] };
+  const ms = Date.parse(`${m[1]}T${m[2]}:00${m[3].replace(/^([+-]\d\d)(\d\d)$/, '$1:$2')}`);
+  return m[3] === 'Z' ? { ms, tz: '' } : { ms, tz: '', day: m[1], clock: m[2] };
+}
+
+// Events in a page's JSON-LD, which Eventbrite organizer pages, Meetup and many event sites publish.
+export function structuredEvents(html, base) {
+  const out = [];
+  const visit = (x) => {
+    if (Array.isArray(x)) return x.forEach(visit);
+    if (!x || typeof x !== 'object') return undefined;
+    const types = [].concat(x['@type'] || []);
+    const start = types.some((t) => /Event$|^Hackathon$|^Festival$/.test(t)) && x.name && isoTime(x.startDate);
+    if (!start) return Object.values(x).forEach(visit);
+    const places = [].concat(x.location || []);
+    const mode = String(x.eventAttendanceMode || '');
+    const address = places.filter((p) => p?.['@type'] !== 'VirtualLocation').map((p) => {
+      const a = p?.address;
+      return typeof p === 'string' ? p : [p?.name, ...(typeof a === 'string' ? [a] : [a?.streetAddress, a?.addressLocality, a?.addressRegion, a?.addressCountry?.name || a?.addressCountry])].filter(Boolean).join(', ');
+    }).filter(Boolean).join('; ');
+    let url = '';
+    try { url = new URL([].concat(x.url || x.offers?.url || '')[0] || base, base).href; } catch { /* no usable address */ }
+    out.push({
+      title: String(x.name), start, end: isoTime(x.endDate), location: address, url,
+      host: [].concat(x.organizer || []).map((o) => o?.name || o).filter((o) => typeof o === 'string').join(', '),
+      format: /Mixed/.test(mode) ? 'hybrid' : /Online/.test(mode) || (places.length && places.every((p) => p?.['@type'] === 'VirtualLocation')) ? 'online' : /Offline/.test(mode) ? 'in person' : '',
+      about: x.description, cancelled: /Cancelled/.test(String(x.eventStatus || '')),
+    });
+    return undefined;
+  };
+  for (const m of String(html).matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { visit(JSON.parse(m[1])); } catch { /* one broken block does not cost the others */ }
+  }
+  const seen = new Set();
+  return out.filter((e) => { const k = `${e.url}|${e.title}|${JSON.stringify(e.start)}`; return !seen.has(k) && seen.add(k); });
+}
+
+export function structuredFeed(html, { tz = '', home = '', base, today = utcToday() } = {}) {
+  if (blockedPage(html)) throw new Error('The site showed a browser check instead of the page');
+  const events = structuredEvents(html, base).sort((a, b) => lastDayOf(a.start).localeCompare(lastDayOf(b.start)));
+  // Without any event data the page may have changed, which must not pass for "no events".
+  if (!events.length && !/application\/ld\+json/i.test(html)) throw new Error('The page has no event data (JSON-LD)');
+  return feedOf('EVENT DATA:', events, { today, tz: validZone(tz), home: validZone(home) });
+}

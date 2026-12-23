@@ -1,10 +1,11 @@
 // Ingestion run: collect -> extract + relevance -> normalize -> dedupe -> write -> log.
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
 import { collapseDuplicates, findShiftedDuplicate } from '../lib/dedupe.js';
-import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun } from '../lib/db.js';
-import { loadSource, extract, closeBrowser } from './extract.mjs';
+import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
+import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
+import { loadSource, extract, closeBrowser, feedPages } from './extract.mjs';
 
 const dry = process.argv.includes('--dry');
 const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto = publish, review = pending queue
@@ -26,13 +27,26 @@ for (const row of collapsed.dropped) {
 }
 console.log(`Loaded ${existing.length} current events, ${rejected.length} rejected. Mode: ${mode}${dry ? ' (dry run)' : ''}`);
 
+// Without the last run's results a source that drops to nothing cannot be told from a quiet one, but the run goes on.
+const before = await lastHealth().catch((err) => { console.log('Could not read the last source check:', err.message); return {}; });
+const health = {};
+
 for (const src of cfg.sources) {
+  const seen = { upcoming: 0, last: '', problems: [] };
   try {
     const content = await loadSource(src);
-    const raw = await extract(src, content, today);
+    const report = {};
+    const raw = await extract(src, content, today, undefined, report);
+    seen.problems.push(...(content.problems || []));
+    if (report.unanswered?.length) seen.problems.push(`${report.unanswered.length} not judged: ${report.unanswered.slice(0, 5).join('; ')}`);
+    const dates = (content.refs ? [...content.refs.values()].flatMap((r) => r.times.filter((t) => !t.cancelled).map((t) => t.lastDay)) : raw.map((r) => r.end || r.start))
+      .filter((d) => typeof d === 'string' && d >= today).sort();
+    seen.upcoming = dates.length;
+    seen.last = dates.at(-1) || '';
+    let unusable = 0;
     stats.candidates += raw.length;
     if (!raw.length) stats.emptySources.push(src.name);
-    const pages = (content.refs ? [...content.refs.values()] : raw)
+    const pages = (content.refs ? feedPages(content.refs) : raw)
       .flatMap((r) => [...new Set([eventPage(r.url), eventPage(r.idUrl)])]).filter(Boolean);
     let kept = 0;
     for (const r of raw) {
@@ -41,7 +55,15 @@ for (const src of cfg.sources) {
         r.titleDays = raw.filter((x) => x.title === r.title).map((x) => x.start);
       }
       const e = normalize({ ...r, source: src.name }, { base: src.url });
-      if (!e || e.end < today) { stats.skipped++; continue; }
+      if (!e) {
+        stats.skipped++;
+        if (r.relevant === true && (r.end || r.start || today) >= today) {
+          unusable++;
+          console.log(`  lost ${r.start || 'no date'} ${r.title || 'no title'}: no usable date or link (${r.url || 'no link'})`);
+        }
+        continue;
+      }
+      if (e.end < today) { stats.skipped++; continue; }
       if (r.relevant !== true || !(Number(r.confidence) >= minConfidence)) { stats.filtered++; continue; }
       const page = eventPage(e.url);
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
@@ -74,6 +96,13 @@ for (const src of cfg.sources) {
       if (dup) {
         stats.duplicates++;
         if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
+        // The same page read as online only: the place on the row is that of the group, from before this was told apart.
+        if (r.format === 'online' && page && page === eventPage(dup.url) && dup.online && (dup.city || dup.country) && dup.via === 'auto' && dup.id) {
+          console.log(`  fix  ${dup.id}: online, so not in ${[dup.city, dup.country].filter(Boolean).join(', ')}`);
+          if (!dry) await correctEvent(dup.id, { city: '', country: '' });
+          Object.assign(dup, { city: '', country: '' });
+          stats.corrected++;
+        }
         if (!dry && dup.id && (await fillMissing(dup.id, e))) stats.updated++;
         continue;
       }
@@ -86,12 +115,16 @@ for (const src of cfg.sources) {
       if (status === 'pending') stats.pending++; else stats.added++;
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
+    if (unusable) seen.problems.push(`${unusable} without a usable date or link`);
     console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new${content.note ? ` (${content.note})` : ''}`);
   } catch (err) {
     stats.failedSources.push({ name: src.name, reason: String(err.message || err).slice(0, 200) });
     console.log(`FAIL ${src.name}: ${err.message}`);
+    seen.error = String(err.message || err).slice(0, 200);
   }
+  health[src.name] = checkSource(before[src.name], { ...seen, url: src.url }, { today, now: stats.at });
 }
+stats.health = health;
 
 await closeBrowser();
 
@@ -113,8 +146,10 @@ if (!dry && mode === 'review' && held.length && process.env.RESEND_API_KEY && pr
 if (!dry) {
   try { await logRun(stats); } catch (err) { console.log('Could not save the run log:', err.message); }
 }
-console.log('\nRun summary\n' + JSON.stringify(stats, null, 2));
+console.log('\nRun summary\n' + JSON.stringify({ ...stats, health: undefined }, null, 2));
+if (process.env.GITHUB_ACTIONS) for (const line of healthWarnings(health)) console.log(line);
+if (process.env.HEALTH_FILE) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health }, null, 1));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import('node:fs/promises');
-  await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Ingestion run\n\n| added | pending | updated | filtered | duplicates | skipped | corrected | removed | failed sources |\n|---|---|---|---|---|---|---|---|---|\n| ${stats.added} | ${stats.pending} | ${stats.updated} | ${stats.filtered} | ${stats.duplicates} | ${stats.skipped} | ${stats.corrected} | ${stats.removed} | ${stats.failedSources.length} |\n\n${stats.failedSources.map((f) => `- ${f.name}: ${f.reason}`).join('\n')}\n\nFound nothing: ${stats.emptySources.join(', ') || 'none'}\n`);
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Ingestion run\n\n| added | pending | updated | filtered | duplicates | skipped | corrected | removed | failed sources |\n|---|---|---|---|---|---|---|---|---|\n| ${stats.added} | ${stats.pending} | ${stats.updated} | ${stats.filtered} | ${stats.duplicates} | ${stats.skipped} | ${stats.corrected} | ${stats.removed} | ${stats.failedSources.length} |\n\n${healthTable(health)}\n`);
 }
