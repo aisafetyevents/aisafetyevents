@@ -79,6 +79,20 @@ test('titles that are merely alike do not match across countries', () => {
   assert.ok(findDuplicate(talk('Is AI Safety Solvable? A Talk', 'United Kingdom'), [talk('Is AI Safety Solvable', 'UK')]));
 });
 
+test('marches with one name in several cities keep their own rows and links', () => {
+  const march = (title, city, country, url) => normalize({ title, start: '2027-03-13', city, country, url, type: 'Protest', time: '12:00–15:00', source: 'PauseAI Global' });
+  const london = { ...march('March to Freeze AI', 'London', 'UK', 'https://luma.com/pauseai-march-27'), via: 'auto', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-E' };
+  const oslo = march('Frys KI-Kappløpet! (March to Freeze AI)', 'Oslo', 'Norway', 'https://luma.com/j0wg1hj9');
+  const raw = { utcDay: '2027-03-13', utcClock: '11:00', tz: 'Europe/Oslo' };
+  assert.deepEqual(corrections(oslo, raw, [london]), { fixes: [], drop: [] });
+  assert.equal(findDuplicate(oslo, [london]), null);
+  assert.equal(findDuplicate(march('March to Freeze AI', '', 'USA', 'https://luma.com/dc-m1'), [london]), null);
+  assert.ok(findDuplicate(march('March to Freeze AI', '', 'United Kingdom', 'https://luma.com/x9'), [london]));
+  const checked = march('March to Freeze AI', 'London', 'UK', 'https://lu.ma/pauseai-march-27');
+  const wrongLink = { ...london, url: 'https://luma.com/j0wg1hj9' };
+  assert.deepEqual(corrections(checked, { checked: true }, [wrongLink]).fixes.map((f) => f.set), [{ url: 'https://lu.ma/pauseai-march-27' }]);
+});
+
 test('one city under two spellings is one city', () => {
   for (const [a, b] of [['Montréal', 'Montreal'], ['London, UK', 'London'], ['Washington D.C.', 'Washington, DC'], ['Bay Area and London', 'Berkeley'], ['', 'Rome']]) assert.ok(sameCity(a, b), `${a} / ${b}`);
   for (const [a, b] of [['Berlin', 'New York'], ['San Francisco', 'Berkeley'], ['York', 'New York']]) assert.ok(!sameCity(a, b), `${a} / ${b}`);
