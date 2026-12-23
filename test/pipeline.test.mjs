@@ -232,6 +232,9 @@ test('of two rows for one page a day apart, the unconverted copy goes', () => {
   const zone = { ...noZone, tz: 'America/Vancouver', idUrl: 'https://luma.com/event/evt-abc' };
   assert.deepEqual(corrections(shown, zone, [good, byId]).drop, [byId], 'listed under both addresses of its page');
   assert.deepEqual(corrections(shown, { ...zone, idUrl: 'https://luma.com/event/evt-xyz' }, [good, byId], ['luma.com/ehxg74ha', 'luma.com/event/evt-xyz', 'luma.com/event/evt-abc']).drop, [], 'the id of another event');
+  const unread = { ...noZone, idUrl: 'https://luma.com/event/evt-abc' };
+  assert.deepEqual(corrections(e, unread, [byId, good]), { fixes: [], drop: [byId] }, 'keeps the short address, also when the zone is unknown');
+  assert.deepEqual(corrections(e, unread, [byId]).fixes, [{ row: byId, set: { url: page } }], 'an address by id becomes the short one');
   assert.deepEqual(corrections(shown, {}, [good, copy]).drop, [], 'a page read in an unknown zone proves nothing');
   assert.deepEqual(corrections(shown, { zoned: true }, [copy]), { fixes: [], drop: [] }, 'nothing is moved on the word of a page');
 });
