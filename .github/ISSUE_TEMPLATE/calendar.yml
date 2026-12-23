@@ -1,0 +1,39 @@
+name: Submit a calendar
+description: A group whose events should appear on aisafetyevents.com by themselves
+title: "Calendar: "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Group
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Calendar address
+      description: Luma, Meetup, a public Google calendar, an Eventbrite organizer page, an iCal feed, or your events page. Never paste a private or secret address.
+      placeholder: https://luma.com/your-group
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Where the group meets
+      placeholder: City and country, or online
+  - type: input
+    id: tz
+    attributes:
+      label: Time zone
+      placeholder: Europe/Berlin
+  - type: textarea
+    id: line
+    attributes:
+      label: Line for sources.json
+      description: Filled in by the form on the site. Leave it empty if you came here directly.
+      render: json
+  - type: textarea
+    id: note
+    attributes:
+      label: Anything else
+      description: For example, if only some of the events are about AI safety.
