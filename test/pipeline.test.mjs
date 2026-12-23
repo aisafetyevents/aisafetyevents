@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, findDuplicate, cleanUrl, corrections } from '../lib/normalize.js';
+import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections } from '../lib/normalize.js';
 import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, LINES_PER_CALL } from '../pipeline/extract.mjs';
 import { screen } from '../lib/llm.js';
 
@@ -49,6 +49,53 @@ test('two tracks with their own pages on one site are two events', () => {
   assert.equal(findDuplicate(track('Applied', 'https://www.governance.ai/post/winter-fellowship-2027-applied-track'), [research]), null);
   assert.ok(findDuplicate(track('Research', 'https://aisafety.com/training/govai'), [research]));
   assert.ok(findDuplicate(track('Applied', 'https://allai.events/event/govai'), [research])); // another site: not enough to tell them apart
+});
+
+test('one title in two cities on one day is two events, each with its own id', () => {
+  const meetup = (city, url) => normalize({ title: 'AI Safety Meetup', start: '2027-01-20', city, url });
+  const berlin = meetup('Berlin', 'https://luma.com/berlin1');
+  const newYork = meetup('New York', 'https://www.meetup.com/x/events/1/');
+  assert.equal(findDuplicate(newYork, [berlin]), null);
+  assert.equal(newYork.id, berlin.id);
+  assert.equal(freeId(newYork, [berlin]), '2027-01-20-ai-safety-meetup-new-york');
+  assert.equal(freeId(newYork, []), '2027-01-20-ai-safety-meetup');
+  assert.ok(findDuplicate(meetup('NYC', 'https://allai.events/event/1'), [berlin, newYork]));
+  assert.ok(findDuplicate(meetup('', 'https://allai.events/event/1'), [berlin])); // no city: not enough to tell them apart
+  assert.ok(findDuplicate(meetup('Potsdam', 'https://lu.ma/berlin1'), [berlin])); // the same event page
+});
+
+test('a page that lists one march per city gives one event per city', () => {
+  const march = (city, title = `March to Freeze AI (${city})`) => normalize({ title, start: '2027-03-13', city, url: 'https://marchtofreeze.ai/' });
+  assert.equal(findDuplicate(march('Paris'), [march('San Francisco')]), null);
+  assert.ok(findDuplicate(march('San Francisco'), [march('San Francisco')]));
+  assert.ok(findDuplicate(march('Oakland', 'March to Freeze AI'), [march('San Francisco', 'March to Freeze AI')])); // one listing, read in two ways
+});
+
+test('one city under two spellings is one city', () => {
+  for (const [a, b] of [['Montréal', 'Montreal'], ['London, UK', 'London'], ['Washington D.C.', 'Washington, DC'], ['Bay Area and London', 'Berkeley'], ['', 'Rome']]) assert.ok(sameCity(a, b), `${a} / ${b}`);
+  for (const [a, b] of [['Berlin', 'New York'], ['San Francisco', 'Berkeley'], ['York', 'New York']]) assert.ok(!sameCity(a, b), `${a} / ${b}`);
+});
+
+test('duplicates under a slightly different name are caught', () => {
+  const kent = (title, url) => normalize({ title, start: '2027-01-23', city: 'Royal Tunbridge Wells', url });
+  assert.ok(findDuplicate(kent('PauseAI Kent Flyering', 'https://allai.events/event/k'), [kent('Pause AI Kent Flyering', 'https://lu.ma/yw9ncd5i')]));
+  const conf = (title, extra = {}) => normalize({ title, start: '2027-02-09', end: '2027-02-11', city: 'Paris', type: 'Conference', url: 'https://a.example/' + title.length, ...extra });
+  const iaseai = conf("IASEAI '27");
+  assert.ok(findDuplicate(conf('IASEAI 2027 Conference'), [iaseai]));
+  assert.ok(findDuplicate(conf('IASEAI’27 Flagship Conference (UNESCO House)'), [iaseai]));
+  assert.equal(findDuplicate(conf('Workshop on Social Choice at IASEAI 2027'), [iaseai]), null);
+  assert.equal(findDuplicate(conf('IASEAI 2027 Agents Day', { type: 'Workshop' }), [iaseai]), null);
+  assert.equal(findDuplicate(conf('IASEAI Flagship Forum', { city: 'Geneva' }), [iaseai]), null);
+  assert.equal(findDuplicate(conf('AI Safety Law Congress'), [conf('AI Safety Conference')]), null);
+});
+
+test('a second row for one page that links to the feed is removed, and a similar event is not', () => {
+  const feed = 'https://api.lu.ma/ics/get?entity=calendar&id=cal-Z';
+  const e = normalize({ title: 'Pause AI Kent Flyering', start: '2027-01-23', city: 'Kent', url: 'https://luma.com/yw9ncd5i', time: '11:00–13:00 UK time', source: 'PauseAI UK (Luma)' });
+  const row = (id, title, url) => ({ id, title, start: '2027-01-23', end: '2027-01-23', city: 'Kent', url, time: '11:00-13:00 GMT', source: 'PauseAI UK (Luma)', via: 'auto' });
+  const rows = [row('a', 'Pause AI Kent Flyering', 'https://lu.ma/yw9ncd5i'), row('b', 'PauseAI Kent Flyering', feed), row('c', 'PauseAI Kent Flyering and Social', feed)];
+  const { drop } = corrections(e, { utcDay: '2027-01-23', utcClock: '11:00', tzKnown: true, tz: 'Europe/London' }, rows);
+  assert.deepEqual(drop.map((x) => x.id), ['b']);
 });
 
 test('cleanUrl strips tracking and invite codes', () => {
