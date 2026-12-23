@@ -105,12 +105,8 @@
     { "name": "SAIN Utrecht (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2gYun0D26BriJ5z", "kind": "ics", "tz": "Europe/Amsterdam" },
     { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
     { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" },
-    { "name": "AI Safety Awareness Group Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-los-angeles/events/ical/", "kind": "ics" },
-    { "name": "AI Safety Awareness Group Newark (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-newark/events/ical/", "kind": "ics" },
-    { "name": "AI Safety Awareness Group Lexington (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-lexington/events/ical/", "kind": "ics" },
-    { "name": "AI Safety Awareness Group Wichita (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-wichita/events/ical/", "kind": "ics" },
-    { "name": "Pause AI DC (Meetup ICS)", "url": "https://www.meetup.com/pause-ai-dc/events/ical/", "kind": "ics" },
-    { "name": "PauseAI West of England (Meetup ICS)", "url": "https://www.meetup.com/pauseai-west-of-england/events/ical/", "kind": "ics" },
-    { "name": "Manila AI Existential Risk (Meetup ICS)", "url": "https://www.meetup.com/manila-ai-existential-risk-meetup-group/events/ical/", "kind": "ics" }
+    { "name": "AI Safety Awareness Group Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-los-angeles/events/ical/", "kind": "ics", "home": "America/Los_Angeles" },
+    { "name": "AI Safety Awareness Group Newark (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-newark/events/ical/", "kind": "ics", "home": "America/New_York" },
+    { "name": "PauseAI West of England (Meetup ICS)", "url": "https://www.meetup.com/pauseai-west-of-england/events/ical/", "kind": "ics", "home": "Europe/London" }
   ]
 }
