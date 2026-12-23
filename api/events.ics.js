@@ -1,5 +1,6 @@
 import { listPublished } from '../lib/db.js';
-import { buildCalendar, calendarHeaders, parseFilters, publishedEvents } from '../lib/calendar.js';
+import { listedEvents } from '../lib/listed.js';
+import { buildCalendar, calendarHeaders, parseFilters } from '../lib/calendar.js';
 import ORGS from '../orgs.js';
 
 export default async function handler(req, res) {
@@ -8,7 +9,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Use GET.' });
   }
   try {
-    const events = publishedEvents(await listPublished());
+    const events = listedEvents(await listPublished());
     const filters = parseFilters(req.query || {}, events, ORGS);
     const site = process.env.SITE_URL || 'https://aisafetyevents.com';
     const body = buildCalendar(events, filters, { site, orgs: ORGS });

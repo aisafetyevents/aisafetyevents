@@ -1,4 +1,5 @@
 import { normalize, findDuplicate } from '../lib/normalize.js';
+import { findShiftedDuplicate } from '../lib/dedupe.js';
 import { insertEvent, listFrom, recentFromIp } from '../lib/db.js';
 import { screen } from '../lib/llm.js';
 import { hashIp, sendMail, reviewMail } from '../lib/mail.js';
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
     if ((await recentFromIp(ipHash)) >= 5) return res.status(429).json({ error: 'Too many posts from this connection. Try again in an hour.' });
 
     const existing = await listFrom(e.start);
-    if (findDuplicate(e, existing)) return res.status(409).json({ error: 'That event is already on the calendar.' });
+    if (findDuplicate(e, existing) || findShiftedDuplicate(e, existing)) return res.status(409).json({ error: 'That event is already on the calendar.' });
 
     // If screening is unavailable, hold the post rather than publish it unchecked.
     let verdict = { keep: false, confidence: 0, reason: 'Automatic screening was unavailable' };
