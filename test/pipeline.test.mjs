@@ -278,3 +278,16 @@ test('without a zone from the model, an online event gets the zone of its organi
   const [r] = await extract({}, icsFeed(ics, { today: '2027-01-01', home: 'America/Los_Angeles' }), '2027-01-01', ask);
   assert.deepEqual([r.start, r.time], ['2027-01-07', '18:30–20:00 PT']);
 });
+
+test('an answer that is not valid JSON is asked for once more, any other failure is not', async () => {
+  let calls = 0;
+  const once = async () => { calls++; if (calls === 1) JSON.parse('{"events":[{} {}]}'); return { events: [{ title: 'A' }] }; };
+  assert.equal((await extract({}, 'PAGE TEXT: ...', '2026-12-22', once)).length, 1);
+  assert.equal(calls, 2);
+  calls = 0;
+  await assert.rejects(extract({}, 'PAGE TEXT: ...', '2026-12-22', async () => { calls++; return JSON.parse('{'); }), SyntaxError);
+  assert.equal(calls, 2);
+  calls = 0;
+  await assert.rejects(extract({}, 'PAGE TEXT: ...', '2026-12-22', async () => { calls++; throw new Error('HTTP 529'); }), /529/);
+  assert.equal(calls, 1);
+});

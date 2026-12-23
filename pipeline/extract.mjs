@@ -260,7 +260,9 @@ a feed or calendar file); relevant (true or false by the policy above); confiden
 Skip anything without a definite day, such as "early 2027", "date to be confirmed" or a placeholder. Do not invent details. Answer with only this JSON: {"events":[...]}`;
   const found = [];
   for (const part of parts) {
-    const out = await ask(system, `SOURCE: ${src.name} (${src.url})\n\n${part}`, { maxTokens: 12000 });
+    const request = () => ask(system, `SOURCE: ${src.name} (${src.url})\n\n${part}`, { maxTokens: 12000 });
+    // Now and then the model writes broken JSON. Asked again it usually does not, and the source is not lost for this run.
+    const out = await request().catch((err) => { if (err instanceof SyntaxError) return request(); throw err; });
     const list = Array.isArray(out) ? out : out.events;
     if (Array.isArray(list)) found.push(...list);
   }
