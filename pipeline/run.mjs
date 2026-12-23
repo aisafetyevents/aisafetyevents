@@ -1,7 +1,7 @@
 // Ingestion run: collect -> extract + relevance -> normalize -> dedupe -> write -> log.
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile } from 'node:fs/promises';
-import { normalize, findDuplicate, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
+import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
 import { collapseDuplicates, findShiftedDuplicate } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun } from '../lib/db.js';
 import { loadSource, extract, closeBrowser } from './extract.mjs';
@@ -25,6 +25,16 @@ for (const row of collapsed.dropped) {
   stats.removed++;
 }
 console.log(`Loaded ${existing.length} current events, ${rejected.length} rejected. Mode: ${mode}${dry ? ' (dry run)' : ''}`);
+
+// In a dry run, list what the site shows and which of those rows look like one event, to check a change to the matching.
+if (dry) {
+  const shown = existing.filter((x) => x.status === 'published');
+  for (const x of shown) console.log(`  live ${x.id} | ${x.start}..${x.end} | ${x.time || 'no time'} | ${x.title} | ${[x.city, x.country].filter(Boolean).join(', ') || '-'}${x.online ? ' (online)' : ''} | ${x.type} | ${x.source} | ${x.url}`);
+  shown.forEach((x, i) => {
+    const twin = findDuplicate(x, shown.slice(0, i));
+    if (twin) console.log(`  twin ${x.id} looks like ${twin.id}`);
+  });
+}
 
 for (const src of cfg.sources) {
   try {
@@ -79,6 +89,7 @@ for (const src of cfg.sources) {
       }
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
       const status = mode === 'review' ? 'pending' : 'published';
+      e.id = freeId(e, [...existing, ...rejected]);
       if (!dry && !(await insertEvent(e, status))) { stats.duplicates++; continue; }
       existing.push({ ...e, status });
       kept++;
