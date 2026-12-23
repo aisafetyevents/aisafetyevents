@@ -1,4 +1,4 @@
-import { normalize, findDuplicate } from '../lib/normalize.js';
+import { normalize, findDuplicate, freeId } from '../lib/normalize.js';
 import { findShiftedDuplicate } from '../lib/dedupe.js';
 import { insertEvent, listFrom, recentFromIp } from '../lib/db.js';
 import { screen } from '../lib/llm.js';
@@ -28,6 +28,7 @@ export default async function handler(req, res) {
 
     const existing = await listFrom(e.start);
     if (findDuplicate(e, existing) || findShiftedDuplicate(e, existing)) return res.status(409).json({ error: 'That event is already on the calendar.' });
+    e.id = freeId(e, existing); // the same title on the same day in another city is another event
 
     // If screening is unavailable, hold the post rather than publish it unchecked.
     let verdict = { keep: false, confidence: 0, reason: 'Automatic screening was unavailable' };
