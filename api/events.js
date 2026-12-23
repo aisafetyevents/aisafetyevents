@@ -1,5 +1,6 @@
 import { listPublished } from '../lib/db.js';
 import { listedEvents } from '../lib/listed.js';
+import { PLACE_NAMES } from '../lib/places.js';
 import ORGS from '../orgs.js';
 
 export default async function handler(req, res) {
@@ -9,6 +10,7 @@ export default async function handler(req, res) {
     res.status(200).json({
       // org: the organization running the event; host: the chapter or name to show; endorsedBy: slugs from orgs.js
       events: listedEvents(rows),
+      placeNames: PLACE_NAMES,
       orgs: ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue })),
     });
   } catch (err) {

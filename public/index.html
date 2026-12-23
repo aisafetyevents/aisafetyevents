@@ -375,12 +375,16 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     return e;
   }
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
+  function isAt(e,p){return p.charAt(0)==='c'?e.country===p.slice(2):(e.country+'|'+e.city)===p.slice(2)}
+  // In person where the visitor is looking. With New York chosen, a hybrid event in Utrecht is one to join online.
+  function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&isAt(e,p))}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
   function place(e){
     var p=[e.city,e.country].filter(Boolean).join(', ');
     if(e.online)return p?'Online and '+p:'Online';
     return p||'Location to be announced';
   }
+  function placeHere(e){return isIrl(e)&&!isHere(e)?'Online, or in person in '+[e.city,e.country].filter(Boolean).join(', '):place(e)}
   function pass(e, skipOrg){
     if(!state.incOnline&&isOnlineOnly(e))return false;
     if(!skipOrg&&state.org&&e.org!==state.org)return false;
@@ -388,8 +392,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     var p=state.place;
     if(!p)return true;
     if(p==='@online')return e.online;
-    var hit=p.charAt(0)==='c'?e.country===p.slice(2):(e.country+'|'+e.city)===p.slice(2);
-    return hit||(state.incOnline&&e.online);
+    return isAt(e,p)||(state.incOnline&&e.online);
   }
   // Chapters share the color of the organization they belong to. orgs.js can set one; the rest follow from the name.
   function hue(name){
@@ -406,7 +409,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     if(isLong(a)!==isLong(b))return isLong(a)?-1:1;
     var at=a.clock||'99',bt=b.clock||'99';
     if(at!==bt&&!isLong(a))return at<bt?-1:1;
-    var ai=isIrl(a),bi=isIrl(b);
+    var ai=isHere(a),bi=isHere(b);
     if(ai!==bi)return ai?-1:1;
     return a.title.localeCompare(b.title);
   }
@@ -666,7 +669,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       var b=el('button','day');b.type='button';
       b.appendChild(el('span','n',String(d)));
       var dots=el('span','dots'),irl=0,on=0,shown=0;
-      evs.forEach(function(ev){if(isIrl(ev))irl++;else on++});
+      evs.forEach(function(ev){if(isHere(ev))irl++;else on++});
       for(var k=0;k<Math.min(irl,on?2:3);k++){dots.appendChild(el('i','irl'));shown++}
       for(k=0;k<Math.min(on,3-shown);k++)dots.appendChild(el('i'));
       if(!evs.length)td.classList.add('quiet');
@@ -695,7 +698,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     var tint=el('span','tint');tint.style.setProperty('--hue',hue(e.org));btn.appendChild(tint);
     var what=el('span');
     what.appendChild(el('span','name',e.title));
-    what.appendChild(el('span','at',place(e)));
+    what.appendChild(el('span','at',placeHere(e)));
     if(e.host)what.appendChild(el('span','at',e.host));
     btn.appendChild(what);btn.appendChild(icon('M1.5 1.5 6 6l4.5-4.5','0 0 12 8'));
     btn.addEventListener('click',function(){
@@ -837,6 +840,12 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       .then(function(data){
         state.events=(data.events||[]).map(norm).filter(Boolean);
         state.orgs=data.orgs||[];
+        // A link or a saved choice may still have another spelling of a place, such as New York City.
+        var names=data.placeNames,at=/^([cp]):([^|]*)(?:\|(.*))?$/.exec(state.place);
+        if(names&&at){
+          var known=function(list,n){return list[n.trim().toLowerCase()]||n.trim()};
+          state.place=at[1]+':'+known(names.countries,at[2])+(at[1]==='p'?'|'+known(names.cities,at[3]||''):'');
+        }
         var linked=!state.got&&state.org&&state.orgs.map(function(o){return o.name}).concat(state.events.map(function(e){return e.org}))
           .filter(function(n){return orgSlug(n)===slugify(state.org)})[0];
         if(linked)state.org=linked;
