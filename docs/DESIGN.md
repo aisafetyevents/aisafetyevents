@@ -7,7 +7,7 @@
 1. **The calendar comes first.** Someone who opens the site sees events, not an introduction.
 2. **Phone first.** Every change has to work on a screen 360 pixels wide. Nothing scrolls sideways.
 3. **Controls look like controls.** The location used to be a line in the headline, and visitors did not see that it could be tapped (#27). Calm does not mean hidden.
-4. **Few controls in view.** Location, Filters, Subscribe, and Calendar or List. The time zone is part of the line about online events. Anything else goes inside one of those. Before adding a button, look for one to take away.
+4. **Few controls in view.** Location, Filters, and Calendar or List. The time zone is part of the line about online events. Anything else goes inside one of those. Before adding a button, look for one to take away. Subscribe has one place, at the bottom, so that nothing stands between the calendar and the events.
 5. **Details on demand.** A row shows time, name, place and host. The rest appears when it is opened.
 6. **In person and online are easy to tell apart.** A solid dot is in person where the visitor is looking, a hollow dot is online, in the calendar and beside each event.
 7. **Plain words.** Short labels, sentence case, no slogans and no filler. An empty or failed page says what happened and what to do.

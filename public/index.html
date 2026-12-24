@@ -80,15 +80,12 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
 .tz-pill:focus-within{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
 .tz-pill option,.tz-pill optgroup{color:#1d1d1f;background:#fff}
 
-.follow{display:flex;justify-content:space-between;align-items:center;gap:1.25rem;padding:1.1rem 0;border:solid var(--line);border-width:1px 0;font-size:.9375rem;line-height:1.4}
-.follow p{color:var(--muted)}
-.follow b{display:block;color:var(--ink);font-weight:600}
-.follow .sub-btn{flex:none}
 .sub-btn{min-height:2.75rem;padding:0 1.25rem;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
 .sub-btn:hover,.mail button:hover{opacity:.86}
 .join{margin:4rem 0 0;padding:2.75rem 0 0;border-top:1px solid var(--line);text-align:center}
 .join h2{font-size:1.3rem;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 .join p{margin:.45rem auto 0;max-width:30rem;color:var(--muted);font-size:.9375rem;line-height:1.45}
+.join .link{min-height:2.75rem;font-size:.9375rem}
 .mail{display:flex;gap:.5rem;margin:1rem auto 0;max-width:27rem}
 .mail input{flex:1;min-width:0;min-height:2.75rem;padding:0 .9rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:1rem}
 .mail input::placeholder{color:var(--muted);opacity:.85}
@@ -291,11 +288,6 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
       <select id="tz" aria-label="Time zone for online events"></select>
     </label></p>
 
-    <div class="follow">
-      <p><b>Get these events in your own calendar</b> New ones are added by themselves.</p>
-      <button class="sub-btn" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Subscribe</button>
-    </div>
-
     </div>
     <div>
     <p class="status" id="status">Loading events…</p>
@@ -312,6 +304,7 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
         <button type="submit">Subscribe</button>
       </form>
       <p class="mail-msg" role="status" aria-live="polite">Your address only tells us which calendar to open. We do not store it or send email.</p>
+      <button class="link" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Choose a calendar app instead</button>
     </section>
   </div>
 
