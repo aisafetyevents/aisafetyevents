@@ -83,6 +83,12 @@ test('a second event with a taken id gets one of its own, also without a city', 
   assert.equal(freeId(plain, [london, { id: '2027-03-13-march-to-freeze-ai-2' }]), '2027-03-13-march-to-freeze-ai-3');
 });
 
+test('one Indybay page is one event, whatever city it is read in', () => {
+  const url = 'https://www.indybay.org/newsitems/2026/12/20/18891124.php';
+  const oakland = normalize({ title: 'Stop AI .live General Assembly', start: '2027-01-09', city: 'Oakland', country: 'USA', url });
+  assert.ok(findDuplicate(normalize({ title: 'General Assembly', start: '2027-01-09', city: 'San Francisco', country: 'USA', url }), [oakland]));
+});
+
 test('only a clear no keeps an event off the site', () => {
   assert.ok(accepts({ relevant: true, confidence: 0.2 }));
   assert.ok(accepts({ relevant: false, confidence: 0.5 }));

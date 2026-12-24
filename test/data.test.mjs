@@ -2,12 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalize, findDuplicate } from '../lib/normalize.js';
+import { eventPage, normalize, findDuplicate } from '../lib/normalize.js';
 import { collapseDuplicates } from '../lib/dedupe.js';
 import { validZone } from '../lib/time.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
-const { sources } = read('sources.json');
+const { sources, skip } = read('sources.json');
 const { events: found } = read('data/found.json');
 const today = '2026-12-21'; // fixed, so that an entry whose day has passed does not fail the test
 
@@ -26,6 +26,10 @@ test('every source has a name, an https address, a kind and real time zones', ()
     assert.match(s.url, /^https:\/\//, s.name);
     for (const zone of [s.tz, s.home]) assert.ok(!zone || validZone(zone), `${s.name}: ${zone}`);
   }
+});
+
+test('a page to leave out is the page of one event', () => {
+  for (const x of skip) assert.ok(eventPage(x.url) && x.why, x.url);
 });
 
 test('only a calendar is trusted as a whole', () => {

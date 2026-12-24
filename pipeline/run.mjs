@@ -13,6 +13,7 @@ const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto =
 const today = new Date().toISOString().slice(0, 10);
 
 const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
+const never = (cfg.skip || []).map((x) => eventPage(x.url)); // jokes and placeholders that a trusted calendar carries
 const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
 const loaded = await listFrom(today); // a database failure here should fail the run loudly
@@ -76,6 +77,7 @@ for (const src of cfg.sources) {
       }
       if (e.end < today) { stats.skipped++; continue; }
       const page = eventPage(e.url);
+      if (page && never.includes(page)) { stats.skipped++; continue; }
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
       const relevant = accepts(r);
       // The model does not judge a borderline event alike on every run. While the site shows it, its date and time have to be right.

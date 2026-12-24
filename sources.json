@@ -159,5 +159,8 @@
     { "name": "PauseAI Czech Republic", "url": "https://www.pauseai.cz/udalosti", "kind": "render", "tz": "Europe/Prague" },
     { "name": "PauseAI România", "url": "https://pauseai.ro/evenimente", "kind": "render", "tz": "Europe/Bucharest" },
     { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" }
+  ],
+  "skip": [
+    { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" }
   ]
 }
