@@ -17,7 +17,7 @@ concurrency:
 
 permissions:
   contents: read
-  issues: write   # one issue, "Source health", is kept up to date
+  issues: write   # two issues, "Source health" and "Dates to check", are kept up to date
 
 jobs:
   ingest:

@@ -21,6 +21,7 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 3. **Local time.** An event in a city has that city's date and time. An online event is stored in the organizer's zone and shown in the visitor's. If the time zone is unclear, the page shows the time as written and does not convert it.
 4. **A calendar before single events.** One calendar brings every later event with it.
 5. **Never lose an event silently.** A source that fails, shrinks or cannot be read has to show up in "Source health".
+   The same goes for a date that a source contradicts: the run corrects it or reports it in "Dates to check".
 6. **Say that it is cancelled.** A cancelled event stays, with `Cancelled: ` before its title, so that people who planned to go find out.
 7. **Two events are not one.** The same title in two cities is two events. Two listings of one event are one.
 8. **Fix the cause.** When a listing is wrong, correct what made it wrong, not only that row.

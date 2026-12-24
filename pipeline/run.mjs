@@ -2,10 +2,11 @@
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
-import { collapseDuplicates, findShiftedDuplicate, skippedRows, urlKey } from '../lib/dedupe.js';
+import { collapseDuplicates, findShiftedDuplicate, rangesOverlap, skippedRows, urlKey } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
 import { accepts } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
+import { claim, datesTable, dateWarning, leftBehind, openDates } from '../lib/moved.js';
 import { loadSource, extract, closeBrowser, feedPages, fromSource } from './extract.mjs';
 
 const dry = process.argv.includes('--dry');
@@ -48,9 +49,11 @@ if (dry) {
 // Without the last run's results a source that drops to nothing cannot be told from a quiet one, but the run goes on.
 const before = await lastHealth().catch((err) => { console.log('Could not read the last source check:', err.message); return {}; });
 const health = {};
+const claims = []; // which date each source gives for a row on the site
 
 for (const src of cfg.sources) {
   const seen = { upcoming: 0, last: '', problems: [] };
+  const listed = [];
   try {
     const content = await loadSource(src);
     const report = {};
@@ -104,12 +107,17 @@ for (const src of cfg.sources) {
         existing.splice(existing.indexOf(row), 1);
         stats.removed++;
       }
+      // The rows with this event's own page. One page is one event, whatever date a source gives for it.
+      const own = onePage ? existing.filter((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url))) : [];
+      if (!isCancelled(e.title)) claims.push(...own.filter((x) => own.length === 1 || r.utcDay || x.start === e.start).map((x) => claim(x, e, r, src.name)));
       if (!relevant) { stats.filtered++; continue; }
+      if (!isCancelled(e.title)) listed.push(e);
       let dup = findDuplicate(uncancelled(e), existing, r.idUrl) || findShiftedDuplicate(uncancelled(e), existing);
-      // One page in a feed is one event, so a row with that page and another date is the same event, not a new one.
-      if (!dup && onePage && r.utcDay && (dup = existing.find((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)))) && r.tz !== 'UTC') {
-        console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, the feed says ${e.start} ${e.time}: please check`);
-      }
+      if (dup && !own.includes(dup)) claims.push(claim(dup, e, r, src.name));
+      // Several rows for one page are the dates of a series, and a list may name the next one.
+      if (!dup && (own.length === 1 || (own.length && r.utcDay))) dup = own[0];
+      const otherDate = dup && !rangesOverlap(dup, e);
+      if (otherDate) console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, ${src.name} says ${e.start} ${e.time}`);
       if (!dup && findDuplicate(e, rejected, r.idUrl)) {
         console.log(`  skip ${e.start} ${e.title}: rejected earlier`);
         stats.skipped++;
@@ -128,7 +136,7 @@ for (const src of cfg.sources) {
           Object.assign(dup, { city: '', country: '' });
           stats.corrected++;
         }
-        if (!dry && dup.id && (await fillMissing(dup.id, e))) stats.updated++;
+        if (!dry && dup.id && !otherDate && (await fillMissing(dup.id, e))) stats.updated++;
         continue;
       }
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
@@ -140,12 +148,15 @@ for (const src of cfg.sources) {
         console.log(`  lost ${e.start} ${e.title}: the id ${e.id} is taken`);
         continue;
       }
-      existing.push({ ...e, status });
+      const added = { ...e, status };
+      existing.push(added);
+      claims.push(claim(added, e, r, src.name));
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);
       if (status === 'pending') stats.pending++; else stats.added++;
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
+    claims.push(...leftBehind(listed, existing));
     if (unusable) seen.problems.push(`${unusable} could not be listed (see "lost" in the log)`);
     console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new${content.note ? ` (${content.note})` : ''}`);
   } catch (err) {
@@ -156,6 +167,7 @@ for (const src of cfg.sources) {
   health[src.name] = checkSource(before[src.name], { ...seen, url: src.url }, { today, now: stats.at });
 }
 stats.health = health;
+stats.dates = openDates(claims, existing);
 
 await closeBrowser();
 
@@ -178,9 +190,9 @@ if (!dry) {
   try { await logRun(stats); } catch (err) { console.log('Could not save the run log:', err.message); }
 }
 console.log('\nRun summary\n' + JSON.stringify({ ...stats, health: undefined }, null, 2));
-if (process.env.GITHUB_ACTIONS) for (const line of healthWarnings(health)) console.log(line);
-if (process.env.HEALTH_FILE) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health }, null, 1));
+if (process.env.GITHUB_ACTIONS) for (const line of [...healthWarnings(health), ...stats.dates.map(dateWarning)]) console.log(line);
+if (process.env.HEALTH_FILE) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health, dates: stats.dates }, null, 1));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import('node:fs/promises');
-  await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Ingestion run\n\n| added | pending | updated | filtered | duplicates | skipped | corrected | removed | failed sources |\n|---|---|---|---|---|---|---|---|---|\n| ${stats.added} | ${stats.pending} | ${stats.updated} | ${stats.filtered} | ${stats.duplicates} | ${stats.skipped} | ${stats.corrected} | ${stats.removed} | ${stats.failedSources.length} |\n\n${healthTable(health)}\n`);
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Ingestion run\n\n| added | pending | updated | filtered | duplicates | skipped | corrected | removed | failed sources |\n|---|---|---|---|---|---|---|---|---|\n| ${stats.added} | ${stats.pending} | ${stats.updated} | ${stats.filtered} | ${stats.duplicates} | ${stats.skipped} | ${stats.corrected} | ${stats.removed} | ${stats.failedSources.length} |\n\n${healthTable(health)}\n${stats.dates.length ? `\n**Dates to check**\n\n${datesTable(stats.dates)}\n` : ''}`);
 }
