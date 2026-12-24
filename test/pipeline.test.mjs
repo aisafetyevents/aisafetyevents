@@ -83,6 +83,15 @@ test('a second event with a taken id gets one of its own, also without a city', 
   assert.equal(freeId(plain, [london, { id: '2027-03-13-march-to-freeze-ai-2' }]), '2027-03-13-march-to-freeze-ai-3');
 });
 
+test('without a city, two marches on an Eastern and a Pacific clock are two events', () => {
+  const march = (more) => normalize({ title: 'March to Freeze AI', start: '2027-03-13', country: 'USA', url: 'https://luma.com/dc-q7vw', time: '11:00–13:00 ET', ...more });
+  const sf = march({ title: 'March to Freeze AI (San Francisco)', city: 'San Francisco', time: '12:00 PST', url: 'https://marchtofreeze.ai/' });
+  assert.equal(findDuplicate(march(), [sf]), null);
+  assert.ok(findDuplicate(march({ time: '12:00–15:00 PT' }), [sf]));
+  const call = (time, url) => normalize({ title: 'AI Safety Call', start: '2027-01-12', online: true, time, url });
+  assert.ok(findDuplicate(call('19:00 ET', 'https://luma.com/a1'), [call('16:00 PT', 'https://allai.events/event/a')])); // online, written for two zones
+});
+
 test('two programmes on one page are two events, and one programme under two names is one', () => {
   const at = (title, url) => normalize({ title, start: '2027-01-04', city: 'Berkeley', country: 'USA', type: 'Fellowship', url });
   const fellowship = at('Iliad Fellowship: January 2027', 'https://www.iliad.ac/calendar');
