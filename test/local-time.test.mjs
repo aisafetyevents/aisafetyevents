@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localTimes, momentOf, parseIcsTime, validZone, zoneLabel } from '../lib/time.js';
+import { corrections, eventPage, normalize } from '../lib/normalize.js';
+import { extract, feedPages, icsFeed } from '../pipeline/extract.mjs';
 
 const at = (s) => Date.parse(s);
 
@@ -46,4 +48,28 @@ test('the day the clocks change', () => {
 test('only real zones are accepted', () => {
   assert.equal(validZone('America/New_York'), 'America/New_York');
   for (const tz of ['', null, 'PT', 'Mars/Base', 'America']) assert.equal(validZone(tz), '');
+});
+
+const answer = (r) => async () => ({ events: [{ ref: 1, relevant: true, confidence: 1, type: 'Meetup', ...r }] });
+const feed = (lines) => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...lines, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+
+test('a zone that puts an online call in the middle of the night is a wrong guess', async () => {
+  const ics = feed(['DTSTART:20270107T000000Z', 'DTEND:20270107T020000Z', 'UID:evt-a@events.lu.ma', 'SUMMARY:Canada AI Safety Meetup', 'DESCRIPTION:https://luma.com/ehxg74ha']);
+  const read = async (more, opts) => (await extract({ name: 'x', url: 'https://x.org' }, icsFeed(ics, { today: '2027-01-01', ...opts }), '2027-01-01', answer(more)))[0];
+  const guessed = { title: 'Canada AI Safety Meetup', format: 'online', tz: 'Europe/London' };
+  assert.equal((await read(guessed)).time, '00:00–02:00 UTC');
+  const home = await read(guessed, { home: 'America/New_York' });
+  assert.deepEqual([home.start, home.time], ['2027-01-06', '19:00–21:00 ET']);
+  assert.equal((await read({ ...guessed, tz: 'America/Los_Angeles' })).time, '16:00–18:00 PT');
+});
+
+test('a Google Calendar row stored in UTC gets the local time', async () => {
+  const url = 'https://calendar.google.com/calendar/ical/abc%40group.calendar.google.com/public/basic.ics';
+  const ics = feed(['DTSTART:20270108T230000Z', 'DTEND:20270111T160000Z', 'UID:retreat1@google.com', 'SUMMARY:UChicago AI Safety Retreat']);
+  const content = icsFeed(ics, { today: '2027-01-01', tz: 'America/Chicago', url });
+  const [raw] = await extract({ name: 'UChicago', url }, content, '2027-01-01', answer({ title: 'UChicago AI Safety Retreat', format: 'in person' }));
+  const e = normalize({ ...raw, source: 'UChicago' }, { base: url });
+  const row = { ...e, time: '23:00 UTC to 16:00 UTC (Jan 11); local time not stated' };
+  const { fixes, drop } = corrections(e, raw, [row], feedPages(content.refs).map((p) => eventPage(p.url)));
+  assert.deepEqual([fixes.map((f) => f.set), drop], [[{ time: '17:00 CT' }], []]);
 });

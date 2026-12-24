@@ -74,9 +74,12 @@ for (const src of cfg.sources) {
         continue;
       }
       if (e.end < today) { stats.skipped++; continue; }
-      if (r.relevant !== true || !(Number(r.confidence) >= minConfidence)) { stats.filtered++; continue; }
       const page = eventPage(e.url);
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
+      const relevant = r.relevant === true && Number(r.confidence) >= minConfidence;
+      // The model does not judge a borderline event alike on every run. While the site shows it, its date and time have to be right.
+      const shown = onePage && existing.some((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)));
+      if (!relevant && !shown) { stats.filtered++; continue; }
       const { fixes, drop } = corrections(e, r, existing, pages);
       for (const { row, set } of fixes) {
         console.log(`  fix  ${row.id} (${row.start} ${row.time || 'no time'}): ${JSON.stringify(set)}`);
@@ -90,6 +93,7 @@ for (const src of cfg.sources) {
         existing.splice(existing.indexOf(row), 1);
         stats.removed++;
       }
+      if (!relevant) { stats.filtered++; continue; }
       let dup = findDuplicate(uncancelled(e), existing, r.idUrl) || findShiftedDuplicate(uncancelled(e), existing);
       // One page in a feed is one event, so a row with that page and another date is the same event, not a new one.
       if (!dup && onePage && r.utcDay && (dup = existing.find((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)))) && r.tz !== 'UTC') {
@@ -119,14 +123,19 @@ for (const src of cfg.sources) {
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
       const status = mode === 'review' ? 'pending' : 'published';
       e.id = freeId(e, [...existing, ...rejected]);
-      if (!dry && !(await insertEvent(e, status))) { stats.duplicates++; continue; }
+      if (!dry && !(await insertEvent(e, status))) {
+        unusable++;
+        stats.skipped++;
+        console.log(`  lost ${e.start} ${e.title}: the id ${e.id} is taken`);
+        continue;
+      }
       existing.push({ ...e, status });
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);
       if (status === 'pending') stats.pending++; else stats.added++;
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
-    if (unusable) seen.problems.push(`${unusable} without a usable date or link`);
+    if (unusable) seen.problems.push(`${unusable} could not be listed (see "lost" in the log)`);
     console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new${content.note ? ` (${content.note})` : ''}`);
   } catch (err) {
     stats.failedSources.push({ name: src.name, reason: String(err.message || err).slice(0, 200) });

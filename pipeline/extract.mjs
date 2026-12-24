@@ -354,7 +354,11 @@ function applyFeedTimes(r, refs) {
       if (!t.start.clock) out.time = '';
       return out;
     }
-    const known = ref.knownTz || (isUtc(r.tz) ? '' : validZone(r.tz)) || ref.homeTz || 'UTC';
+    // An online event names no place, so its zone is a guess. A short call in the middle of the night there is a wrong one.
+    const guess = isUtc(r.tz) ? '' : validZone(r.tz);
+    const clock = guess && wallClock(t.start.ms, guess).clock;
+    const night = out.format === 'online' && clock && (clock < '06:00' || clock >= '23:00') && !(t.end?.ms - t.start.ms > 6 * 36e5);
+    const known = ref.knownTz || (night ? '' : guess) || ref.homeTz || 'UTC';
     // A page that writes "19:00+01:00" says what the clock shows there. A zone that shows another time is a wrong guess.
     const fits = !t.start.clock || wallClock(t.start.ms, known).clock === t.start.clock;
     const tz = fits ? known : offsetZone(t.start);
@@ -370,7 +374,7 @@ function offsetZone({ ms, day, clock }) {
 }
 
 // The address of every event in a feed, once per date, so that a page shared by several dates is not taken for one event.
-export const feedPages = (refs) => [...refs.values()].flatMap((r) => r.times.map(() => ({ url: r.url, idUrl: r.idUrl })));
+export const feedPages = (refs) => [...refs.values()].flatMap((r) => r.times.map((t) => ({ url: r.url || t.link, idUrl: r.idUrl })));
 
 const padClock = (h, m) => `${String(h).padStart(2, '0')}:${m}`;
 
@@ -439,7 +443,8 @@ Conference, Workshop, Talk, Meetup, Course, Fellowship, Competition, Protest, Ac
 flyering or call-in days); organizer; cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine; never
 a feed or calendar file); relevant (true or false by the policy above); confidence (0-1); reason (one short clause).${refs ? `
 Give ref: the REF number of the line the event came from. Give one event for every line, also when it is not relevant, and
-only one when the line says REPEATS. When a line gives no address, go by its title and text: calls, member meetings and
+only one when the line says REPEATS. When a line gives an address, the city is the one in that address, also when the name
+of the group or calendar has another city in it. When a line gives no address, go by its title and text: calls, member meetings and
 introductions of a national or global group are online, and so is anything with a video link. A rally, flyering, a dinner or
 a meetup of a city group is in person.` : ''}
 Skip anything without a definite day, such as "early 2027", "date to be confirmed" or a placeholder. Do not invent details. Answer with only this JSON: {"events":[...]}`;
