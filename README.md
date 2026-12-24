@@ -72,6 +72,6 @@ What the site is for and how to decide: [docs/PRODUCT.md](docs/PRODUCT.md), [doc
 3. Work on your own branch. Never push directly to `main`.
 4. Open a pull request that references the issue with `Closes #N`.
 5. Check the preview deployment before asking for review.
-6. Wait for human review and never merge your own PR. A human always merges.
+6. Wait for Michael. He merges, or names the pull request for an agent to merge. `AGENTS.md` has the details.
 
 GitHub rulesets require the repository to be public or on a paid plan (GitHub Pro for personal repos, or GitHub Team/Enterprise for organizations). An importable draft is in `.github/rulesets/protect-main.json`.

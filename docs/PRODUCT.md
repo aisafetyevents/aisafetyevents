@@ -11,7 +11,7 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 - Yes: technical safety, alignment, governance and policy, existential risk, and advocacy about those risks. Small counts: a reading group, a student club, a flyering afternoon or a protest is as welcome as a conference.
 - No: general AI meetups, product and marketing events, compliance webinars, and classes on using AI tools safely.
 - The site takes no side between the groups it lists.
-- A close call goes to Michael and Connor in an issue, as in #24.
+- A close call goes to Michael in an issue, as in #24.
 
 ## How to decide
 
