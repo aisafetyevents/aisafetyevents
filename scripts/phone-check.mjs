@@ -234,6 +234,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits();
   });
   await step('subscribe sheet', async () => {
+    must(await page.locator('#subscribe').evaluate((b) => Boolean(document.querySelector('#list').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Subscribe stands before the events');
     await page.locator('#subscribe').tap();
     await fits('#sub-panel');
   });
