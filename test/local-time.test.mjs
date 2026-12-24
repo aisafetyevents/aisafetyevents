@@ -60,7 +60,7 @@ test('a zone that puts an online call in the middle of the night is a wrong gues
   assert.equal((await read(guessed)).time, '00:00–02:00 UTC');
   const home = await read(guessed, { home: 'America/New_York' });
   assert.deepEqual([home.start, home.time], ['2027-01-06', '19:00–21:00 ET']);
-  assert.equal((await read({ ...guessed, tz: 'America/Vancouver' })).time, '16:00–18:00 PT');
+  assert.equal((await read({ ...guessed, tz: 'America/Los_Angeles' })).time, '16:00–18:00 PT');
 });
 
 test('a Google Calendar row stored in UTC gets the local time', async () => {
