@@ -531,10 +531,10 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
   }
   // Some long events give a length such as "5 weeks" and no end date.
   function isLong(e){return e.span>0||/\b(?!1[\s-]*day)\d+[\s-]*(day|week|month|year)/i.test(e.duration)}
-  // Within a day: events lasting several days, then by time, then those without a time.
+  // Within a day: by time, then those without a time, then events lasting several days.
   function byStart(a,b){
     if(a.start!==b.start)return a.start<b.start?-1:1;
-    if(isLong(a)!==isLong(b))return isLong(a)?-1:1;
+    if(isLong(a)!==isLong(b))return isLong(a)?1:-1;
     var at=a.clock||'99',bt=b.clock||'99';
     if(at!==bt&&!isLong(a))return at<bt?-1:1;
     var ai=isHere(a),bi=isHere(b);
@@ -922,7 +922,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     var open=state.open===e.id,li=el('li','ev'+(e.end<today?' ended':'')+(open?' open':''));
     var btn=el('button','row');btn.type='button';btn.setAttribute('aria-expanded',String(open));
     var when=el('span','when');
-    if(dated&&e.start<today&&e.end>today){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
+    if(dated==='until'||dated&&e.start<today&&e.end>today){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
     else if(dated){when.appendChild(el('b',null,fmt(toDate(e.start),{month:'short',day:'numeric'})));if(e.clock)when.appendChild(document.createTextNode(clockText(e)))}
     else if(e.clock)when.appendChild(el('b',null,clockText(e)));
     else if(e.span){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
@@ -1023,8 +1023,12 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     if(mode==='day'){
       var name=dayName(state.sel,today);
       if(shown.length){
-        var top=addGroup(name[0],name[1],shown,today),all=el('button','link','Show all');
+        // What is on this day only comes first. Courses and the like that began earlier are the same on every day.
+        var own=shown.filter(function(e){return e.start===state.sel}),going=shown.filter(function(e){return e.start<state.sel});
+        var top=addGroup(name[0],name[1],own,today),all=el('button','link','Show all');
         all.type='button';all.addEventListener('click',function(){state.sel='';render()});top.appendChild(all);
+        if(!own.length)$('list').lastChild.lastChild.replaceWith(el('p','card status','Nothing starts on this day.'));
+        if(going.length)addGroup('Already under way','',going,today,null,'until');
       }
     }else if(state.sort==='org'){
       var groups={};
