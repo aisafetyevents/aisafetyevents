@@ -61,6 +61,12 @@ The Subscribe button on the calendar adds a live feed for the location and filte
 
 `npm test` runs on every pull request. It fails when `sources.json` or `data/found.json` lists something twice, and covers normalization, organization grouping, endorsements, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
 
+`npm run check:phone` opens the page at two phone sizes, in light and dark, with made-up events. It taps through the calendar, an event, the location, filter and subscribe sheets, the list, the short links and the posting forms, and fails when something does not work or reaches past the side of the screen. It also runs on every pull request, and keeps its screenshots there as `phone-screenshots`. It uses Chromium, so it does not replace a look at the preview on an iPhone. The first lines of `scripts/phone-check.mjs` say how to run it.
+
+## Principles
+
+What the site is for and how to decide: [docs/PRODUCT.md](docs/PRODUCT.md), [docs/DESIGN.md](docs/DESIGN.md) and [docs/SECURITY.md](docs/SECURITY.md).
+
 ## Contributing
 
 1. Open a GitHub issue first before starting work.
