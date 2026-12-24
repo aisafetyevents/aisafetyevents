@@ -308,7 +308,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   });
   await step('feedback from an event page', async () => {
     await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
-    await page.locator('footer a', { hasText: 'Suggest an improvement' }).tap();
+    await page.locator('footer a', { hasText: 'Please leave feedback!' }).tap();
     await page.locator('#fb-panel').waitFor();
     await fits('#fb-panel');
   });

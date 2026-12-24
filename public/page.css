@@ -36,5 +36,7 @@ li span{display:block;margin-top:.18rem;color:var(--muted);font-size:.9375rem}
 footer{padding-top:3rem;padding-bottom:3.5rem;text-align:center;font-size:.875rem}
 footer p{margin:.6rem 0 0}
 footer a{display:inline-block;padding:.5rem}
+footer .ask{max-width:32rem;margin:0 auto 1.75rem;font-size:1.1875rem;line-height:1.4;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+footer .ask a:hover{text-decoration:underline;text-underline-offset:.18em}
 footer .mark{color:var(--muted);font-size:.8125rem}
 @media (max-width:520px){header,main,footer{padding-left:1rem;padding-right:1rem}}
