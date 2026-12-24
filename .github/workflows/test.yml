@@ -18,3 +18,24 @@ jobs:
           node-version: 22   # the same as the ingest, for its time zone data
       - run: npm ci
       - run: npm test
+
+  # Opens the page at phone size with made-up events. No secrets, no database, nothing is submitted.
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:phone
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-screenshots
+          path: phone-check
+          if-no-files-found: ignore
+          retention-days: 14

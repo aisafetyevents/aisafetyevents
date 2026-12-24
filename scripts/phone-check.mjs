@@ -1,0 +1,194 @@
+// Opens the page at phone size, uses it, and fails when something is broken. Made-up events, so it needs no database,
+// key or live site. Nothing is submitted anywhere: requests that leave this machine are blocked.
+//
+//   npm install --no-save playwright@1.49.1 && npx playwright install chromium
+//   npm run check:phone
+//
+// BROWSER_PATH uses a browser that is already installed. Screenshots go to phone-check/.
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { listedEvents } from '../lib/listed.js';
+import { PLACE_NAMES } from '../lib/places.js';
+import ORGS from '../orgs.js';
+
+const OUT = 'phone-check';
+const NOW = new Date('2027-03-10T17:00:00Z'); // a fixed day, so that every run sees the same page
+const PHONES = [
+  { name: 'small', width: 360, height: 640 },
+  { name: 'common', width: 390, height: 844 },
+];
+
+const event = (e) => ({
+  id: `${e.start}-${e.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, end: e.start, duration: '', city: '', country: '',
+  online: false, type: 'Meetup', organizer: '', cost: '', applyBy: null, time: '', source: 'check', via: 'auto',
+  status: 'published', url: `https://example.org/${encodeURIComponent(e.title)}`, ...e,
+});
+const ROWS = [
+  event({ title: 'Berlin Reading Group', start: '2027-03-12', city: 'Berlin', country: 'Germany', time: '18:30 CET', organizer: 'AI Safety Berlin' }),
+  event({ title: 'New York Social', start: '2027-03-13', city: 'New York', country: 'USA', time: '19:00 ET', organizer: 'PauseAI NYC', cost: 'Free' }),
+  event({ title: 'Weekly Online Call', start: '2027-03-13', online: true, time: '19:00 PT', organizer: 'Stop The AI Race' }),
+  event({ title: 'Three Day Conference', start: '2027-03-16', end: '2027-03-18', city: 'London', country: 'UK', online: true, type: 'Conference', organizer: 'IASEAI' }),
+  // Long names and words without a space are what usually pushes a phone page sideways.
+  event({ title: 'International Workshop on Interpretability, Evaluations, Control and Governance of Advanced Artificial Intelligence Systems', start: '2027-03-20', city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch', country: 'UK', time: '09:00-17:30 GMT', type: 'Workshop', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', cost: 'Sliding scale, 10 to 150 GBP', applyBy: '2027-03-15' }),
+];
+
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8' };
+let broken = false; // makes the events fail to load, as when the database is down
+const server = createServer(async (req, res) => {
+  const { pathname } = new URL(req.url, 'http://x');
+  if (pathname === '/api/events') {
+    if (broken) return res.writeHead(500).end('{}');
+    const orgs = ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue }));
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ events: listedEvents(ROWS), placeNames: PLACE_NAMES, orgs }));
+  }
+  const link = /^\/([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(pathname); // the redirect in vercel.json
+  if (link) return res.writeHead(307, { location: `/?endorsedBy=${link[1]}` }).end();
+  try {
+    const file = pathname === '/' ? 'index.html' : pathname.slice(1);
+    if (!/^[a-z-]+\.(html|js)$/.test(file)) throw new Error('not a file of the page');
+    const body = await readFile(new URL(`../public/${file}`, import.meta.url));
+    res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] }).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const SITE = `http://127.0.0.1:${server.address().port}`;
+
+await mkdir(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined });
+const failures = [];
+let checks = 0;
+
+for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
+  const label = `${phone.name}-${colorScheme}`;
+  const context = await browser.newContext({
+    viewport: { width: phone.width, height: phone.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    colorScheme, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'America/New_York',
+  });
+  await context.route((url) => url.origin !== SITE, (route) => route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  await page.clock.setFixedTime(NOW);
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+
+  const must = (ok, what) => { if (!ok) throw new Error(what); };
+  const shows = (text) => page.locator('#list').getByText(text, { exact: false }).first().waitFor();
+  const count = (n) => page.waitForFunction((want) => document.querySelectorAll('#list .ev').length === want, n)
+    .catch(async () => { throw new Error(`expected ${n} events, found ${await page.locator('#list .ev').count()}`); });
+  // Nothing may reach past the side of the screen, and an open sheet must be on it.
+  const fits = async (sheet) => {
+    const wide = await page.evaluate(() => {
+      const w = document.documentElement.clientWidth;
+      if (document.documentElement.scrollWidth <= w) return '';
+      const el = [...document.querySelectorAll('body *')].find((n) => n.getBoundingClientRect().right > w + 1);
+      return `the page is ${document.documentElement.scrollWidth}px wide on a ${w}px screen${el ? `, because of <${el.tagName.toLowerCase()} class="${el.className}">` : ''}`;
+    });
+    must(!wide, wide);
+    if (!sheet) return;
+    const box = await page.locator(sheet).boundingBox();
+    must(box && box.x >= -1 && box.y >= -1 && box.x + box.width <= phone.width + 1 && box.y + box.height <= phone.height + 1, `${sheet} is not fully on the screen`);
+  };
+  const step = async (name, run) => {
+    checks++;
+    errors.length = 0;
+    try {
+      await run();
+      must(!errors.length, `script error: ${errors[0]}`);
+    } catch (err) {
+      failures.push(`${label}: ${name}: ${err.message.split('\n')[0]}`);
+    }
+    await page.screenshot({ path: `${OUT}/${label}-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png` });
+  };
+  const open = async (path) => { await page.goto(SITE + path); await page.locator('#status').waitFor({ state: 'hidden' }); };
+
+  await step('calendar', async () => {
+    await open('/');
+    await count(ROWS.length);
+    must(await page.locator('#cal-panel').isVisible(), 'the calendar is not the first view');
+    must(await page.locator('#cal .dots i').count() > 0, 'no day has a dot');
+    await fits();
+  });
+  await step('open event', async () => {
+    await page.locator('.ev', { hasText: 'International Workshop' }).locator('.row').tap();
+    const link = page.locator('.ev.open .go');
+    await link.waitFor();
+    must((await link.getAttribute('href')).startsWith('https://'), 'the event page link is not https');
+    await link.scrollIntoViewIfNeeded();
+    await fits();
+  });
+  await step('choose a day', async () => {
+    await page.locator('[data-day="2027-03-12"]').tap();
+    await count(1);
+    await shows('Berlin Reading Group');
+    await page.locator('[data-day="2027-03-12"]').tap();
+  });
+  await step('location sheet', async () => {
+    await page.locator('#place-btn').tap();
+    await fits('#place-sheet');
+  });
+  await step('choose a city', async () => {
+    await page.locator('#place-list button[data-place="c:Germany"]').tap();
+    await page.locator('#place-sheet').waitFor({ state: 'hidden' });
+    await shows('Berlin Reading Group');
+    must(await page.locator('#list .ev', { hasText: 'New York Social' }).count() === 0, 'an in-person event elsewhere is still listed');
+    must(/place=c%3AGermany/.test(page.url()), 'the choice is not in the link');
+    await fits();
+  });
+  await step('filters', async () => {
+    await open('/?place='); // no place chosen, because a chosen place hides online events by another rule
+    await page.locator('#filters').tap();
+    await fits('#panel');
+    await page.locator('label[for="inc-online"]').tap();
+    await count(ROWS.length - 1); // only the online call goes; the hybrid conference stays
+    await page.keyboard.press('Escape');
+  });
+  await step('list', async () => {
+    await open('/?view=list&place=');
+    must(await page.locator('#cal-panel').isHidden(), 'the calendar is still there');
+    await shows('Three Day Conference');
+    await fits();
+  });
+  await step('subscribe sheet', async () => {
+    await page.locator('#subscribe').tap();
+    await fits('#sub-panel');
+  });
+  await step('short link', async () => {
+    await open('/stair');
+    await count(1);
+    await shows('Weekly Online Call');
+    await fits();
+  });
+  await step('unknown short link', async () => {
+    await open('/nosuchorg');
+    must(await page.locator('#missing').isVisible(), 'no note says that the link is unknown');
+    must(await page.locator('#list .ev').count() > 1, 'the full calendar is not shown');
+    await fits();
+  });
+  await step('post an event', async () => {
+    await page.locator('#go-post').tap();
+    await page.locator('#post').waitFor();
+    await fits();
+    await page.locator('#pick-cal').tap();
+    await page.locator('#cal-form').waitFor();
+    await fits();
+  });
+  await step('events cannot load', async () => {
+    broken = true;
+    try {
+      await page.goto(SITE + '/');
+      await page.locator('#status', { hasText: 'could not load' }).waitFor();
+      await fits();
+    } finally { broken = false; }
+  });
+  await context.close();
+}
+
+await browser.close();
+server.close();
+for (const f of failures) console.log(`${process.env.GITHUB_ACTIONS ? '::error::' : 'FAIL  '}${f}`);
+console.log(`${checks - failures.length} of ${checks} phone checks pass. Screenshots: ${OUT}/`);
+process.exitCode = failures.length ? 1 : 0;
