@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { corrections, normalize } from '../lib/normalize.js';
+import { claim, dateWarning, datesTable, leftBehind, openDates, unreported } from '../lib/moved.js';
+import { reportDates } from '../pipeline/report-health.mjs';
+import { mark } from '../pipeline/github.mjs';
+
+const page = 'https://luma.com/37s6mwv8';
+const leeds = (start, extra = {}) => normalize({ title: 'PauseAI Leeds – Intro Event', start, city: 'Leeds', country: 'UK', url: page, ...extra });
+const stored = (e, id = e.id) => ({ ...e, id, via: 'auto', status: 'published' });
+const feed = { utcDay: '2027-01-09', utcClock: '15:00', tz: 'Europe/London' }; // the model read the zone
+
+test('the old date of a moved event goes when the feed confirms the new one', () => {
+  const [now, old] = [stored(leeds('2027-01-09')), stored(leeds('2027-01-04'))];
+  assert.deepEqual(corrections(leeds('2027-01-09'), feed, [old, now]).drop, [old]);
+  assert.deepEqual(corrections(leeds('2027-01-09'), { ...feed, tz: 'UTC' }, [old, now]).drop, [old], 'also when the zone is unknown');
+  assert.deepEqual(corrections(leeds('2027-01-09'), feed, [old]), { fixes: [], drop: [] }, 'no row has the new date yet');
+  assert.deepEqual(corrections(leeds('2027-01-09'), {}, [old, now]).drop, [], 'a list is no proof');
+  assert.deepEqual(corrections(leeds('2027-01-09'), feed, [{ ...old, via: 'post' }, now]).drop, [], 'posted by a person');
+  assert.deepEqual(corrections(leeds('2027-01-09'), feed, [old, now], ['luma.com/37s6mwv8', 'luma.com/37s6mwv8']).drop, [], 'a page with several dates');
+  const long = { ...old, end: '2027-01-12' };
+  assert.deepEqual(corrections(leeds('2027-01-09'), feed, [long, now]).drop, [], 'days that overlap');
+});
+
+test('a date is reported unless the organizer confirms the one on the site', () => {
+  const row = stored(leeds('2027-01-09'));
+  const list = claim(row, leeds('2027-01-04'), {}, 'A list');
+  const calendar = claim(row, leeds('2027-01-09', { time: '15:00 UK time' }), feed, 'The organizer');
+  assert.deepEqual(openDates([list, calendar], [row]), []);
+  assert.deepEqual(openDates([list], [row])[0].says, [{ start: '2027-01-04', time: '', source: 'A list' }]);
+  const moved = claim(row, leeds('2027-03-13'), { ...feed, utcDay: '2027-03-13' }, 'The organizer');
+  assert.equal(openDates([moved, claim(row, leeds('2027-01-09'), {}, 'A list')], [row]).length, 1, 'a list does not outvote the feed');
+  assert.deepEqual(openDates([moved], []), [], 'the row is gone');
+  row.start = '2027-03-13';
+  assert.deepEqual(openDates([moved], [row]), [], 'corrected later in the run');
+});
+
+test('a day of difference counts only when the time zone is known', () => {
+  const row = stored(leeds('2027-01-08'));
+  assert.deepEqual(openDates([claim(row, leeds('2027-01-09'), { ...feed, tz: 'UTC' }, 'x')], [row]), []);
+  assert.equal(openDates([claim(row, leeds('2027-01-09'), feed, 'x')], [row]).length, 1);
+});
+
+test('an event on the organizer\'s website that changes its date leaves a row behind', () => {
+  const talk = (start, extra = {}) => normalize({ title: 'Safety Symposium', start, city: 'Paris', url: 'https://a.example/', source: 'A', ...extra });
+  const [old, now] = [stored(talk('2027-02-01')), stored(talk('2027-03-01'))];
+  assert.deepEqual(leftBehind([talk('2027-03-01')], [old, now]).map((c) => [c.row, c.start]), [[old, '2027-03-01']]);
+  assert.deepEqual(leftBehind([talk('2027-02-01'), talk('2027-03-01')], [old, now]), [], 'a series');
+  assert.deepEqual(leftBehind([talk('2027-03-01', { city: 'Rome' })], [old]), [], 'another city');
+  assert.deepEqual(leftBehind([talk('2027-03-01', { source: 'B' })], [old]), [], 'another source');
+});
+
+const dates = [{ id: '2027-04-17-rally', title: 'Rally | [x](y) @someone', url: 'https://a.example/(1)', start: '2027-04-17', says: [{ start: '2027-03-13', time: '17:00 CET', source: 'Feed' }] }];
+
+test('text from a source cannot format the table', () => {
+  const table = datesTable(dates);
+  assert.ok(!table.includes('[x](y)') && !table.includes('@someone') && !table.includes('/(1)'));
+  assert.match(dateWarning(dates[0]), /^::warning title=Date to check%3A Rally.*::2027-04-17 on the site, but 2027-03-13 17:00 CET \(Feed\)$/);
+});
+
+test('a date to check opens an issue, a new one adds a comment, and the issue closes when nothing is left', async () => {
+  const log = [];
+  let issue = null;
+  const github = { findIssue: async () => issue, saveIssue: async (i, x) => { log.push('save'); return (issue = { number: 7, body: `${mark(x.name)}\n${x.body}` }); }, comment: async (i, body) => log.push(body), closeIssue: async () => log.push('close') };
+  const at = '2026-12-24T06:23:00Z';
+  await reportDates({ at, dates }, github);
+  await reportDates({ at, dates }, github);
+  assert.deepEqual(log.splice(0), ['save', 'save'], 'said once');
+  const other = { ...dates[0], says: [{ start: '2027-03-20', time: '', source: 'Feed' }] };
+  assert.equal(unreported([other], issue.body).length, 1);
+  await reportDates({ at, dates: [other] }, github);
+  assert.match(log.splice(0)[1], /is on 2027-04-17, but: 2027-03-20 \(Feed\)/);
+  await reportDates({ at, dates: [] }, github);
+  assert.deepEqual(log, ['close']);
+});
