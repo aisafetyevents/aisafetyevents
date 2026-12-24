@@ -5,7 +5,8 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 ## How it works
 
 - `public/index.html`: the calendar. Loads events from `/api/events`.
-- `public/time.js`: shows online events in the visitor's time zone.
+- `public/time.js`: shows online events in the visitor's time zone, or in the one they choose. Events in a city keep the time there.
+- `api/cities.js` and `lib/geo.js`: the "near a city" filter. City locations are in `lib/cities.js`, made from GeoNames by `scripts/cities.mjs`, so no outside service sees what a visitor types.
 - `api/events.js`: published events as JSON.
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
@@ -56,7 +57,7 @@ Events posted through the public form are not endorsed automatically, because an
 
 ## Calendar subscriptions
 
-The Subscribe button on the calendar adds a live feed for the location and filters currently on the page. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.
+Subscribe on the calendar adds a live feed for the location and filters currently on the page. The email box only looks at the part after the @ to open the right calendar app. The site does not store the address or send email. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.
 
 ## Tests
 

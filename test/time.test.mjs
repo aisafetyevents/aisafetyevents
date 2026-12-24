@@ -50,3 +50,13 @@ test('an event that runs past midnight is not an event of two days', () => {
   const night = localize({ start: '2027-01-19', end: '2027-01-20', city: 'Berlin', country: '', online: false, time: '23:00–01:00' });
   assert.equal(night.end, '2027-01-19');
 });
+
+test('a chosen time zone replaces the one of the device, also for the date', () => {
+  const call = (tz, name) => localize({ start: '2027-01-11', end: '2027-01-11', city: '', country: '', online: true, time: '17:00–17:30 PT' }, tz, name);
+  const tokyo = call('Asia/Tokyo', 'Japan Time');
+  assert.deepEqual([tokyo.start, tokyo.clock, tokyo.time], ['2027-01-12', '10:00', '10:00–10:30 Japan Time (11 Jan, 17:00–17:30 PT)']);
+  const here = call('America/Los_Angeles', 'Pacific Time');
+  assert.deepEqual([here.start, here.time], ['2027-01-11', '17:00–17:30 PT']);
+  const oakland = localize({ start: '2027-01-09', end: '2027-01-09', city: 'Oakland', country: 'USA', online: false, time: '15:00 PT' }, 'Asia/Tokyo', 'Japan Time');
+  assert.deepEqual([oakland.start, oakland.time], ['2027-01-09', '15:00 PT'], 'an event in a city keeps the time there');
+});
