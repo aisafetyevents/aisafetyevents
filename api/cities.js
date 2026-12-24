@@ -1,5 +1,5 @@
-// City names for the "near a city" box: /api/cities?q=berl gives { cities: [{ name, lat, lon }] }.
-import { suggest } from '../lib/geo.js';
+// Places for the search box of the location sheet: /api/cities?q=ger gives { countries: ["Germany"], cities: [{ name, lat, lon }] }.
+import { suggest, suggestCountries } from '../lib/geo.js';
 
 export default function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -7,5 +7,6 @@ export default function handler(req, res) {
     return res.status(405).json({ error: 'Use GET.' });
   }
   res.setHeader('cache-control', 'public, max-age=86400, s-maxage=604800');
-  return res.status(200).json({ cities: suggest(String((req.query && req.query.q) || '').slice(0, 60)) });
+  const q = String((req.query && req.query.q) || '').slice(0, 60);
+  return res.status(200).json({ countries: suggestCountries(q), cities: suggest(q) });
 }

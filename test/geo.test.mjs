@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceKm, isNear, nearPlace, pointsOf, suggest } from '../lib/geo.js';
+import { distanceKm, isNear, nearPlace, pointsOf, suggest, suggestCountries } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -30,8 +30,22 @@ test('typing finds the biggest city first, and a state or country narrows it dow
   assert.equal(suggest('washington')[0].name, 'Washington, DC, USA');
   assert.equal(suggest('sao paulo')[0].name, 'São Paulo, Brazil');
   assert.equal(suggest('göteborg')[0].name, 'Göteborg, Sweden');
+  for (const [typed, name] of [['cologne', 'Köln, Germany'], ['gothenburg', 'Göteborg, Sweden'], ['bangalore', 'Bengaluru, India'], ['nyc', 'New York, NY, USA'],
+    ['new york city', 'New York, NY, USA'], ['dc', 'Washington, DC, USA'], ['sf', 'San Francisco, CA, USA'], ['la', 'Los Angeles, CA, USA'], ['aarhus', 'Århus, Denmark']]) {
+    assert.equal(suggest(typed)[0]?.name, name, typed);
+  }
   assert.deepEqual(suggest('x'), []);
   assert.deepEqual(suggest('zzzzzz'), []);
+});
+
+test('countries are found by any name people use for them', () => {
+  for (const [typed, name] of [['germ', 'Germany'], ['Deutschland', 'Germany'], ['us', 'USA'], ['united states', 'USA'], ['england', 'UK'],
+    ['holland', 'Netherlands'], ['czechia', 'Czech Republic'], ['turkey', 'Türkiye'], ['korea', 'South Korea'], ['uae', 'United Arab Emirates'], ['cote d', 'Côte d’Ivoire']]) {
+    assert.ok(suggestCountries(typed).includes(name), `${typed}: ${suggestCountries(typed)}`);
+  }
+  assert.equal(suggestCountries('france')[0], 'France');
+  assert.deepEqual(suggestCountries('x'), []);
+  assert.deepEqual(suggestCountries('berlin'), []);
 });
 
 test('a distance filter works on the page and in the calendar feed', () => {
