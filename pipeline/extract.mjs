@@ -354,7 +354,11 @@ function applyFeedTimes(r, refs) {
       if (!t.start.clock) out.time = '';
       return out;
     }
-    const known = ref.knownTz || (isUtc(r.tz) ? '' : validZone(r.tz)) || ref.homeTz || 'UTC';
+    // An online event names no place, so its zone is a guess. A short call in the middle of the night there is a wrong one.
+    const guess = isUtc(r.tz) ? '' : validZone(r.tz);
+    const clock = guess && wallClock(t.start.ms, guess).clock;
+    const night = out.format === 'online' && clock && (clock < '06:00' || clock >= '23:00') && !(t.end?.ms - t.start.ms > 6 * 36e5);
+    const known = ref.knownTz || (night ? '' : guess) || ref.homeTz || 'UTC';
     // A page that writes "19:00+01:00" says what the clock shows there. A zone that shows another time is a wrong guess.
     const fits = !t.start.clock || wallClock(t.start.ms, known).clock === t.start.clock;
     const tz = fits ? known : offsetZone(t.start);
@@ -370,7 +374,7 @@ function offsetZone({ ms, day, clock }) {
 }
 
 // The address of every event in a feed, once per date, so that a page shared by several dates is not taken for one event.
-export const feedPages = (refs) => [...refs.values()].flatMap((r) => r.times.map(() => ({ url: r.url, idUrl: r.idUrl })));
+export const feedPages = (refs) => [...refs.values()].flatMap((r) => r.times.map((t) => ({ url: r.url || t.link, idUrl: r.idUrl })));
 
 const padClock = (h, m) => `${String(h).padStart(2, '0')}:${m}`;
 
