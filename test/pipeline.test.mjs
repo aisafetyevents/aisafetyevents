@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections } from '../lib/normalize.js';
+import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections, eventPage } from '../lib/normalize.js';
 import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, LINES_PER_CALL } from '../pipeline/extract.mjs';
 import { accepts, screen } from '../lib/llm.js';
 
@@ -322,6 +322,27 @@ test('a row stored on the UTC date is moved, or dropped when the right one exist
   assert.deepEqual(corrections(call, utc, [wrong, row({ start: '2026-12-21', time: '17:00 PT' })]).drop, [wrong]);
 });
 
+test('a LessWrong or EA Forum event is known by its page, so a row on the UTC date is moved', () => {
+  const page = 'https://www.lesswrong.com/events/avMcNpKkaThc8B9Tz/midwest-ai-safety-coalition';
+  const raw = { title: 'Midwest AI Safety Coalition', start: '2027-01-15', time: '18:00–20:00 CT', city: 'Kansas City', country: 'USA', url: page, utcDay: '2027-01-16', utcClock: '00:00', tz: 'America/Chicago' };
+  const stored = row({ title: raw.title, start: '2027-01-16', end: '2027-01-16', time: 'Kansas City Public Library, Plaza Branch', city: 'Kansas City', country: 'USA', url: page });
+  const moved = { fixes: [{ row: stored, set: { start: '2027-01-15', end: '2027-01-15', time: '18:00–20:00 CT' } }], drop: [] };
+  assert.deepEqual(corrections(normalize(raw), raw, [stored]), moved);
+  const renamed = page.replace('coalition', 'coalition-first-meeting');
+  assert.deepEqual(corrections(normalize({ ...raw, url: renamed }), raw, [stored]), moved, 'the words after the id do not count');
+  assert.equal(eventPage('https://forum.effectivealtruism.org/events/LM2f7oXW4GnDntt8s?utm_source=x'), 'forum.effectivealtruism.org/events/LM2f7oXW4GnDntt8s');
+  for (const url of ['https://www.lesswrong.com/upcomingEvents', 'https://forum.effectivealtruism.org/events', 'https://www.lesswrong.com/posts/zzGf853ZbsuZ5tpEs/memo-firebell']) assert.equal(eventPage(url), '', url);
+});
+
+test('a conference listed under the city and under its suburb is one event, a march in two cities is two', () => {
+  const at = (r) => normalize({ title: 'Danish AI Safety Conference', start: '2027-02-27', type: 'Conference', country: 'Denmark', url: 'https://www.lesswrong.com/events/ByCSowmfewEtdazFm/danish-ai-safety-conference-1', city: 'Brøndby', ...r });
+  const other = { title: 'Danish AI Safety Conference 2027', url: 'https://aisafetyconference.dk/', city: 'Copenhagen' };
+  assert.ok(findDuplicate(at(other), [at()]));
+  assert.equal(findDuplicate(at({ ...other, country: 'Sweden', city: 'Malmö' }), [at()]), null, 'another country');
+  assert.equal(findDuplicate(at({ ...other, title: 'Danish AI Safety Conference: Workshop Day' }), [at()]), null, 'another title');
+  assert.equal(findDuplicate(at({ ...other, type: 'Protest' }), [at({ type: 'Protest' })]), null, 'a march');
+});
+
 test('older rows that link to the feed are matched by source, day and title', () => {
   const link = 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1';
   const e = { ...call, title: 'Stop The AI Race Weekly Mass Call', source: 'Feed' };
@@ -405,6 +426,11 @@ test('checked events correct the time, cancel a listed one and replace a feed li
   const e = normalize(raw);
   const listed = row({ start: '2027-01-06', title: 'The Trusted AI Social: Drinks & Conversations', url: 'https://www.meetup.com/g/events/abc/' });
   assert.deepEqual(corrections(e, raw, [listed]).fixes, [{ row: listed, set: { title: 'Cancelled: The Trusted AI Social: Drinks & Conversations' } }]);
+  const site = normalize({ title: 'Symbiosis Workshop at AAAI-27', start: '2027-02-23', city: 'Montreal', country: 'Canada', url: 'https://a.example/workshop', time: 'Hours not announced yet' });
+  const stale = row({ ...site, via: 'auto', time: 'The day is not set yet' });
+  assert.deepEqual(corrections(site, { checked: true }, [stale]).fixes, [{ row: stale, set: { time: 'Hours not announced yet' } }], "on the organizer's own website");
+  assert.deepEqual(corrections(site, {}, [stale]).fixes, [], 'not checked by hand');
+  assert.deepEqual(corrections(site, { checked: true }, [{ ...stale, title: 'Symbiosis Workshop at AAAI-27: Dinner' }]).fixes, [], 'another title');
   const feedLink = row({ start: '2026-12-21', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1' });
   assert.deepEqual(corrections(call, {}, [feedLink]).fixes, [{ row: feedLink, set: { url: 'https://luma.com/abc' } }]);
 });
