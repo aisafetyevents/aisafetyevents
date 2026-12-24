@@ -58,11 +58,23 @@ function feedOf(header, events, { today, tz = '', home = '', note }) {
     const show = (t) => (!t ? '' : t.clock ? `${t.day} ${t.clock} (local time)` : t.day || new Date(t.ms).toISOString().slice(0, 16).replace('T', ' ') + ' (UTC)');
     lines.push([`REF: ${ref}`, `EVENT: ${clean(e.title, 200)}`, `START: ${show(e.start)}`, `END: ${show(e.end)}`, `LOCATION: ${clean(e.location, 200)}`,
       `FORMAT: ${e.format || ''}`, `HOST: ${clean(e.host, 100)}`, `URL: ${e.url}`, `ABOUT: ${clean(e.about, 300)}`].join(' | '));
-    refs.set(ref, { title: e.title, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: tz, homeTz: home, format: e.format });
+    refs.set(ref, { title: e.title, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: e.start.tz || tz, homeTz: home, format: e.format });
   }
   return { header, lines, refs, problems: [], note: note || `${events.length} events, ${lines.length} upcoming` };
 }
 const utcToday = () => new Date().toISOString().slice(0, 10);
+
+// { "entries": [{ "event": { name, url, start_at, end_at, timezone, place } }] }: the list behind pauseai.info/events. The
+// page itself only shows the events in the visitor's country, the list has all of them.
+export function entriesFeed(body, { tz = '', home = '', today = utcToday() } = {}) {
+  let entries;
+  try { ({ entries } = JSON.parse(body)); } catch { /* not JSON */ }
+  if (!Array.isArray(entries)) throw new Error('The answer is not a list of events');
+  return feedOf('EVENTS:', entries.map((x) => x?.event || x).filter((e) => e?.name && moment(e.start_at)).map((e) => ({
+    title: e.name, start: { ...moment(e.start_at), tz: validZone(e.timezone) }, end: moment(e.end_at),
+    location: e.place, url: String(e.url || ''), about: e.description,
+  })), { today, tz: validZone(tz), home: validZone(home) });
+}
 
 // LessWrong and the EA Forum run related software with a public GraphQL API. Their event pages load a few events at a
 // time, and the EA Forum shows a browser check to the page reader, so neither can be read as a page.

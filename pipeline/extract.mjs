@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { askJson, POLICY } from '../lib/llm.js';
 import { isUtc, localTimes, parseIcsTime, validZone, wallClock } from '../lib/time.js';
 import { dayOf, endOf, occurrences } from '../lib/recur.js';
-import { blockedPage, feedAddress, forumFeed, structuredFeed } from './adapters.mjs';
+import { blockedPage, entriesFeed, feedAddress, forumFeed, structuredFeed } from './adapters.mjs';
 
 // Browser UA so calendar sites that expect a normal browser still return the public page.
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -270,6 +270,7 @@ export async function render(url, tz = 'UTC') {
     const text = await page.evaluate(() => document.body.innerText);
     if (blockedPage(text)) throw new Error('The site showed a browser check instead of the page');
     if (res && res.status() >= 400) throw new Error('HTTP ' + res.status());
+    if (/could not load (the )?events/i.test(text)) throw new Error('The page says that it could not load its events');
     if (text.trim().length < 80) throw new Error('The page came back almost empty');
     const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')]
       .map((a) => ((a.getAttribute('aria-label') || a.innerText || '').trim().slice(0, 90)) + ' -> ' + a.href)
@@ -314,6 +315,7 @@ export async function loadSource(src) {
   if (src.kind === 'file') return foundEvents(await readFile(new URL('../' + src.path, import.meta.url), 'utf8'));
   if (src.kind === 'render') return render(src.url, tz || 'UTC');
   if (src.kind === 'forum') return forumFeed(src.url, get, { home });
+  if (src.kind === 'entries') return entriesFeed(await getText(src.url), { tz, home });
   if (src.kind === 'jsonld') return structuredFeed(await getText(src.url), { tz, home, base: src.url });
   if (['luma', 'meetup', 'google'].includes(src.kind)) {
     const feed = await feedAddress(src, getText);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockedPage, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, structuredFeed } from '../pipeline/adapters.mjs';
+import { blockedPage, entriesFeed, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, structuredFeed } from '../pipeline/adapters.mjs';
 import { extract, icsFeed, textParts, renderedPage, setRetryDelay } from '../pipeline/extract.mjs';
 import { normalize } from '../lib/normalize.js';
 
@@ -123,4 +123,16 @@ test('long pages are read to the end, in parts that overlap', async () => {
 
 test('an answer that is not a calendar is an error', () => {
   assert.throws(() => icsFeed('<html>Sign in</html>', { today }), /not a calendar feed/);
+});
+
+test('the list behind pauseai.info/events gives every country, each event in its own zone', async () => {
+  const body = JSON.stringify({ entries: [
+    { event: { name: 'setkání v Praze', url: 'https://calendar.google.com/event?eid=abc', start_at: '2026-12-24T15:00:00.000Z', timezone: 'Europe/Prague', place: 'Municipal Library of Prague, Praha 1, Czechia', country_code: 'CZ' } },
+    { event: { name: 'PauseAI Boise', url: 'https://lu.ma/boise1', start_at: '2027-01-08T02:00:00.000Z', timezone: 'America/Boise', place: 'Boise, ID, USA' } },
+    { event: { name: 'Old', url: 'https://lu.ma/old1', start_at: '2026-10-01T02:00:00.000Z', timezone: 'UTC' } }] });
+  const ask = async () => ({ events: [{ ref: 1, title: 'setkání v Praze', city: 'Prague', country: 'Czech Republic', format: 'in person', relevant: true, confidence: 1 }, { ref: 2, title: 'PauseAI Boise', city: 'Boise', country: 'USA', format: 'in person', relevant: true, confidence: 1 }] });
+  const events = await extract({ name: 'PauseAI', url: 'https://pauseai.info/api/calendar' }, entriesFeed(body, { today }), today, ask);
+  assert.deepEqual(events.map((e) => [e.start, e.time]), [['2026-12-24', '16:00 CET'], ['2027-01-07', '19:00 Boise time']]);
+  assert.ok(events.every((e) => normalize(e)));
+  assert.throws(() => entriesFeed('<html>', { today }), /not a list/);
 });

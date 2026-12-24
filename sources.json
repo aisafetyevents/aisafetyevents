@@ -152,7 +152,7 @@
     { "name": "Stop AI Bay Area (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-etx1KaSdFFK2SXw", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
     { "name": "March to Freeze AI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-HSxItimki6EN3KQ", "kind": "ics", "home": "America/Los_Angeles", "all": true },
     { "name": "March to Freeze AI website", "url": "https://marchtofreeze.ai/", "kind": "render" },
-    { "name": "PauseAI events page", "url": "https://pauseai.info/events", "kind": "render" },
+    { "name": "PauseAI events, all countries", "url": "https://pauseai.info/api/calendar", "kind": "entries", "all": true },
     { "name": "PauseAI Phoenix (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XwigU1D6wwHPSJa", "kind": "ics", "tz": "America/Phoenix", "all": true },
     { "name": "PauseAI NYC (Meetup ICS)", "url": "https://www.meetup.com/pauseainyc/events/ical/", "kind": "ics", "tz": "America/New_York", "all": true },
     { "name": "PauseAI Freiburg (Meetup ICS)", "url": "https://www.meetup.com/pauseai-freiburg/events/ical/", "kind": "ics", "tz": "Europe/Berlin", "all": true },
@@ -160,6 +160,7 @@
     { "name": "PauseAI România", "url": "https://pauseai.ro/evenimente", "kind": "render", "tz": "Europe/Bucharest" },
     { "name": "AI Safety Discussion Group Auckland (Meetup ICS)", "url": "https://www.meetup.com/auckland-ai-i-society-discussion-group/events/ical/", "kind": "ics", "tz": "Pacific/Auckland" },
     { "name": "AI Safety España, Madrid", "url": "https://www.aisafety.es/en/delegaciones/madrid", "kind": "render", "tz": "Europe/Madrid" },
+    { "name": "Apart Research sprints", "url": "https://apartresearch.com/sprints/all", "kind": "render" },
     { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" }
   ],
   "skip": [
