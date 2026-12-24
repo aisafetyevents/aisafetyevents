@@ -373,6 +373,14 @@ function offsetZone({ ms, day, clock }) {
   return Number.isInteger(hours) && hours && Math.abs(hours) <= 12 ? `Etc/GMT${hours > 0 ? '-' : '+'}${Math.abs(hours)}` : 'UTC';
 }
 
+// What sources.json says about all events of a source. "all": the calendar is about AI safety only, so the model does not
+// choose among its events. "city" and "country": where people meet when an event does not give its place yet.
+export function fromSource(r, src) {
+  const set = src.all ? { relevant: true, confidence: 1 } : {};
+  if (src.city && r.format === 'in person' && !r.city) Object.assign(set, { city: src.city, country: src.country || '' });
+  return set;
+}
+
 // The address of every event in a feed, once per date, so that a page shared by several dates is not taken for one event.
 export const feedPages = (refs) => [...refs.values()].flatMap((r) => r.times.map((t) => ({ url: r.url || t.link, idUrl: r.idUrl })));
 

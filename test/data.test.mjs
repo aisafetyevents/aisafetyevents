@@ -28,6 +28,13 @@ test('every source has a name, an https address, a kind and real time zones', ()
   }
 });
 
+test('only a calendar is trusted as a whole', () => {
+  for (const s of sources.filter((x) => 'all' in x)) {
+    assert.equal(s.all, true, s.name);
+    assert.ok(['ics', 'luma', 'meetup', 'google'].includes(s.kind), s.name);
+  }
+});
+
 test('every kind of source is one the pipeline has a reader for', () => {
   const kinds = ['file', 'html', 'render', 'ics', 'json', 'luma', 'meetup', 'google', 'forum', 'jsonld'];
   for (const s of sources) assert.ok(kinds.includes(s.kind), `${s.name}: ${s.kind}`);

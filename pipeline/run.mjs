@@ -5,7 +5,7 @@ import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, i
 import { collapseDuplicates, findShiftedDuplicate } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
 import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
-import { loadSource, extract, closeBrowser, feedPages } from './extract.mjs';
+import { loadSource, extract, closeBrowser, feedPages, fromSource } from './extract.mjs';
 
 const dry = process.argv.includes('--dry');
 const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto = publish, review = pending queue
@@ -64,6 +64,7 @@ for (const src of cfg.sources) {
         r.zoned = true;
         r.titleDays = raw.filter((x) => x.title === r.title).map((x) => x.start);
       }
+      Object.assign(r, fromSource(r, src));
       const e = normalize({ ...r, source: src.name }, { base: src.url });
       if (!e) {
         stats.skipped++;
@@ -79,6 +80,7 @@ for (const src of cfg.sources) {
       const relevant = r.relevant === true && Number(r.confidence) >= minConfidence;
       // The model does not judge a borderline event alike on every run. While the site shows it, its date and time have to be right.
       const shown = onePage && existing.some((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)));
+      if (dry && !relevant) console.log(`  off  ${e.start} ${e.title}: ${r.reason || 'no reason given'} (${e.url})`);
       if (!relevant && !shown) { stats.filtered++; continue; }
       const { fixes, drop } = corrections(e, r, existing, pages);
       for (const { row, set } of fixes) {

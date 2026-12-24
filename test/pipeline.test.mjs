@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections } from '../lib/normalize.js';
-import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, LINES_PER_CALL } from '../pipeline/extract.mjs';
+import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, LINES_PER_CALL } from '../pipeline/extract.mjs';
 import { screen } from '../lib/llm.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
@@ -81,6 +81,16 @@ test('a second event with a taken id gets one of its own, also without a city', 
   const plain = { ...washington, url: 'https://example.org/march' };
   assert.equal(freeId(plain, [london]), '2027-03-13-march-to-freeze-ai-2');
   assert.equal(freeId(plain, [london, { id: '2027-03-13-march-to-freeze-ai-2' }]), '2027-03-13-march-to-freeze-ai-3');
+});
+
+test('a calendar marked "all" keeps an event the model turned down, in its city when the place is open', () => {
+  const src = { name: 'DC', all: true, city: 'Washington', country: 'USA' };
+  const read = (r, from = src) => ({ ...r, ...fromSource(r, from) });
+  const march = read({ title: 'March to Freeze AI', format: 'in person', city: '', relevant: false, confidence: 0.3 });
+  assert.deepEqual([march.relevant, march.confidence, march.city, march.country], [true, 1, 'Washington', 'USA']);
+  assert.equal(read({ format: 'in person', city: 'Annapolis', country: 'USA' }).city, 'Annapolis');
+  assert.equal(read({ format: 'online', city: '' }).city, '');
+  assert.equal(read({ format: 'in person', relevant: false }, { name: 'other' }).relevant, false);
 });
 
 test('without a city, two marches on an Eastern and a Pacific clock are two events', () => {
