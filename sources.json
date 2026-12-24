@@ -146,6 +146,9 @@
     { "name": "AI Safety Awareness Group Denver (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-denver/events/ical/", "kind": "ics", "tz": "America/Denver" },
     { "name": "AI Safety Awareness Group San Diego (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-san-diego/events/ical/", "kind": "ics", "tz": "America/Los_Angeles" },
     { "name": "AI Safety Awareness Group D.C. (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-d-c/events/ical/", "kind": "ics", "tz": "America/New_York" },
-    { "name": "PhillyPause", "url": "https://phillypause.org/", "kind": "render", "tz": "America/New_York" }
+    { "name": "PhillyPause", "url": "https://phillypause.org/", "kind": "render", "tz": "America/New_York" },
+    { "name": "Stop AI .live events", "url": "https://stopai.live/events/", "kind": "render", "tz": "America/Los_Angeles" },
+    { "name": "Stop AI .live public comment", "url": "https://stopai.live/sfpubliccomment", "kind": "render", "tz": "America/Los_Angeles" },
+    { "name": "Stop AI Bay Area (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-etx1KaSdFFK2SXw", "kind": "ics", "tz": "America/Los_Angeles" }
   ]
 }
