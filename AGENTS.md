@@ -15,7 +15,7 @@
 ## Ownership
 
 - **Michael** decides.
-- **Claude:** the website (`public/`, `api/`, `orgs.js`, `vercel.json`), the events (`sources.json`, `data/`), the pipeline (`pipeline/`, `lib/`), tests and docs.
+- **Claude:** the website (`public/`, `lib/home.html`, `lib/pages.js`, `api/`, `orgs.js`, `vercel.json`), the events (`sources.json`, `data/`), the pipeline (`pipeline/`, `lib/`), tests and docs.
 - **Grok and Cursor:** operations. Vercel, Neon, DNS, secrets and GitHub settings.
 
 Outside your area, open an issue instead of editing. Check open issues and pull requests before starting.

@@ -1,11 +1,18 @@
 {
+  "functions": {
+    "api/home.js": { "includeFiles": "lib/home.html" },
+    "api/page.js": { "includeFiles": "lib/home.html" }
+  },
   "redirects": [
-    { "source": "/:org([A-Za-z0-9][A-Za-z0-9-]*){/}?", "destination": "/?endorsedBy=:org", "permanent": false }
+    { "source": "/:org([Ss][Tt][Aa][Ii][Rr]|[Pp][Aa][Uu][Ss][Ee][Aa][Ii]|[Cc][Oo][Nn][Tt][Rr][Oo][Ll][Aa][Ii]|[Ff][Ii][Rr][Ee][Bb][Ee][Ll][Ll]|[Ss][Tt][Oo][Pp]-[Aa][Ii]|[Bb][Aa][Nn]-[Rr][Ss][Ii]|[Ii][Aa][Ss][Ee][Aa][Ii]|[Bb][Ll][Uu][Ee][Dd][Oo][Tt]|[Cc][Ee][Aa]){/}?", "destination": "/?endorsedBy=:org", "permanent": false },
+    { "source": "/index.html", "destination": "/", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/", "destination": "/api/home" },
     { "source": "/event/:event", "destination": "/api/page?event=:event" },
     { "source": "/in/:country", "destination": "/api/page?country=:country" },
     { "source": "/in/:country/:city", "destination": "/api/page?country=:country&city=:city" },
-    { "source": "/sitemap.xml", "destination": "/api/page?sitemap=1" }
+    { "source": "/sitemap.xml", "destination": "/api/page?sitemap=1" },
+    { "source": "/(.*)", "destination": "/api/page?missing=1" }
   ]
 }

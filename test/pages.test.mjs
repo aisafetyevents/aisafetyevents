@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answer, eventData, eventPath, placePath, slug } from '../lib/pages.js';
+import { answer, bareHome, eventData, eventPath, homePage, placePath, slug } from '../lib/pages.js';
 import { listedEvents } from '../lib/listed.js';
 import { normalize } from '../lib/normalize.js';
 import ORGS from '../orgs.js';
@@ -12,13 +12,14 @@ const berlin = make({ title: 'Reading Group', start: '2027-03-12', city: 'Berlin
 const call = make({ title: 'Weekly Call', start: '2027-03-13', online: true, time: '19:00 PT' });
 const past = make({ title: 'Old Talk', start: '2027-02-20', city: 'Lund', country: 'Sweden' });
 const EVENTS = [berlin, call, past];
+const dataIn = (body) => JSON.parse(body.match(/ld\+json">(.*?)<\/script>/)[1]);
 const get = (q, events = EVENTS) => answer(q, events, NOW);
 
 test('the page of an event has its facts, its data and the link to the organizer', () => {
   const { status, body } = get({ event: berlin.id });
   assert.equal(status, 200);
   for (const x of ['<title>Reading Group, Berlin</title>', 'Friday, 12 March 2027', '18:30–20:00 CET', 'Berlin, Germany', 'href="https://example.org/x"', 'href="/in/germany/berlin"', `rel="canonical" href="https://aisafetyevents.com${eventPath(berlin)}"`]) assert.ok(body.includes(x), x);
-  const data = JSON.parse(body.match(/ld\+json">(.*?)<\/script>/)[1]);
+  const data = dataIn(body);
   assert.deepEqual([data.startDate, data.endDate, data.location.address.addressLocality], ['2027-03-12T18:30', '2027-03-12T20:00', 'Berlin']);
 });
 
@@ -28,7 +29,81 @@ test('dates in the event data are what Google asks for', () => {
   assert.deepEqual(of({ time: '22:00–01:00 CET' }), ['2027-03-12T22:00', '2027-03-13T01:00']);
   assert.deepEqual(of({ time: '18:30 CET' }), ['2027-03-12T18:30', undefined]);
   assert.deepEqual(of({ time: '', end: '2027-03-14' }), ['2027-03-12', '2027-03-14']);
-  assert.equal(eventData(call), null);
+});
+
+test('events that are online, both, or without a city have data too', () => {
+  const online = dataIn(get({ event: call.id }).body);
+  assert.deepEqual(online.location, { '@type': 'VirtualLocation', url: 'https://example.org/x' });
+  assert.equal(online.eventAttendanceMode, 'https://schema.org/OnlineEventAttendanceMode');
+  assert.deepEqual(online.image, ['https://aisafetyevents.com/share.png']);
+  assert.equal(online.startDate, '2027-03-13T19:00');
+  assert.equal(eventData({ ...call, url: 'http://example.org' }).location.url, `https://aisafetyevents.com${eventPath(call)}`);
+
+  const both = eventData({ ...berlin, online: true });
+  assert.equal(both.eventAttendanceMode, 'https://schema.org/MixedEventAttendanceMode');
+  assert.deepEqual(both.location.map((x) => x['@type']), ['Place', 'VirtualLocation']);
+
+  assert.equal(eventData(berlin).eventAttendanceMode, 'https://schema.org/OfflineEventAttendanceMode');
+  assert.deepEqual(eventData({ ...berlin, city: '' }).location, { '@type': 'Place', name: 'Germany', address: { '@type': 'PostalAddress', addressCountry: 'Germany' } });
+  assert.deepEqual(eventData({ ...berlin, city: '', country: '' }).location, { '@type': 'Place', name: 'Location to be announced' });
+  assert.ok(!get({ event: past.id }).body.includes('ld+json'));
+});
+
+test('only what is plainly free is called free, and no price is made up', () => {
+  const free = (cost) => eventData({ ...berlin, cost }).isAccessibleForFree;
+  for (const cost of ['Free', 'free', 'Free, RSVP required', 'Free, by approval']) assert.equal(free(cost), true, cost);
+  for (const cost of ['', 'Free for members', 'Free, donations welcome', 'From $10', 'Stipend', 'By approval']) assert.equal(free(cost), undefined, cost);
+  assert.ok(!('offers' in eventData({ ...berlin, cost: 'Free' })));
+});
+
+test('a place page names its events and where it belongs', () => {
+  const [crumbs, list] = dataIn(get({ country: 'germany', city: 'berlin' }).body)['@graph'];
+  assert.deepEqual(crumbs.itemListElement.map((x) => [x.position, x.name, x.item]), [
+    [1, 'AI safety events', 'https://aisafetyevents.com/'], [2, 'Germany', 'https://aisafetyevents.com/in/germany'], [3, 'Berlin', 'https://aisafetyevents.com/in/germany/berlin']]);
+  assert.deepEqual(list.itemListElement, [{ '@type': 'ListItem', position: 1, name: 'Reading Group', url: `https://aisafetyevents.com${eventPath(berlin)}` }]);
+  assert.equal(dataIn(get({ country: 'world' }).body)['@graph'][1].itemListElement.length, 2);
+  assert.equal(dataIn(get({ country: 'sweden' }).body)['@graph'].length, 1); // nothing is on, so no list
+});
+
+test('the homepage links to the places and the next events without JavaScript', () => {
+  const second = make({ title: 'Second Group', start: '2027-03-20', city: 'Berlin', country: 'Germany' });
+  const single = make({ title: 'Single <b>Talk</b> $& $1', start: '2027-03-21', city: 'Munich', country: 'Germany' });
+  const html = homePage([...EVENTS, second, single], NOW).replace(/<script>[\s\S]*?<\/script>/g, '');
+  for (const href of ['/in/world', '/in/online', '/in/germany', '/in/germany/berlin', eventPath(berlin), eventPath(call), eventPath(single)]) assert.ok(html.includes(`href="${href}"`), href);
+  assert.ok(!html.includes('/in/germany/munich'), 'a city with one event is reached from its country');
+  assert.ok(!html.includes('/in/sweden') && !html.includes(eventPath(past)), 'what is over has no link');
+  assert.ok(html.includes('Single &lt;b&gt;Talk&lt;/b&gt; $&amp; $1'));
+  assert.equal(html.match(/<h1[ >]/g).length, 1);
+  assert.match(html, /<h1>AI safety events<\/h1>/);
+  assert.deepEqual(dataIn(html)['@graph'].map((x) => x['@type']), ['WebSite', 'Organization']);
+  const many = Array.from({ length: 30 }, (_, i) => make({ title: `Call ${i}`, start: '2027-03-22', online: true }));
+  assert.equal(homePage(many, NOW).match(/href="\/event\//g).length, 20);
+  for (const page of [homePage([], NOW), bareHome()]) assert.ok(page.includes('id="cal"') && !page.includes('<!-- places -->') && !page.includes('undefined'));
+});
+
+test('the sitemap gives a date only where a row has one', () => {
+  const at = (x) => get({ sitemap: '1' }, [{ ...berlin, ...x }]).body;
+  assert.ok(at({ addedAt: '2027-03-01T10:00:00.000Z' }).includes(`${eventPath(berlin)}</loc><lastmod>2027-03-01T10:00:00.000Z</lastmod>`));
+  assert.ok(at({ addedAt: new Date('2027-03-01T10:00:00Z'), updatedAt: '2027-03-02T10:00:00Z' }).includes('<lastmod>2027-03-02T10:00:00.000Z</lastmod>'));
+  for (const x of [{}, { addedAt: '' }, { addedAt: 'soon' }]) assert.ok(!at(x).includes('lastmod'));
+  assert.equal(at({ addedAt: '2027-03-01T10:00:00Z' }).match(/lastmod>/g).length, 2); // the event alone, not the pages around it
+});
+
+test('an address that does not exist answers 404', () => {
+  const { status, body } = get({ missing: '1' });
+  assert.equal(status, 404);
+  assert.ok(body.includes('<h1>Not listed</h1>') && body.includes('noindex') && !body.includes('canonical'));
+  const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
+  assert.deepEqual(rewrites.at(-1), { source: '/(.*)', destination: '/api/page?missing=1' }); // last, or it hides the others
+});
+
+test('the icons are images of the size they say', () => {
+  const file = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url));
+  for (const [f, size] of [['apple-touch-icon.png', 180], ['logo.png', 512]]) assert.deepEqual([file(f).readUInt32BE(16), file(f).readUInt32BE(20)], [size, size], f);
+  const ico = file('favicon.ico');
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i]);
+  assert.ok(ico.readUInt16LE(2) === 1 && sizes.includes(48));
+  for (const body of [homePage(EVENTS, NOW), get({ event: berlin.id }).body]) assert.ok(body.includes('href="/favicon.ico"') && body.includes('href="/apple-touch-icon.png"'));
 });
 
 test('a cancelled event says so', () => {
