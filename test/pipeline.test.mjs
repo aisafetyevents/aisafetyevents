@@ -417,6 +417,11 @@ test('checked events correct the time, cancel a listed one and replace a feed li
   const e = normalize(raw);
   const listed = row({ start: '2027-01-06', title: 'The Trusted AI Social: Drinks & Conversations', url: 'https://www.meetup.com/g/events/abc/' });
   assert.deepEqual(corrections(e, raw, [listed]).fixes, [{ row: listed, set: { title: 'Cancelled: The Trusted AI Social: Drinks & Conversations' } }]);
+  const site = normalize({ title: 'Symbiosis Workshop at AAAI-27', start: '2027-02-23', city: 'Montreal', country: 'Canada', url: 'https://a.example/workshop', time: 'Hours not announced yet' });
+  const stale = row({ ...site, via: 'auto', time: 'The day is not set yet' });
+  assert.deepEqual(corrections(site, { checked: true }, [stale]).fixes, [{ row: stale, set: { time: 'Hours not announced yet' } }], "on the organizer's own website");
+  assert.deepEqual(corrections(site, {}, [stale]).fixes, [], 'not checked by hand');
+  assert.deepEqual(corrections(site, { checked: true }, [{ ...stale, title: 'Symbiosis Workshop at AAAI-27: Dinner' }]).fixes, [], 'another title');
   const feedLink = row({ start: '2026-12-21', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1' });
   assert.deepEqual(corrections(call, {}, [feedLink]).fixes, [{ row: feedLink, set: { url: 'https://luma.com/abc' } }]);
 });
