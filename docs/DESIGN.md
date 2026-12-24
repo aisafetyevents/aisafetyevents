@@ -11,11 +11,11 @@
 5. **Details on demand.** A row shows time, name, place and host. The rest appears when it is opened.
 6. **In person and online are easy to tell apart.** A solid dot is in person where the visitor is looking, a hollow dot is online.
 7. **Plain words.** Short labels, sentence case, no slogans and no filler. An empty or failed page says what happened and what to do.
-8. **Every view is a link.** Location, filters and view are in the address, so that people can share what they see.
+8. **Every view is a link.** Location, filters and view are in the address, and each event and place has a page, so that people can share what they see.
 
 ## Details to keep
 
-- Colors, spacing and type come from the variables and classes at the top of `public/index.html`. Use those before adding new ones.
+- Colors, spacing and type come from the variables and classes at the top of `public/index.html`. Use those before adding new ones. `public/page.css` has the same colors for the pages written on the server: change both together.
 - One accent, blue. The only other colors are the green of a switch that is on and the colors of organizations, and no meaning depends on color alone.
 - Light and dark both have to look finished.
 - System fonts, no frameworks, no build step, and no scripts from other sites.
