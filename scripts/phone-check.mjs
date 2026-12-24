@@ -29,6 +29,7 @@ const ROWS = [
   event({ title: 'Berlin Reading Group', start: '2027-03-12', city: 'Berlin', country: 'Germany', time: '18:30 CET', organizer: 'AI Safety Berlin' }),
   event({ title: 'New York Social', start: '2027-03-13', city: 'New York', country: 'USA', time: '19:00 ET', organizer: 'PauseAI NYC', cost: 'Free' }),
   event({ title: 'Weekly Online Call', start: '2027-03-13', online: true, time: '19:00 PT', organizer: 'Stop The AI Race' }),
+  event({ title: 'Evening Talk', start: '2027-03-17', city: 'Paris', country: 'France', time: '19:00 CET', type: 'Talk' }),
   event({ title: 'Three Day Conference', start: '2027-03-16', end: '2027-03-18', city: 'London', country: 'UK', online: true, type: 'Conference', organizer: 'IASEAI' }),
   // Long names and words without a space are what usually pushes a phone page sideways.
   event({ title: 'International Workshop on Interpretability, Evaluations, Control and Governance of Advanced Artificial Intelligence Systems', start: '2027-03-20', city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch', country: 'UK', time: '09:00-17:30 GMT', type: 'Workshop', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', cost: 'Sliding scale, 10 to 150 GBP', applyBy: '2027-03-15' }),
@@ -160,6 +161,20 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await count(1);
     await shows('Berlin Reading Group');
     await page.locator('[data-day="2027-03-12"]').tap();
+  });
+  await step('own events of a day first', async () => {
+    const names = async (day) => {
+      await page.locator(`[data-day="${day}"]`).tap();
+      return page.locator('#list .name, #list h3').allInnerTexts();
+    };
+    const second = (await names('2027-03-17')).join(' | ');
+    must(/Evening Talk.*Already under way.*Three Day Conference/.test(second), `the second day of the conference lists: ${second}`);
+    const last = (await names('2027-03-18')).join(' | ');
+    must(/Already under way.*Three Day Conference/.test(last), `a day with nothing of its own lists: ${last}`);
+    const first = (await names('2027-03-16')).join(' | ');
+    must(/Three Day Conference/.test(first) && !/Already under way/.test(first), `the first day of the conference lists: ${first}`);
+    await fits();
+    await page.locator('[data-day="2027-03-16"]').tap();
   });
   await step('location sheet', async () => {
     await page.locator('#place-btn').tap();
