@@ -334,6 +334,15 @@ test('a LessWrong or EA Forum event is known by its page, so a row on the UTC da
   for (const url of ['https://www.lesswrong.com/upcomingEvents', 'https://forum.effectivealtruism.org/events', 'https://www.lesswrong.com/posts/zzGf853ZbsuZ5tpEs/memo-firebell']) assert.equal(eventPage(url), '', url);
 });
 
+test('a conference listed under the city and under its suburb is one event, a march in two cities is two', () => {
+  const at = (r) => normalize({ title: 'Danish AI Safety Conference', start: '2027-02-27', type: 'Conference', country: 'Denmark', url: 'https://www.lesswrong.com/events/ByCSowmfewEtdazFm/danish-ai-safety-conference-1', city: 'Brøndby', ...r });
+  const other = { title: 'Danish AI Safety Conference 2027', url: 'https://aisafetyconference.dk/', city: 'Copenhagen' };
+  assert.ok(findDuplicate(at(other), [at()]));
+  assert.equal(findDuplicate(at({ ...other, country: 'Sweden', city: 'Malmö' }), [at()]), null, 'another country');
+  assert.equal(findDuplicate(at({ ...other, title: 'Danish AI Safety Conference: Workshop Day' }), [at()]), null, 'another title');
+  assert.equal(findDuplicate(at({ ...other, type: 'Protest' }), [at({ type: 'Protest' })]), null, 'a march');
+});
+
 test('older rows that link to the feed are matched by source, day and title', () => {
   const link = 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1';
   const e = { ...call, title: 'Stop The AI Race Weekly Mass Call', source: 'Feed' };
