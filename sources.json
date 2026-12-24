@@ -158,6 +158,8 @@
     { "name": "PauseAI Freiburg (Meetup ICS)", "url": "https://www.meetup.com/pauseai-freiburg/events/ical/", "kind": "ics", "tz": "Europe/Berlin", "all": true },
     { "name": "PauseAI Czech Republic", "url": "https://www.pauseai.cz/udalosti", "kind": "render", "tz": "Europe/Prague" },
     { "name": "PauseAI România", "url": "https://pauseai.ro/evenimente", "kind": "render", "tz": "Europe/Bucharest" },
+    { "name": "AI Safety Discussion Group Auckland (Meetup ICS)", "url": "https://www.meetup.com/auckland-ai-i-society-discussion-group/events/ical/", "kind": "ics", "tz": "Pacific/Auckland" },
+    { "name": "AI Safety España, Madrid", "url": "https://www.aisafety.es/en/delegaciones/madrid", "kind": "render", "tz": "Europe/Madrid" },
     { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" }
   ],
   "skip": [
