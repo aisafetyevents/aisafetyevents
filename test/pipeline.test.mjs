@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections } from '../lib/normalize.js';
+import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections, eventPage } from '../lib/normalize.js';
 import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, LINES_PER_CALL } from '../pipeline/extract.mjs';
 import { accepts, screen } from '../lib/llm.js';
 
@@ -320,6 +320,18 @@ test('a row stored on the UTC date is moved, or dropped when the right one exist
   const wrong = row({ start: '2026-12-22', time: '01:00–01:30 PT', url: 'https://lu.ma/abc' });
   assert.deepEqual(corrections(call, utc, [wrong]), { fixes: [{ row: wrong, set: { start: '2026-12-21', end: '2026-12-21', time: '17:00–17:30 PT' } }], drop: [] });
   assert.deepEqual(corrections(call, utc, [wrong, row({ start: '2026-12-21', time: '17:00 PT' })]).drop, [wrong]);
+});
+
+test('a LessWrong or EA Forum event is known by its page, so a row on the UTC date is moved', () => {
+  const page = 'https://www.lesswrong.com/events/avMcNpKkaThc8B9Tz/midwest-ai-safety-coalition';
+  const raw = { title: 'Midwest AI Safety Coalition', start: '2027-01-15', time: '18:00–20:00 CT', city: 'Kansas City', country: 'USA', url: page, utcDay: '2027-01-16', utcClock: '00:00', tz: 'America/Chicago' };
+  const stored = row({ title: raw.title, start: '2027-01-16', end: '2027-01-16', time: 'Kansas City Public Library, Plaza Branch', city: 'Kansas City', country: 'USA', url: page });
+  const moved = { fixes: [{ row: stored, set: { start: '2027-01-15', end: '2027-01-15', time: '18:00–20:00 CT' } }], drop: [] };
+  assert.deepEqual(corrections(normalize(raw), raw, [stored]), moved);
+  const renamed = page.replace('coalition', 'coalition-first-meeting');
+  assert.deepEqual(corrections(normalize({ ...raw, url: renamed }), raw, [stored]), moved, 'the words after the id do not count');
+  assert.equal(eventPage('https://forum.effectivealtruism.org/events/LM2f7oXW4GnDntt8s?utm_source=x'), 'forum.effectivealtruism.org/events/LM2f7oXW4GnDntt8s');
+  for (const url of ['https://www.lesswrong.com/upcomingEvents', 'https://forum.effectivealtruism.org/events', 'https://www.lesswrong.com/posts/zzGf853ZbsuZ5tpEs/memo-firebell']) assert.equal(eventPage(url), '', url);
 });
 
 test('older rows that link to the feed are matched by source, day and title', () => {
