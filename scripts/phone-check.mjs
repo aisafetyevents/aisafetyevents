@@ -10,6 +10,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { listedEvents } from '../lib/listed.js';
 import { answer } from '../lib/pages.js';
+import { suggest, suggestCountries } from '../lib/geo.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import ORGS from '../orgs.js';
 
@@ -38,7 +39,12 @@ const ROWS = [
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 let broken = false; // makes the events fail to load, as when the database is down
 const server = createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, 'http://x');
+  const { pathname, searchParams } = new URL(req.url, 'http://x');
+  if (pathname === '/api/cities') {
+    const q = searchParams.get('q') || '';
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ countries: suggestCountries(q), cities: suggest(q) }));
+  }
   if (pathname === '/api/events') {
     if (broken) return res.writeHead(500).end('{}');
     const orgs = ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue }));
@@ -187,6 +193,31 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     must(await page.locator('#list .ev', { hasText: 'New York Social' }).count() === 0, 'an in-person event elsewhere is still listed');
     must(/place=c%3AGermany/.test(page.url()), 'the choice is not in the link');
     await fits();
+  });
+  await step('search a country', async () => {
+    await open('/?place=');
+    await page.locator('#place-btn').tap();
+    await page.locator('#near-city').fill('deutsch');
+    await page.locator('#near-hits button', { hasText: 'Germany' }).waitFor();
+    must(await page.locator('#place-list').isHidden(), 'the full list is still there while searching');
+    await fits('#place-sheet');
+    await page.locator('#near-hits button', { hasText: 'Germany' }).tap();
+    await shows('Berlin Reading Group');
+    must(/place=c%3AGermany/.test(page.url()), 'the country is not in the link');
+  });
+  await step('search a city', async () => {
+    await open('/?place=');
+    await page.locator('#place-btn').tap();
+    await page.locator('#near-city').fill('new y');
+    await page.locator('#near-hits button', { hasText: 'New York, NY, USA' }).tap();
+    await page.locator('#near-range').waitFor();
+    await fits('#place-sheet');
+    must(/place=n%3A40\.7/.test(page.url()), 'the city is not in the link');
+    await page.locator('#near-city').fill('zzzz');
+    await page.locator('#near-hits', { hasText: 'No country or city' }).waitFor();
+    await page.locator('#near-city').fill('');
+    await page.locator('#place-list').waitFor();
+    await page.keyboard.press('Escape');
   });
   await step('filters', async () => {
     await open('/?place='); // no place chosen, because a chosen place hides online events by another rule

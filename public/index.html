@@ -47,41 +47,46 @@ button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-c
 .link{color:var(--blue)}
 .link:hover,.plain a:hover{text-decoration:underline;text-underline-offset:.18em}
 
-header{padding:.5rem 1.25rem 0;text-align:center}
-.post-btn{min-height:2.75rem;padding:0 .75rem;color:var(--blue);font-size:.9375rem}
+header{display:flex;justify-content:flex-end;max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 0}
+.post-btn{min-height:2.75rem;padding:0;color:var(--blue);font-size:.9375rem}
 .post-btn:hover{text-decoration:underline;text-underline-offset:.18em}
-main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
+main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-.toolbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem;margin:0 0 .9rem}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0 0 1.5rem}
 .place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .95rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:.9375rem;font-weight:500}
 .place-pill:hover,.filters-btn:hover{background:var(--fill)}
-.place-pill{min-width:0;max-width:100%}
+.place-pill{justify-content:space-between;min-width:14rem;max-width:100%}
 .place-pill .chev,.tz-pill .chev{width:.6rem;height:.4rem;color:var(--muted);flex:none}
 .place-pill span,.tz-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filters-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{border-color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:0 0 .9rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.25rem}
 .chips button{display:inline-flex;align-items:center;gap:.45rem;min-height:2.2rem;padding:0 .75rem;border-radius:8px;background:var(--fill);font-size:.875rem}
 .chips svg{width:.6rem;height:.6rem;color:var(--muted)}
-.seg{display:flex;padding:3px;border-radius:8px;background:var(--fill)}
+.seg{display:flex;margin-left:auto;padding:3px;border-radius:8px;background:var(--fill)}
 .seg button{display:flex;align-items:center;justify-content:center;min-height:calc(2.75rem - 6px);padding:0 .95rem;border-radius:6px;color:var(--muted);font-weight:500;font-size:.9375rem}
 .seg button[aria-pressed="true"]{background:var(--thumb);color:var(--ink)}
 
 /* The select covers the zone's name, so a tap opens the phone's own list. */
-.zone{margin:.5rem 0 0;color:var(--muted);font-size:.9375rem;text-align:center}
-.tz-pill{position:relative;display:inline-flex;align-items:center;gap:.4rem;min-height:2.75rem;max-width:100%;color:var(--ink);font-weight:500;vertical-align:middle}
+/* The calendar and what belongs to it stand beside the events when there is room for both. */
+@media (min-width:900px){
+  .cols{display:grid;grid-template-columns:25rem minmax(0,1fr);gap:0 4rem;align-items:start}
+  .cols #list section:first-child .grp{margin-top:.6rem}
+}
+.zone{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1.25rem 0 0;padding:.5rem 0;border-top:1px solid var(--line);color:var(--muted);font-size:.9375rem}
+.tz-pill{position:relative;display:inline-flex;align-items:center;gap:.4rem;min-width:0;min-height:2.75rem;color:var(--ink);font-weight:500}
 .tz-pill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:1rem;cursor:pointer}
 .tz-pill:hover span{text-decoration:underline;text-underline-offset:.18em}
 .tz-pill:focus-within{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
 .tz-pill option,.tz-pill optgroup{color:#1d1d1f;background:#fff}
 
-.follow{margin:.9rem 0 0;padding:1.25rem 0 0;border-top:1px solid var(--line);text-align:center;font-size:.9375rem}
-.follow p{color:var(--muted);text-wrap:balance}
+.follow{display:flex;justify-content:space-between;align-items:center;gap:1.25rem;padding:1.1rem 0;border:solid var(--line);border-width:1px 0;font-size:.9375rem;line-height:1.4}
+.follow p{color:var(--muted)}
 .follow b{display:block;color:var(--ink);font-weight:600}
-.follow .sub-btn{margin:.8rem 0 0}
+.follow .sub-btn{flex:none}
 .sub-btn{min-height:2.75rem;padding:0 1.25rem;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
 .sub-btn:hover,.mail button:hover{opacity:.86}
-.join{margin:3rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line);text-align:center}
+.join{margin:4rem 0 0;padding:2.75rem 0 0;border-top:1px solid var(--line);text-align:center}
 .join h2{font-size:1.3rem;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 .join p{margin:.45rem auto 0;max-width:30rem;color:var(--muted);font-size:.9375rem;line-height:1.45}
 .mail{display:flex;gap:.5rem;margin:1rem auto 0;max-width:27rem}
@@ -97,6 +102,7 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 .near input[type="text"]{display:block;width:100%;min-height:2.75rem;padding:0 .9rem;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:1rem}
 .near-hits button{display:block;width:100%;min-height:2.6rem;padding:.35rem .9rem;border-top:1px solid var(--line);text-align:left;font-size:.975rem}
 .near-hits button:first-child{border-top:0}
+.near-hits small{float:right;margin-left:1rem;color:var(--muted);font-size:.875rem}
 .near-hits .hint{padding:.6rem .2rem 0;color:var(--muted);font-size:.9375rem}
 .near-range{margin:.9rem 0 0}
 .near-range input{display:block;width:100%;height:2rem;margin:0;accent-color:var(--blue)}
@@ -145,7 +151,7 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 .cal{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
 .cal th{padding:.3rem 0 .45rem;color:var(--muted);font-size:.8125rem;font-weight:500}
 .cal td{padding:0}
-.day{display:flex;flex-direction:column;align-items:center;width:100%;height:3.4rem;padding-top:.15rem;border-radius:12px}
+.day{display:flex;flex-direction:column;align-items:center;width:100%;height:3.5rem;padding-top:.15rem;border-radius:12px}
 .n{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:50%;font-size:1.125rem}
 .past .day,.quiet .day{color:var(--muted)}
 .day:hover .n{background:var(--fill)}
@@ -160,15 +166,15 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
 
 .status{padding:1.6rem 1rem;text-align:center;color:var(--muted)}
-.grp{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .5rem;margin:2.2rem 0 .7rem;text-align:center}
+.grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;margin:2.75rem 0 .8rem}
 .grp h3,.grp h3 button{font-size:1.1875rem;font-weight:600;letter-spacing:-.02em}
 .grp span{color:var(--muted)}
-.grp .link{min-height:2.75rem;font-size:.9375rem}
+.grp .link{margin-left:auto;min-height:2.75rem;font-size:.9375rem}
 .evs{overflow:hidden;border:solid var(--line);border-width:1px 0}
 .ev{position:relative}
 .ev+.ev::before{content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid var(--line)}
-.row{display:grid;grid-template-columns:4.35rem 8px minmax(0,1fr) .8rem;gap:0 .85rem;width:100%;padding:1rem .5rem;text-align:left}
-.row:hover,.ev.open{background:color-mix(in srgb,var(--fill) 32%,transparent)}
+.row{display:grid;grid-template-columns:4.35rem 8px minmax(0,1fr) .8rem;gap:0 .85rem;width:100%;padding:1.15rem .5rem 1.15rem 0;text-align:left}
+.row:hover .name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 .row:focus-visible{outline-offset:-4px;border-radius:8px}
 .when{padding-top:.1rem;color:var(--muted);font-size:.9375rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .when b{display:block;font-weight:500;color:var(--ink)}
@@ -183,10 +189,10 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 .detail{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.3,.7,.2,1),visibility .28s}
 .open .detail{grid-template-rows:1fr;visibility:visible}
 .detail>div{overflow:hidden}
-.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3rem 1.1rem;margin:0;padding:.1rem .5rem 0 7.05rem;font-size:.9375rem}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3rem 1.1rem;margin:0;padding:.1rem .5rem 0 6.55rem;font-size:.9375rem}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0;overflow-wrap:anywhere}
-.acts{display:flex;flex-wrap:wrap;gap:.5rem;padding:1rem .5rem 1.25rem 7.05rem;font-size:.9375rem}
+.acts{display:flex;flex-wrap:wrap;gap:.5rem;padding:1rem .5rem 1.4rem 6.55rem;font-size:.9375rem}
 .acts a,.acts button{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.05rem;border-radius:8px;background:var(--fill);color:var(--ink);font-weight:500}
 .acts .go{background:var(--ink);color:var(--bg)}
 .acts a:hover,.acts button:hover{filter:brightness(.96)}
@@ -226,16 +232,16 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 
 @media (max-width:520px){
   header,main{padding-left:1rem;padding-right:1rem}
-  /* Location and Filters on one line, Calendar and List on the next, both on the middle of the screen. */
-  .toolbar .place-pill{max-width:calc(100% - 7.5rem)}
-  .toolbar::after{content:"";order:1;flex-basis:100%;height:0;margin-top:-.5rem}
-  .toolbar .seg{order:2}
+  /* Location and Filters fill one line, Calendar and List the next. */
+  .toolbar .place-pill{flex:1;min-width:0}
+  .toolbar .seg{flex:1 0 100%}
+  .toolbar .seg button{flex:1}
   .sheet{top:auto;bottom:0;left:0;right:0;transform:none;width:100%;max-height:min(78vh,36rem);border-radius:14px 14px 0 0;border-width:1px 0 0;padding:1.05rem 1.1rem 1.4rem}
-  .day{height:3.15rem}
-  .row{grid-template-columns:4.1rem 8px minmax(0,1fr) .7rem;gap:0 .65rem;padding:.95rem .5rem}
+  .day{height:3.35rem}
+  .row{grid-template-columns:4.1rem 8px minmax(0,1fr) .7rem;gap:0 .65rem;padding:1.1rem 0}
   .when,.ev .at{font-size:.875rem}
-  .facts{padding:.1rem .5rem 0}
-  .acts{padding:1rem .5rem 1.15rem}
+  .facts{padding:.1rem 0 0}
+  .acts{padding:1rem 0 1.3rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -263,6 +269,8 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 
     <p class="status" id="missing" role="status" hidden>No organization has that link. Here are all events.</p>
 
+    <div class="cols">
+    <div>
     <section class="month" id="cal-panel" aria-label="Calendar">
       <div class="monthbar">
         <button class="step" id="prev" type="button" aria-label="Previous month"><svg viewBox="0 0 9 15" aria-hidden="true"><path d="M7.5 1.5 1.5 7.5l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -277,7 +285,7 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
       </div>
     </section>
 
-    <p class="zone">Online events in <label class="tz-pill">
+    <p class="zone"><span>Online events in</span> <label class="tz-pill">
       <span id="tz-name">your time zone</span>
       <svg class="chev" viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <select id="tz" aria-label="Time zone for online events"></select>
@@ -288,9 +296,13 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
       <button class="sub-btn" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Subscribe</button>
     </div>
 
+    </div>
+    <div>
     <p class="status" id="status">Loading events…</p>
     <div id="list"></div>
     <div class="more"><button id="earlier-btn" type="button" hidden></button><button id="more-btn" type="button" hidden></button></div>
+    </div>
+    </div>
 
     <section class="join" aria-labelledby="join-title">
       <h2 id="join-title">Want events like these added to your calendar automatically?</h2>
@@ -307,8 +319,8 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
   <div class="card sheet" id="place-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="place-sheet-title">
     <h2 id="place-sheet-title">Choose a location</h2>
     <div class="near">
-      <label for="near-city">Near a city</label>
-      <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type your city">
+      <label for="near-city">Country or city</label>
+      <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Search any country or city">
       <div class="near-hits" id="near-hits" aria-live="polite" hidden></div>
       <div class="near-range" id="near-range" hidden>
         <label for="near-km">How far would you go? <span id="near-text"></span></label>
@@ -439,7 +451,7 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
   var monthLabel=function(y,m){return MONTH[m]+' '+y};
 
   var now=new Date();
-  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
+  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
   // The zone online events are shown in: the one of the visitor's device, or the one they chose.
   var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
   function knownZone(z){try{new Intl.DateTimeFormat('en',{timeZone:z});return !!z}catch(_){return false}}
@@ -610,6 +622,7 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
     $('inc-online').disabled=state.place==='@online';
     if(key===state.placeKey){$('place').value=state.place;markPlaceChoices();return}
     state.placeKey=key;
+    state.places=[{value:'',label:'All locations'},{value:'@online',label:'Online only'}];
     var s=$('place');s.replaceChildren();
     var list=$('place-list');list.replaceChildren();
     var add=function(parent,value,label){var o=el('option',null,label);o.value=value;parent.appendChild(o)};
@@ -622,6 +635,8 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
     choice('','All locations');choice('@online','Online only');
     names.forEach(function(n){
       var cities=Object.keys(by[n].cities).sort(function(a,b){return a.localeCompare(b)});
+      state.places.push({value:'c:'+n,label:n,country:n});
+      cities.forEach(function(c){state.places.push({value:'p:'+n+'|'+c,label:c+', '+n,city:c,country:n})});
       if(cities.length<2){add(s,'c:'+n,n);choice('c:'+n,n);return}
       var g=document.createElement('optgroup');g.label=n;
       add(g,'c:'+n,'All of '+n);
@@ -790,24 +805,50 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
     });
   });
 
-  // Near a city: what is typed goes to this site only (api/cities.js).
+  // One box for countries and cities. What is typed goes to this site only (api/cities.js).
   var STEPS=MILES?[5,10,25,50,100,200,500,1000].map(function(m){return Math.round(m*1.609)}):[10,25,50,100,200,300,500,1000,2000];
   var spot=null,nearAsk=0,nearTimer=0;
   $('near-km').max=STEPS.length-1;
-  function nearHits(list,note){
+  // hits: [{name,note,pick}]. While something is searched, the list of all places below makes room for them.
+  function nearHits(hits,note){
     var box=$('near-hits');box.replaceChildren();
-    list.forEach(function(c){
-      var b=el('button',null,c.name);b.type='button';
-      b.addEventListener('click',function(){pickNear(c)});box.appendChild(b);
+    hits.forEach(function(h){
+      var b=el('button',null,h.name);b.type='button';
+      if(h.note)b.appendChild(el('small',null,h.note));
+      b.addEventListener('click',h.pick);box.appendChild(b);
     });
     if(note)box.appendChild(el('p','hint',note));
-    box.hidden=!box.children.length;
+    box.hidden=!box.children.length;$('place-list').hidden=!box.hidden;
   }
-  function askCities(q){
+  function fold(s){return s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()}
+  // Countries first, then cities, then places with events that the city list does not have, such as Bay Area.
+  function placeHits(q,found){
+    var want=fold(q),hits=[],countries=found.countries||[],cities=found.cities||[];
+    var go=function(name,value,note){hits.push({name:name,note:note,pick:function(){choosePlace(value)}})};
+    var country=function(n){
+      var c=upcoming().filter(function(e){return isIrl(e)&&e.country===n}).length;
+      go(n,'c:'+n,c?plural(c):'No events yet');
+    };
+    countries.forEach(country);
+    cities.forEach(function(c){hits.push({name:c.name,pick:function(){pickNear(c)}})});
+    state.places.forEach(function(p){
+      if(!fold(p.label).split(/[\s,]+/).some(function(w,i,all){return all.slice(i).join(' ').indexOf(want.replace(/[\s,]+/g,' '))===0}))return;
+      if(!p.country)go(p.label,p.value);
+      else if(!p.city){if(countries.indexOf(p.country)<0)country(p.country)}
+      else if(fold(p.city).indexOf(want)===0&&!cities.some(function(c){return fold(c.name).indexOf(fold(p.city.split(',')[0]))===0&&c.name.slice(-p.country.length)===p.country}))go(p.label,p.value);
+    });
+    return hits;
+  }
+  function askPlaces(q){
     var n=++nearAsk;
+    var show=function(found,none){
+      var hits=placeHits(q,found);
+      if(n===nearAsk)nearHits(hits,hits.length?'':none);
+      return n===nearAsk?hits:[];
+    };
     return fetch('/api/cities?q='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-      .then(function(d){if(n===nearAsk)nearHits(d.cities||[],(d.cities||[]).length?'':'No city found. Try a larger one nearby.');return d.cities||[]})
-      .catch(function(){if(n===nearAsk)nearHits([],'The cities could not load. Try again.');return []});
+      .then(function(d){return show(d,'No country or city with that name. Try a larger city nearby.')})
+      .catch(function(){return show({},'The search could not load. Try again.')});
   }
   function pickNear(c){
     nearAsk++;spot={name:c.name,lat:c.lat,lon:c.lon,km:spot?spot.km:STEPS[3]};
@@ -829,12 +870,12 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
   $('near-city').addEventListener('input',function(){
     var q=this.value.trim();clearTimeout(nearTimer);nearAsk++;
     if(q.length<2){nearHits([]);return}
-    nearTimer=setTimeout(function(){askCities(q)},180);
+    nearTimer=setTimeout(function(){askPlaces(q)},180);
   });
   $('near-city').addEventListener('keydown',function(ev){
     if(ev.key!=='Enter')return;
     ev.preventDefault();clearTimeout(nearTimer);
-    if(this.value.trim().length>1)askCities(this.value.trim()).then(function(list){if(list[0])pickNear(list[0])});
+    if(this.value.trim().length>1)askPlaces(this.value.trim()).then(function(hits){if(hits[0])hits[0].pick()});
   });
   $('near-km').addEventListener('input',function(){spot.km=STEPS[+this.value];applyNear()});
   $('near-done').addEventListener('click',function(){closeSheets()});
