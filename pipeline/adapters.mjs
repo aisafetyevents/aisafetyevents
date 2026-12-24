@@ -70,9 +70,16 @@ export function entriesFeed(body, { tz = '', home = '', today = utcToday() } = {
   let entries;
   try { ({ entries } = JSON.parse(body)); } catch { /* not JSON */ }
   if (!Array.isArray(entries)) throw new Error('The answer is not a list of events');
-  return feedOf('EVENTS:', entries.map((x) => x?.event || x).filter((e) => e?.name && moment(e.start_at)).map((e) => ({
-    title: e.name, start: { ...moment(e.start_at), tz: validZone(e.timezone) }, end: moment(e.end_at),
-    location: e.place, url: String(e.url || ''), about: e.description,
+  const events = entries.map((x) => x?.event || x).filter((e) => e?.name && moment(e.start_at));
+  // As with every repeating event: the dates of the next 90 days. The list has each date of a series as an event of its own.
+  const times = new Map();
+  for (const e of events) times.set(e.name, (times.get(e.name) || 0) + 1);
+  const until = Date.parse(today) + 90 * 864e5;
+  const page = (url) => { try { return new URL(url, 'https://lu.ma/').href; } catch { return ''; } }; // some are only the name of a Luma page
+  // A Google Calendar entry for a whole day comes as midnight UTC.
+  const start = (e) => (/calendar\.google\.com/.test(e.url) && /T00:00:00(\.0+)?Z$/.test(e.start_at) ? { day: e.start_at.slice(0, 10) } : { ...moment(e.start_at), tz: validZone(e.timezone) });
+  return feedOf('EVENTS:', events.filter((e) => times.get(e.name) < 3 || Date.parse(e.start_at) < until).map((e) => ({
+    title: e.name, start: start(e), end: moment(e.end_at), location: e.place, url: page(e.url || ''), about: e.description,
   })), { today, tz: validZone(tz), home: validZone(home) });
 }
 

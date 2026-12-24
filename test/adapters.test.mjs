@@ -135,4 +135,11 @@ test('the list behind pauseai.info/events gives every country, each event in its
   assert.deepEqual(events.map((e) => [e.start, e.time]), [['2026-12-24', '16:00 CET'], ['2027-01-07', '19:00 Boise time']]);
   assert.ok(events.every((e) => normalize(e)));
   assert.throws(() => entriesFeed('<html>', { today }), /not a list/);
+  const weekly = Array.from({ length: 52 }, (_, i) => ({ event: { name: 'setkání v Praze', url: 'https://calendar.google.com/event?eid=w' + i, start_at: new Date(Date.parse('2026-12-24T15:00:00Z') + i * 7 * 864e5).toISOString(), timezone: 'Europe/Prague' } }));
+  const other = [{ event: { name: 'Party', url: 'pauseai-achieved', start_at: '2027-11-01T12:00:00Z', timezone: 'UTC' } }, { event: { name: 'All day', url: 'https://calendar.google.com/event?eid=z', start_at: '2027-02-27T00:00:00.000Z', timezone: 'Europe/Prague' } }];
+  const { refs } = entriesFeed(JSON.stringify({ entries: [...weekly, ...other] }), { today });
+  const read = [...refs.values()];
+  assert.equal(read.filter((r) => r.title === 'setkání v Praze').length, 13);
+  assert.equal(read.find((r) => r.title === 'Party').url, 'https://lu.ma/pauseai-achieved');
+  assert.deepEqual(read.find((r) => r.title === 'All day').times[0].start, { day: '2027-02-27' });
 });

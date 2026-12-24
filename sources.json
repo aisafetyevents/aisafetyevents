@@ -164,6 +164,7 @@
     { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" }
   ],
   "skip": [
-    { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" }
+    { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" },
+    { "url": "https://calendar.google.com/event?eid=YzhwamNjOWhjbGdqYWJiNWM1aTZjYjlrNnBoMzJiOW82NHBqMGI5aDZoajNjZDlpNnNzM2VwMWk2cyAyNGRiNmU0Zjc1YTNmNDFjNzBhNTAwMWUxZWM5ZWIyNzg3MDVhMDM0OTFkYjJiNGM0MzZlMjFiYjk1ZTU3OGVkQGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20", "why": "PauseCon UK 2027 again, as a note in the Czech calendar" }
   ]
 }
