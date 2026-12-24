@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections, eventPage } from '../lib/normalize.js';
 import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, LINES_PER_CALL } from '../pipeline/extract.mjs';
 import { accepts, screen } from '../lib/llm.js';
+import { skippedRows, urlKey } from '../lib/dedupe.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
   const e = normalize({ title: '  PauseAI   London Meetup ', start: '2027-01-13', url: 'https://lu.ma/abc?utm_source=x', city: 'London', country: 'UK', type: 'Meetup' });
@@ -95,6 +96,22 @@ test('only a clear no keeps an event off the site', () => {
   assert.ok(accepts({ relevant: false }));
   assert.ok(accepts({}));
   assert.equal(accepts({ relevant: false, confidence: 0.9 }), false);
+});
+
+test('from a general list only a clear yes counts, and the model is told so', async () => {
+  assert.ok(accepts({ strict: true, relevant: true, confidence: 0.9 }));
+  for (const r of [{ relevant: true, confidence: 0.5 }, { relevant: false, confidence: 0.5 }, { relevant: true }, {}]) assert.equal(accepts({ strict: true, ...r }), false);
+  assert.deepEqual(fromSource({}, { name: 'LessWrong events', strict: true }), { strict: true });
+  const told = async (src) => { let seen; await extract({ name: 'List', url: 'https://a.example', ...src }, 'An event', '2026-12-21', async (system) => { seen = system; return { events: [] }; }); return seen; };
+  assert.match(await told({ strict: true }), /When in doubt, relevant is false[\s\S]*false when in doubt/);
+  assert.doesNotMatch(await told({}), /general list/);
+});
+
+test('a page under "skip" takes its row off the site, but not an event someone posted', () => {
+  const at = (r) => ({ id: 'x', via: 'auto', url: 'https://ijcnn.org/2027', ...r });
+  const never = ['https://www.ijcnn.org/2027/', 'https://www.lesswrong.com/events/Cw5CCz2JgHCqRK5bH/vibecoding-schelling-meetup-1'].map(urlKey);
+  const [conference, meetup] = [at(), at({ url: 'https://www.lesswrong.com/events/Cw5CCz2JgHCqRK5bH/another-title' })];
+  assert.deepEqual(skippedRows([conference, meetup, at({ via: 'post' }), at({ url: 'https://ijcnn.org/2028' })], never), [conference, meetup]);
 });
 
 test('a calendar marked "all" keeps an event the model turned down, in its city when the place is open', () => {

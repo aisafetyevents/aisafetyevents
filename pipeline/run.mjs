@@ -2,7 +2,7 @@
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
-import { collapseDuplicates, findShiftedDuplicate } from '../lib/dedupe.js';
+import { collapseDuplicates, findShiftedDuplicate, skippedRows, urlKey } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
 import { accepts } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
@@ -13,7 +13,7 @@ const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto =
 const today = new Date().toISOString().slice(0, 10);
 
 const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
-const never = (cfg.skip || []).map((x) => eventPage(x.url)); // jokes and placeholders that a trusted calendar carries
+const never = (cfg.skip || []).map((x) => urlKey(x.url)); // jokes, placeholders and events that are not about AI safety
 const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
 const loaded = await listFrom(today); // a database failure here should fail the run loudly
@@ -24,6 +24,13 @@ for (const row of collapsed.dropped) {
   if (row.via !== 'auto' || !row.id) continue;
   console.log(`  drop ${row.id} (${row.start} ${row.time || 'no time'}): duplicate listing of the same URL and title`);
   if (!dry) await setStatus(row.id, 'rejected');
+  stats.removed++;
+}
+for (const row of skippedRows(existing, never)) {
+  console.log(`  drop ${row.id} (${row.start} ${row.title}): under "skip" in sources.json`);
+  if (!dry) await setStatus(row.id, 'rejected');
+  existing.splice(existing.indexOf(row), 1);
+  rejected.push(row);
   stats.removed++;
 }
 console.log(`Loaded ${existing.length} current events, ${rejected.length} rejected. Mode: ${mode}${dry ? ' (dry run)' : ''}`);
@@ -77,7 +84,7 @@ for (const src of cfg.sources) {
       }
       if (e.end < today) { stats.skipped++; continue; }
       const page = eventPage(e.url);
-      if (page && never.includes(page)) { stats.skipped++; continue; }
+      if (never.includes(urlKey(e.url))) { stats.skipped++; continue; }
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
       const relevant = accepts(r);
       // The model does not judge a borderline event alike on every run. While the site shows it, its date and time have to be right.
