@@ -30,3 +30,9 @@ create table if not exists runs (
   at timestamptz not null default now(),
   stats jsonb not null
 );
+
+-- When feedback was sent, for its limits. The messages are only emailed. lib/db.js makes this table too.
+create table if not exists feedback_log (
+  ip_hash text not null,
+  at timestamptz not null default now()
+);
