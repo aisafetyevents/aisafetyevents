@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockedPage, entriesFeed, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, structuredFeed } from '../pipeline/adapters.mjs';
+import { blockedPage, entriesFeed, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, refusal, structuredFeed } from '../pipeline/adapters.mjs';
 import { extract, icsFeed, textParts, renderedPage, setRetryDelay } from '../pipeline/extract.mjs';
 import { normalize } from '../lib/normalize.js';
 
@@ -40,10 +40,11 @@ test('LessWrong and EA Forum events come with exact times, and the model still j
     { title: 'No date yet', startTime: null, pageUrl: 'https://www.lesswrong.com/events/d/z' },
   ];
   const asked = [];
-  const get = async (url, options) => { asked.push([url, options.method, JSON.parse(options.body).query]); return answer(JSON.stringify({ data: { posts: { results: rows } } })); };
+  const get = async (url, options) => { asked.push([url, options.method, JSON.parse(options.body).query, options.headers['user-agent']]); return answer(JSON.stringify({ data: { posts: { results: rows } } })); };
   const content = await forumFeed('https://www.lesswrong.com/upcomingEvents', get, { today });
   assert.equal(asked[0][0], 'https://www.lesswrong.com/graphql');
   assert.match(asked[0][2], /upcomingEvents/);
+  assert.equal(asked[0][3], 'aisafetyevents.com calendar', 'the exact name on the allow list of the EA Forum');
   assert.equal(content.refs.size, 2);
   const model = async () => ({ events: [
     { ref: 1, title: 'AI Safety Meetup', start: '2027-01-11', tz: 'Europe/Berlin', city: 'Berlin', country: 'Germany', format: 'in person', relevant: true, confidence: 1 },
@@ -52,6 +53,13 @@ test('LessWrong and EA Forum events come with exact times, and the model still j
   assert.deepEqual([berlin.start, berlin.time, berlin.city, berlin.online], ['2027-01-12', '19:00–21:00 CET', 'Berlin', false]);
   assert.deepEqual([online.time, online.city, online.country, online.online], ['18:00 UTC', '', '', true], 'the forum says it is online');
   assert.match(forumQuery('https://forum.effectivealtruism.org/events'), /terms: \{ view: "upcomingEvents"/);
+});
+
+test('a refusal says whether it is a browser check', () => {
+  const res = (status, headers = {}) => ({ status, headers: new Headers(headers) });
+  assert.equal(refusal(res(429)), 'HTTP 429');
+  assert.match(refusal(res(429, { 'x-vercel-mitigated': 'challenge' })), /^HTTP 429, a browser check/);
+  assert.match(refusal(res(403, { 'cf-mitigated': 'challenge' })), /^HTTP 403, a browser check/);
 });
 
 test('a forum that shows a browser check or changes its API is an error, not an empty list', async () => {

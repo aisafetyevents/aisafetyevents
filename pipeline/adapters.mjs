@@ -62,6 +62,11 @@ function feedOf(header, events, { today, tz = '', home = '', note }) {
   }
   return { header, lines, refs, problems: [], note: note || `${events.length} events, ${lines.length} upcoming` };
 }
+// Why a site refused, for "Source health". A browser check is answered with 429 or 403, which else reads like too many requests.
+export function refusal(res) {
+  const check = /challenge/i.test(res.headers.get('x-vercel-mitigated') || res.headers.get('cf-mitigated') || '');
+  return `HTTP ${res.status}${check ? ', a browser check that our reader cannot pass' : ''}`;
+}
 const utcToday = () => new Date().toISOString().slice(0, 10);
 
 // { "entries": [{ "event": { name, url, start_at, end_at, timezone, place } }] }: the list behind pauseai.info/events. The
@@ -85,6 +90,8 @@ export function entriesFeed(body, { tz = '', home = '', today = utcToday() } = {
 
 // LessWrong and the EA Forum run related software with a public GraphQL API. Their event pages load a few events at a
 // time, and the EA Forum shows a browser check to the page reader, so neither can be read as a page.
+// The EA Forum team put this exact name on its allow list (24 December 2026), so do not change it or add to it.
+export const FORUM_AGENT = 'aisafetyevents.com calendar';
 export const FORUM_LIMIT = 300;
 const FORUM_FIELDS = '_id title startTime endTime location onlineEvent pageUrl';
 export function forumQuery(url, about = true) {
@@ -98,7 +105,7 @@ export async function forumFeed(url, get, { home = '', today = utcToday() } = {}
   const ask = async (about) => {
     const res = await get(new URL('/graphql', url).href, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': 'aisafetyevents.com calendar (+https://github.com/aisafetyevents/aisafetyevents)' },
+      headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': FORUM_AGENT },
       body: JSON.stringify({ query: forumQuery(url, about) }),
     });
     const text = await res.text();
