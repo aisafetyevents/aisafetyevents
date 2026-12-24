@@ -164,7 +164,12 @@
     { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" },
     { "name": "Ark of Humanity", "url": "https://arkofhumanity.org/events", "kind": "html" },
     { "name": "Guaranteed Safe AI Seminars (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-ZFqR3D71Jj2MX8h", "kind": "ics", "home": "America/Toronto", "all": true },
-    { "name": "AI Evaluation Programme open seminars", "url": "https://ai-evaluation.org/open-seminars", "kind": "html" }
+    { "name": "AI Evaluation Programme open seminars", "url": "https://ai-evaluation.org/open-seminars", "kind": "html" },
+    { "name": "Perth AI Safety Meetup (Meetup ICS)", "url": "https://www.meetup.com/perth-ai-safety-meetup/events/ical/", "kind": "ics", "tz": "Australia/Perth", "all": true },
+    { "name": "HK AI Safety Socials (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-5DkGqDj8Pl7e6yC", "kind": "ics", "home": "Asia/Hong_Kong", "all": true },
+    { "name": "AI Safety Awareness Indonesia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-FPRmQMx9mRGGmrv", "kind": "ics", "home": "Asia/Jakarta" },
+    { "name": "AI Safety Professional Training Indonesia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Jk1YjV9hb9Iqkt1", "kind": "ics", "home": "Asia/Jakarta" },
+    { "name": "Centre for Responsible AI, IIT Madras", "url": "https://cerai.iitm.ac.in/events", "kind": "html", "tz": "Asia/Kolkata" }
   ],
   "skip": [
     { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" },
