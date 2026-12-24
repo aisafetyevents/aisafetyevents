@@ -71,6 +71,27 @@ test('a page that lists one march per city gives one event per city', () => {
   assert.ok(findDuplicate(march('Oakland', 'March to Freeze AI'), [march('San Francisco', 'March to Freeze AI')])); // one listing, read in two ways
 });
 
+test('a second event with a taken id gets one of its own, also without a city', () => {
+  const march = (more) => normalize({ title: 'March to Freeze AI', start: '2027-03-13', ...more });
+  const london = march({ city: 'London', country: 'UK', time: '12:00–15:00 GMT', url: 'https://lu.ma/pauseai-march-27' });
+  const washington = march({ time: '11:00–13:00 ET', url: 'https://luma.com/dc-q7vw' });
+  assert.equal(findDuplicate(washington, [london]), null);
+  assert.equal(freeId(washington, [london]), '2027-03-13-march-to-freeze-ai-dc-q7vw');
+  assert.equal(freeId({ ...washington, country: 'USA' }, [london]), '2027-03-13-march-to-freeze-ai-usa');
+  const plain = { ...washington, url: 'https://example.org/march' };
+  assert.equal(freeId(plain, [london]), '2027-03-13-march-to-freeze-ai-2');
+  assert.equal(freeId(plain, [london, { id: '2027-03-13-march-to-freeze-ai-2' }]), '2027-03-13-march-to-freeze-ai-3');
+});
+
+test('two programmes on one page are two events, and one programme under two names is one', () => {
+  const at = (title, url) => normalize({ title, start: '2027-01-04', city: 'Berkeley', country: 'USA', type: 'Fellowship', url });
+  const fellowship = at('Iliad Fellowship: January 2027', 'https://www.iliad.ac/calendar');
+  assert.equal(findDuplicate(at('Iliad Intensive: January 2027', 'https://www.iliad.ac/calendar'), [fellowship]), null);
+  assert.ok(findDuplicate(at('Iliad Fellowship (January)', 'https://www.iliad.ac/calendar'), [fellowship]));
+  const bootcamp = at('CEA AI-safety career pivot bootcamp: January (weekday)', 'https://www.effectivealtruism.org/courses/bootcamp');
+  assert.ok(findDuplicate(at('Make your high-impact career pivot toward AI safety: January 2027 (Weekday)', 'https://www.effectivealtruism.org/courses/bootcamp'), [bootcamp]));
+});
+
 test('titles that are merely alike do not match across countries', () => {
   const canada = (country) => normalize({ title: 'Canada AI Safety - January Meetup!', start: '2027-01-07', country, url: 'https://luma.com/ehxg74ha' });
   const canberra = normalize({ title: "January '27 meetup - AI Safety Canberra", start: '2027-01-07', city: 'Canberra', country: 'Australia', url: 'https://luma.com/x1' });

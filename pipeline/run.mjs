@@ -119,14 +119,19 @@ for (const src of cfg.sources) {
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
       const status = mode === 'review' ? 'pending' : 'published';
       e.id = freeId(e, [...existing, ...rejected]);
-      if (!dry && !(await insertEvent(e, status))) { stats.duplicates++; continue; }
+      if (!dry && !(await insertEvent(e, status))) {
+        unusable++;
+        stats.skipped++;
+        console.log(`  lost ${e.start} ${e.title}: the id ${e.id} is taken`);
+        continue;
+      }
       existing.push({ ...e, status });
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);
       if (status === 'pending') stats.pending++; else stats.added++;
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
-    if (unusable) seen.problems.push(`${unusable} without a usable date or link`);
+    if (unusable) seen.problems.push(`${unusable} could not be listed (see "lost" in the log)`);
     console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new${content.note ? ` (${content.note})` : ''}`);
   } catch (err) {
     stats.failedSources.push({ name: src.name, reason: String(err.message || err).slice(0, 200) });
