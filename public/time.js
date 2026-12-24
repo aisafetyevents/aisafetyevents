@@ -1,6 +1,6 @@
 // Event times are free text such as "19:00–20:00 UK time". localize(event) sets event.clock, the start time to show.
 // Events with a place keep that place's time. Online events, unless they also name a city, move to the visitor's time,
-// which can change the date.
+// which can change the date. localize(event, 'Asia/Tokyo', 'Tokyo time') moves them to a zone the visitor chose instead.
 // Anything unclear, such as an online event without a time zone, gets no clock and keeps the text as it was given.
 var localize=(function(){
   var ZONES={
@@ -11,7 +11,7 @@ var localize=(function(){
     PT:'America/Los_Angeles',PST:'America/Los_Angeles',PDT:'America/Los_Angeles','US Pacific':'America/Los_Angeles'
   };
   var pad=function(n){return String(n).padStart(2,'0')};
-  var hm=function(d){return pad(d.getHours())+':'+pad(d.getMinutes())};
+  var wall=function(d,tz){return tz?d.toLocaleString('sv-SE',{timeZone:tz}):ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
   var ymd=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
   var addDays=function(day,n){return new Date(Date.parse(day)+n*864e5).toISOString().slice(0,10)};
 
@@ -31,7 +31,8 @@ var localize=(function(){
     return new Date(t);
   }
 
-  return function(e){
+  return function(e,tz,zoneName){
+    var hm=function(d){return wall(d,tz).slice(11,16)};
     e.clock='';
     var m=e.time.match(/^([01]?\d|2[0-3]):([0-5]\d)(?:\s*[–-]\s*([01]?\d|2[0-3]):([0-5]\d))?(?![\d:])(.*)$/);
     if(!m||/^\s*[ap]\.?m\b/i.test(m[5])||/\d\s*[ap]\.?m\b/i.test(e.time))return e;
@@ -43,11 +44,11 @@ var localize=(function(){
     if(!m[5].trim()){e.time+=' (time zone not given)';return e}
     var given=m[5].match(/^\s+(US [A-Z][a-z]+|(?:UTC|GMT) ?[+−-]\d{1,2}|[A-Z]{2,4}|[A-Z][\w ]+?(?= time))(?![\w:+\/½−-]|\.\d|\s*\(?[+−-]\s*\d)/),z=given&&zone(given[1]);
     if(!z)return e;
-    var start=instant(e.start,from,z),day=ymd(start),days=Math.round((Date.parse(day)-Date.parse(e.start))/864e5);
+    var start=instant(e.start,from,z),day=wall(start,tz).slice(0,10),days=Math.round((Date.parse(day)-Date.parse(e.start))/864e5);
     e.clock=hm(start);
     if(e.clock!==from||days){
       var on=days?new Date(e.start).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).replace('Sept','Sep')+', ':'';
-      e.time=e.clock+(to?'–'+hm(instant(to<from?addDays(e.start,1):e.start,to,z)):'')+' your time ('+on+e.time+')';
+      e.time=e.clock+(to?'–'+hm(instant(to<from?addDays(e.start,1):e.start,to,z)):'')+' '+(zoneName||'your time')+' ('+on+e.time+')';
     }
     e.start=day;e.end=addDays(e.end,days);
     return e;

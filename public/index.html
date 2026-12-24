@@ -53,13 +53,13 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:0 0 .7rem}
-.place-pill,.filters-btn,.sub-btn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.35rem;padding:0 .85rem;border-radius:99px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:.9375rem;font-weight:500}
+.place-pill,.filters-btn,.tz-pill{display:inline-flex;align-items:center;gap:.4rem;min-height:2.35rem;padding:0 .85rem;border-radius:99px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:.9375rem;font-weight:500}
 .place-pill{min-width:0;max-width:100%;color:var(--ink)}
 .place-pill .pin{width:.95rem;height:.95rem;color:var(--blue);flex:none}
 .place-pill .chev{width:.55rem;height:.4rem;color:var(--muted);flex:none}
 .place-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.filters-btn[aria-expanded="true"],.sub-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
-.filters-btn[aria-expanded="true"] .pin,.sub-btn[aria-expanded="true"] .pin,.place-pill[aria-expanded="true"] .pin,
+.filters-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.filters-btn[aria-expanded="true"] .pin,.place-pill[aria-expanded="true"] .pin,
 .place-pill[aria-expanded="true"] .chev{color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .7rem}
 .chips button{display:inline-flex;align-items:center;gap:.45rem;padding:.32rem .8rem;border-radius:99px;background:var(--card);font-size:.875rem;box-shadow:inset 0 0 0 1px var(--line)}
@@ -67,6 +67,42 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
 .seg{display:flex;margin-left:auto;padding:3px;border-radius:99px;background:var(--fill)}
 .seg button{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:calc(2.35rem - 6px);padding:0 .9rem;border-radius:99px;color:var(--muted);font-weight:500;font-size:.9375rem}
 .seg button[aria-pressed="true"]{background:var(--thumb);color:var(--ink)}
+
+/* The select covers the pill, so a tap opens the phone's own list. */
+.tz-pill{position:relative;min-width:0;max-width:100%}
+.tz-pill svg:first-child{width:.95rem;height:.95rem;color:var(--blue);flex:none}
+.tz-pill .chev{width:.55rem;height:.4rem;color:var(--muted);flex:none}
+.tz-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tz-pill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:1rem;cursor:pointer}
+.tz-pill:focus-within{outline:3px solid color-mix(in srgb,var(--blue-fill) 55%,transparent);outline-offset:2px}
+.tz-pill option,.tz-pill optgroup{color:#1d1d1f;background:#fff}
+
+.follow{display:flex;align-items:center;justify-content:space-between;gap:.6rem 1rem;margin:.75rem 0 0;padding:.75rem .85rem .75rem 1.15rem;font-size:.9375rem;line-height:1.35}
+.follow b{display:block;font-weight:600}
+.follow span{color:var(--muted)}
+.sub-btn{flex:none;min-height:2.35rem;padding:0 1.05rem;border-radius:99px;background:var(--blue-fill);color:#fff;font-weight:500}
+.sub-btn:hover{filter:brightness(1.08)}
+.join{margin:2.6rem 0 0;padding:1.5rem 1.25rem 1.35rem;text-align:center}
+.join h2{font-size:1.3rem;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.join p{margin:.45rem auto 0;max-width:30rem;color:var(--muted);font-size:.9375rem;line-height:1.45}
+.mail{display:flex;gap:.5rem;margin:1rem auto 0;max-width:27rem}
+.mail input{flex:1;min-width:0;min-height:2.75rem;padding:0 1rem;border:1px solid var(--line);border-radius:99px;background:var(--bg);font-size:1rem}
+.mail input::placeholder{color:var(--muted);opacity:.85}
+.mail button{flex:none;min-height:2.75rem;padding:0 1.15rem;border-radius:99px;background:var(--blue-fill);color:#fff;font-weight:600}
+.mail-msg{min-height:1.3em}
+.sub-panel .mail{margin:0 0 .35rem;max-width:none}
+.sub-panel .mail-msg{margin:0 0 .9rem .2rem;font-size:.8125rem}
+
+.near{margin:0 0 .6rem;padding:0 0 .9rem}
+.near label{display:block;margin:0 0 .4rem;font-size:.9375rem;font-weight:500}
+.near input[type="text"]{display:block;width:100%;min-height:2.75rem;padding:0 .9rem;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:1rem}
+.near-hits button{display:block;width:100%;min-height:2.6rem;padding:.35rem .9rem;border-top:1px solid var(--line);text-align:left;font-size:.975rem}
+.near-hits button:first-child{border-top:0}
+.near-hits .hint{padding:.6rem .2rem 0;color:var(--muted);font-size:.9375rem}
+.near-range{margin:.9rem 0 0}
+.near-range input{display:block;width:100%;height:2rem;margin:0;accent-color:var(--blue-fill)}
+.near-range .count{margin:.1rem 0 .7rem;color:var(--muted);font-size:.9375rem}
+.near-range .sub-btn{width:100%;min-height:2.6rem}
 
 .sheet-back{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.28)}
 .sheet{position:fixed;z-index:21;left:50%;top:6.7rem;transform:translateX(-50%);width:min(26rem,calc(100% - 1.5rem));max-height:min(34rem,calc(100vh - 8rem));overflow:auto;padding:1rem 1.15rem 1.15rem;box-shadow:0 18px 50px rgba(0,0,0,.16)}
@@ -223,7 +259,12 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       </button>
       <select class="sr-only" id="place" aria-label="Choose a city or country" tabindex="-1"><option value="">All locations</option></select>
       <button class="filters-btn" id="filters" type="button" aria-expanded="false" aria-controls="panel">Filters</button>
-      <button class="sub-btn" id="subscribe" type="button" aria-expanded="false" aria-controls="sub-panel">Subscribe</button>
+      <label class="tz-pill">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6V8l2.3 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="tz-name">Time zone</span>
+        <svg class="chev" viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <select id="tz" aria-label="Time zone for online events"></select>
+      </label>
       <span class="seg" role="group" aria-label="View">
         <button id="view-cal" type="button" aria-pressed="true">Calendar</button>
         <button id="view-list" type="button" aria-pressed="false">List</button>
@@ -247,19 +288,50 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       </div>
     </section>
 
+    <div class="card follow">
+      <p><b>Get these events in your own calendar</b><span>New ones are added by themselves.</span></p>
+      <button class="sub-btn" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Subscribe</button>
+    </div>
+
     <p class="status" id="status">Loading events…</p>
     <div id="list"></div>
     <div class="more"><button id="earlier-btn" type="button" hidden></button><button id="more-btn" type="button" hidden></button></div>
+
+    <section class="card join" aria-labelledby="join-title">
+      <h2 id="join-title">Want events like these added to your calendar automatically?</h2>
+      <p>Subscribe once, and every new event <span id="join-cover">everywhere</span> shows up in the calendar you already use.</p>
+      <form class="mail" novalidate>
+        <input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email address" aria-label="Your email address">
+        <button type="submit">Subscribe</button>
+      </form>
+      <p class="mail-msg" role="status" aria-live="polite">Your address only tells us which calendar to open. We do not store it or send email.</p>
+    </section>
   </div>
 
   <div class="sheet-back" id="sheet-back" hidden></div>
   <div class="card sheet" id="place-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="place-sheet-title">
-    <h2 id="place-sheet-title">Choose a city or country</h2>
+    <h2 id="place-sheet-title">Choose a location</h2>
+    <div class="near">
+      <label for="near-city">Near a city</label>
+      <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type your city">
+      <div class="near-hits" id="near-hits" aria-live="polite" hidden></div>
+      <div class="near-range" id="near-range" hidden>
+        <label for="near-km">How far would you go? <span id="near-text"></span></label>
+        <input id="near-km" type="range" min="0" step="1">
+        <p class="count" id="near-count" role="status"></p>
+        <button class="sub-btn" id="near-done" type="button">Show events</button>
+      </div>
+    </div>
     <div class="place-list" id="place-list"></div>
   </div>
   <div class="card sheet sub-panel" id="sub-panel" hidden role="dialog" aria-modal="true" aria-labelledby="sub-cover">
     <p class="sub-cover" id="sub-cover">All events</p>
-    <p id="sub-note">Add this calendar once. New events for this selection appear automatically in Google Calendar, Apple Calendar, Outlook, and other apps.</p>
+    <p id="sub-note">Subscribe once. New events for this selection then appear in your calendar by themselves.</p>
+    <form class="mail" novalidate>
+      <input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email address" aria-label="Your email address">
+      <button type="submit">Subscribe</button>
+    </form>
+    <p class="mail-msg" role="status" aria-live="polite">Only used to open the right calendar. Not stored. Or choose your app:</p>
     <div class="sub-acts">
       <a id="sub-google" href="#" target="_blank" rel="noopener noreferrer">Google Calendar</a>
       <a id="sub-apple" href="#">Apple Calendar</a>
@@ -337,6 +409,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       </ul>
     </details>
     <p>Confirm dates and venues on the organizer’s page.</p>
+    <p>City locations: <a class="link" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
     <p><button class="link" id="theme" type="button">Dark appearance</button></p>
   </footer>
 </main>
@@ -368,7 +441,23 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
   var monthLabel=function(y,m){return MONTH[m]+' '+y};
 
   var now=new Date();
-  var state={events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
+  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
+  // The zone online events are shown in: the one of the visitor's device, or the one they chose.
+  var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
+  function knownZone(z){try{new Intl.DateTimeFormat('en',{timeZone:z});return !!z}catch(_){return false}}
+  try{var stz=localStorage.getItem('aise-tz');if(stz&&stz!==HOME&&knownZone(stz))state.tz=stz}catch(_){}
+  function zoneCity(z){return z.split('/').pop().replace(/_/g,' ')}
+  // "Pacific Time", without "Standard" or "Daylight". Zones without such a name go by their city: "Dubai time".
+  function zoneName(z){
+    if(z==='UTC')return 'UTC';
+    try{
+      var n=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'longGeneric'}).formatToParts(new Date()).filter(function(p){return p.type==='timeZoneName'})[0].value;
+      if(!/^GMT|\d/.test(n)&&n.length<26)return n.replace(' Standard','');
+    }catch(_){}
+    return zoneCity(z)+' time';
+  }
+  function offset(z){try{return new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).filter(function(p){return p.type==='timeZoneName'})[0].value.replace('GMT','UTC')}catch(_){return ''}}
+  function todayKey(){return state.tz?new Date().toLocaleString('sv-SE',{timeZone:state.tz}).slice(0,10):ymd(new Date())}
   var weekStart=(function(){
     try{var l=new Intl.Locale(navigator.language),w=l.getWeekInfo?l.getWeekInfo():l.weekInfo;if(w&&w.firstDay)return w.firstDay%7}catch(_){}
     return 0;
@@ -387,12 +476,28 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       city:str(x.city),country:str(x.country),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
-    localize(e);
+    if(state.tz)localize(e,state.tz,zoneName(state.tz));else localize(e);
+    e.at=Array.isArray(x.at)?x.at:[];
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
     return e;
   }
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
-  function isAt(e,p){return p.charAt(0)==='c'?e.country===p.slice(2):(e.country+'|'+e.city)===p.slice(2)}
+  // "n:52.52,13.40,80|Berlin, Germany" is everything within 80 km of there.
+  function nearOf(p){
+    var m=/^n:(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?),(\d{1,5})\|(.{1,80})$/.exec(p||'');
+    return m?{lat:+m[1],lon:+m[2],km:+m[3],name:m[4]}:null;
+  }
+  function distance(aLat,aLon,bLat,bLon){
+    var r=Math.PI/180,h=Math.pow(Math.sin((bLat-aLat)*r/2),2)+Math.cos(aLat*r)*Math.cos(bLat*r)*Math.pow(Math.sin((bLon-aLon)*r/2),2);
+    return 12742*Math.asin(Math.min(1,Math.sqrt(h)));
+  }
+  var MILES=/-(US|GB|LR|MM)\b/i.test(navigator.language||'');
+  function farText(km){var n=MILES?Math.round(km/1.609):km;return n.toLocaleString('en-US')+(MILES?(n===1?' mile':' miles'):' km')}
+  function isAt(e,p){
+    var near=p.charAt(0)==='n'&&nearOf(p);
+    if(near)return e.at.some(function(x){return distance(near.lat,near.lon,x[0],x[1])<=near.km});
+    return p.charAt(0)==='c'?e.country===p.slice(2):(e.country+'|'+e.city)===p.slice(2)
+  }
   // In person where the visitor is looking. With New York chosen, a hybrid event in Utrecht is one to join online.
   function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&isAt(e,p))}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
@@ -430,7 +535,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     if(ai!==bi)return ai?-1:1;
     return a.title.localeCompare(b.title);
   }
-  function upcoming(){var t=ymd(new Date());return state.events.filter(function(e){return e.end>=t}).sort(byStart)}
+  function upcoming(){var t=todayKey();return state.events.filter(function(e){return e.end>=t}).sort(byStart)}
   function bounds(y,m){return {first:y+'-'+pad(m+1)+'-01',last:y+'-'+pad(m+1)+'-'+pad(new Date(y,m+1,0).getDate())}}
   function inMonth(y,m){var b=bounds(y,m);return state.events.filter(function(e){return pass(e)&&e.start<=b.last&&e.end>=b.first}).sort(byStart)}
   function markDays(e){
@@ -508,7 +613,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       var c=by[e.country]||(by[e.country]={n:0,cities:{}});c.n++;
       if(e.city)c.cities[e.city]=(c.cities[e.city]||0)+1;
     });
-    var names=Object.keys(by).sort(function(a,b){return by[b].n-by[a].n||a.localeCompare(b)});
+    var names=Object.keys(by).sort(function(a,b){return a.localeCompare(b)});
     var key=names.map(function(n){return n+by[n].n+Object.keys(by[n].cities).join()}).join('|');
     $('inc-online').checked=state.incOnline;
     $('inc-online').disabled=state.place==='@online';
@@ -525,7 +630,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     add(s,'','All locations');add(s,'@online','Online only');
     choice('','All locations');choice('@online','Online only');
     names.forEach(function(n){
-      var cities=Object.keys(by[n].cities).sort(function(a,b){return by[n].cities[b]-by[n].cities[a]||a.localeCompare(b)});
+      var cities=Object.keys(by[n].cities).sort(function(a,b){return a.localeCompare(b)});
       if(cities.length<2){add(s,'c:'+n,n);choice('c:'+n,n);return}
       var g=document.createElement('optgroup');g.label=n;
       add(g,'c:'+n,'All of '+n);
@@ -535,8 +640,8 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       s.appendChild(g);
     });
     if(state.place&&!Array.prototype.some.call(s.options,function(o){return o.value===state.place})){
-      add(s,state.place,state.place.slice(2).split('|').pop());
-      choice(state.place,state.place.slice(2).split('|').pop());
+      add(s,state.place,placePillText());
+      if(!nearOf(state.place))choice(state.place,placePillText());
     }
     s.value=state.place;
     markPlaceChoices();
@@ -583,6 +688,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     var p=state.place;
     if(p==='@online')return 'Online only';
     if(!p)return 'All locations';
+    var near=nearOf(p);if(near)return 'Within '+farText(near.km)+' of '+near.name.split(',')[0];
     return p.slice(2).split('|').pop();
   }
   // The subscribe panel still says what the feed covers: "in Berlin and online".
@@ -590,13 +696,14 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     var p=state.place;
     if(p==='@online')return 'online';
     if(!p)return state.incOnline?'everywhere':'everywhere, in person';
+    var near=nearOf(p);if(near)return 'within '+farText(near.km)+' of '+near.name.split(',')[0]+(state.incOnline?' and online':'');
     var name=p.slice(2).split('|').pop();
     if(/^(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(name)&&p.charAt(0)==='c')name='the '+name;
     return 'in '+name+(state.incOnline?' and online':'');
   }
   function renderHead(){
     $('where').textContent=placePillText();
-    $('place-btn').setAttribute('aria-label','Location: '+placePillText()+'. Choose a city or country');
+    $('place-btn').setAttribute('aria-label','Location: '+placePillText()+'. Choose a location');
     var chips=$('chips');chips.replaceChildren();
     var add=function(text,clear){
       var b=el('button',null,text);b.type='button';b.setAttribute('aria-label','Remove filter: '+text);
@@ -623,6 +730,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
   function calendarTitle(){
     var bits=[],p=state.place;
     if(p==='@online')bits.push('Online');
+    else if(nearOf(p))bits.push('Near '+nearOf(p).name);
     else if(p.charAt(0)==='c'||p.charAt(0)==='p')bits.push(p.slice(2).split('|').pop());
     else if(!state.incOnline)bits.push('In person');
     if(state.org)bits.push(state.org);
@@ -653,13 +761,115 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     }
     $('sub-cover').textContent='Events '+cover;
     $('sub-url').textContent=url;
-    $('sub-google').href=links.google;
+    $('join-cover').textContent=cover;
+    $('sub-google').href=links.google+(state.email?'&authuser='+encodeURIComponent(state.email):'');
     $('sub-apple').href=links.webcal;
     $('sub-outlook').href=links.outlook;
     $('sub-office').href=links.office365;
     $('sub-download').href=url;
     $('sub-copy').textContent='Copy feed URL';
   }
+
+  // The address only tells which calendar to open. It stays in the page, except that a Google link names the account.
+  function mailKind(address){
+    var d=address.split('@').pop().toLowerCase();
+    if(/^(gmail|googlemail)\.com$/.test(d))return 'google';
+    if(/^(icloud|me|mac)\.com$/.test(d))return 'apple';
+    if(/^((outlook|hotmail|live)\.[a-z.]+|msn\.com)$/.test(d))return 'outlook';
+    return '';
+  }
+  var APP={google:'Google Calendar',apple:'Apple Calendar',outlook:'Outlook'};
+  Array.prototype.forEach.call(document.querySelectorAll('form.mail'),function(form){
+    form.addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var input=form.querySelector('input'),msg=form.nextElementSibling,address=input.value.trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)){msg.textContent='Write your email address, such as name@gmail.com.';input.focus();return}
+      state.email=address;renderSubscribe();
+      var kind=mailKind(address);
+      if(!kind){
+        // A work, school or other address can belong to any calendar.
+        var ask='Which calendar do you use with this address? Choose it here:';
+        if($('sub-panel').hidden){openSheet('sub-panel',$('subscribe'));$('sub-panel').querySelector('input').value=address}
+        $('sub-panel').querySelector('.mail-msg').textContent=ask;$('sub-google').focus();
+        return;
+      }
+      msg.textContent=APP[kind]+' opens now. Confirm there, and you are subscribed.';
+      if(kind==='apple')location.href=$('sub-apple').href;
+      else{var tab=window.open($('sub-'+kind).href,'_blank');if(tab)tab.opener=null;else location.href=$('sub-'+kind).href}
+    });
+  });
+
+  // Near a city: what is typed goes to this site only (api/cities.js).
+  var STEPS=MILES?[5,10,25,50,100,200,500,1000].map(function(m){return Math.round(m*1.609)}):[10,25,50,100,200,300,500,1000,2000];
+  var spot=null,nearAsk=0,nearTimer=0;
+  $('near-km').max=STEPS.length-1;
+  function nearHits(list,note){
+    var box=$('near-hits');box.replaceChildren();
+    list.forEach(function(c){
+      var b=el('button',null,c.name);b.type='button';
+      b.addEventListener('click',function(){pickNear(c)});box.appendChild(b);
+    });
+    if(note)box.appendChild(el('p','hint',note));
+    box.hidden=!box.children.length;
+  }
+  function askCities(q){
+    var n=++nearAsk;
+    return fetch('/api/cities?q='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+      .then(function(d){if(n===nearAsk)nearHits(d.cities||[],(d.cities||[]).length?'':'No city found. Try a larger one nearby.');return d.cities||[]})
+      .catch(function(){if(n===nearAsk)nearHits([],'The cities could not load. Try again.');return []});
+  }
+  function pickNear(c){
+    nearAsk++;spot={name:c.name,lat:c.lat,lon:c.lon,km:spot?spot.km:STEPS[3]};
+    $('near-city').value=c.name;nearHits([]);applyNear();$('near-km').focus();
+  }
+  function applyNear(){
+    state.place='n:'+spot.lat+','+spot.lon+','+spot.km+'|'+spot.name;state.sel='';state.open='';
+    savePlace();render();showNear();
+  }
+  function showNear(){
+    $('near-range').hidden=!spot;
+    if(!spot)return;
+    var i=0;STEPS.forEach(function(km,k){if(Math.abs(km-spot.km)<Math.abs(STEPS[i]-spot.km))i=k});
+    var n=upcoming().filter(function(e){return isIrl(e)&&isAt(e,state.place)}).length;
+    $('near-km').value=i;$('near-km').setAttribute('aria-valuetext',farText(spot.km));
+    $('near-text').textContent=farText(spot.km);
+    $('near-count').textContent=(n?plural(n):'No events')+' in person within '+farText(spot.km)+' of '+spot.name.split(',')[0];
+  }
+  $('near-city').addEventListener('input',function(){
+    var q=this.value.trim();clearTimeout(nearTimer);nearAsk++;
+    if(q.length<2){nearHits([]);return}
+    nearTimer=setTimeout(function(){askCities(q)},180);
+  });
+  $('near-city').addEventListener('keydown',function(ev){
+    if(ev.key!=='Enter')return;
+    ev.preventDefault();clearTimeout(nearTimer);
+    if(this.value.trim().length>1)askCities(this.value.trim()).then(function(list){if(list[0])pickNear(list[0])});
+  });
+  $('near-km').addEventListener('input',function(){spot.km=STEPS[+this.value];applyNear()});
+  $('near-done').addEventListener('click',function(){closeSheets()});
+
+  // Time zone: starts on the visitor's own. Events in a city always show the time there.
+  function renderZones(){
+    var s=$('tz');s.replaceChildren();
+    var group=function(label,zones,text){
+      var g=document.createElement('optgroup');g.label=label;
+      zones.forEach(function(z){var o=el('option',null,text(z));o.value=z===HOME?'':z;g.appendChild(o)});s.appendChild(g);
+    };
+    var long=function(z){return zoneName(z)+(z==='UTC'||zoneName(z)===zoneCity(z)+' time'?'':' ('+zoneCity(z)+')')+(z==='UTC'?'':', '+offset(z))};
+    group('Your time zone',[HOME],long);
+    group('Often used',['America/Los_Angeles','America/Denver','America/Chicago','America/New_York','America/Sao_Paulo','UTC','Europe/London','Europe/Berlin','Africa/Lagos','Africa/Nairobi','Asia/Dubai','Asia/Kolkata','Asia/Singapore','Asia/Tokyo','Australia/Sydney','Pacific/Auckland']
+      .filter(function(z){return z!==HOME&&knownZone(z)}),long);
+    var every=[];try{every=Intl.supportedValuesOf('timeZone')}catch(_){}
+    if(state.tz&&every.indexOf(state.tz)<0)every.push(state.tz);
+    group('All, by city',every.filter(function(z){return z!==HOME&&/\//.test(z)}).sort(function(a,b){return zoneCity(a).localeCompare(zoneCity(b))}),function(z){return zoneCity(z)+' ('+z.split('/')[0]+')'});
+    s.value=state.tz;$('tz-name').textContent=zoneName(state.tz||HOME);
+  }
+  $('tz').addEventListener('change',function(e){
+    state.tz=e.target.value;
+    try{if(state.tz)localStorage.setItem('aise-tz',state.tz);else localStorage.removeItem('aise-tz')}catch(_){}
+    $('tz-name').textContent=zoneName(state.tz||HOME);
+    state.events=state.raw.map(norm).filter(Boolean);state.sel='';state.open='';render();
+  });
 
   function renderCal(today){
     var y=state.y,m=state.m,prefix=y+'-'+pad(m+1)+'-',map={};
@@ -782,7 +992,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
   }
 
   function render(){
-    var today=ymd(new Date()),up=upcoming();
+    var today=todayKey(),up=upcoming();
     renderPlaces(up);renderOrgs(up);renderHead();
     $('cal-panel').hidden=state.view!=='cal';
     if(state.view==='cal')renderCal(today);
@@ -855,7 +1065,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
   function load(){
     return fetch('/api/events').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
       .then(function(data){
-        state.events=(data.events||[]).map(norm).filter(Boolean);
+        state.raw=data.events||[];state.events=state.raw.map(norm).filter(Boolean);
         state.orgs=data.orgs||[];
         // A link or a saved choice may still have another spelling of a place, such as New York City.
         var names=data.placeNames,at=/^([cp]):([^|]*)(?:\|(.*))?$/.exec(state.place);
@@ -871,7 +1081,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
         // An org's link opens on the month of its next event, not on an empty one.
         var untouched=!state.sel&&state.y===now.getFullYear()&&state.m===now.getMonth();
         var next=!state.got&&untouched&&(state.endorser||state.org)&&upcoming().filter(function(e){return pass(e)})[0];
-        if(next&&next.start>ymd(new Date())){var d=toDate(next.start);state.y=d.getFullYear();state.m=d.getMonth()}
+        if(next&&next.start>todayKey()){var d=toDate(next.start);state.y=d.getFullYear();state.m=d.getMonth()}
         state.got=true;state.failed=false;render();
       })
       .catch(function(){state.failed=true;render()});
@@ -880,7 +1090,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
   function step(n){var d=new Date(state.y,state.m+n,1);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render()}
   $('prev').addEventListener('click',function(){step(-1)});
   $('next').addEventListener('click',function(){step(1)});
-  $('today').addEventListener('click',function(){var d=new Date();state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render()});
+  $('today').addEventListener('click',function(){var d=toDate(todayKey());state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render()});
   $('earlier-btn').addEventListener('click',function(){state.earlier=!state.earlier;render()});
   function closeSheets(){
     ['place-sheet','panel','sub-panel'].forEach(function(id){$(id).hidden=true});
@@ -897,7 +1107,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     $('sheet-back').hidden=false;
     btn.setAttribute('aria-expanded','true');
     if(id==='sub-panel')renderSubscribe();
-    if(id==='place-sheet')markPlaceChoices();
+    if(id==='place-sheet'){spot=nearOf(state.place);$('near-city').value=spot?spot.name:'';nearHits([]);showNear();markPlaceChoices()}
   }
   $('filters').addEventListener('click',function(){openSheet('panel',this)});
   $('subscribe').addEventListener('click',function(){openSheet('sub-panel',this)});
@@ -986,6 +1196,7 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
       .then(function(){send.disabled=false});
   });
 
+  renderZones();
   renderEndorsers();
   render();
   load();
