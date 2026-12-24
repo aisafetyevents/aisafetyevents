@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { listedEvents } from '../lib/listed.js';
-import { answer } from '../lib/pages.js';
+import { answer, homePage } from '../lib/pages.js';
 import { suggest, suggestCountries } from '../lib/geo.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import ORGS from '../orgs.js';
@@ -36,7 +36,9 @@ const ROWS = [
   event({ title: 'International Workshop on Interpretability, Evaluations, Control and Governance of Advanced Artificial Intelligence Systems', start: '2027-03-20', city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch', country: 'UK', time: '09:00-17:30 GMT', type: 'Workshop', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', cost: 'Sliding scale, 10 to 150 GBP', applyBy: '2027-03-15' }),
 ];
 
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon' };
+const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+const SHORT = new RegExp(`^${shortLinks.source.replace(':org', '').replace('{/}?', '/?')}$`);
 let broken = false; // makes the events fail to load, as when the database is down
 const sent = []; // feedback that arrived; nothing is emailed
 let feedbackFails = false;
@@ -65,15 +67,17 @@ const server = createServer(async (req, res) => {
     const { status, type, body } = answer(own[1] === 'event' ? { event: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
-  const link = /^\/([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(pathname); // the redirect in vercel.json
+  const link = SHORT.exec(pathname);
   if (link) return res.writeHead(307, { location: `/?endorsedBy=${link[1]}` }).end();
+  if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime()));
   try {
-    const file = pathname === '/' ? 'index.html' : pathname.slice(1);
-    if (!/^[a-z-]+\.(html|js|css)$/.test(file)) throw new Error('not a file of the page');
+    const file = pathname.slice(1);
+    if (!/^[a-z-]+\.(js|css|png|ico)$/.test(file)) throw new Error('not a file of the page');
     const body = await readFile(new URL(`../public/${file}`, import.meta.url));
     res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] }).end(body);
   } catch {
-    res.writeHead(404).end();
+    const { status, type, body } = answer({ missing: '1' }, []);
+    res.writeHead(status, { 'content-type': type }).end(body);
   }
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
@@ -253,10 +257,27 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits();
   });
   await step('unknown short link', async () => {
-    await open('/nosuchorg');
+    await open('/?endorsedBy=nosuchorg');
     must(await page.locator('#missing').isVisible(), 'no note says that the link is unknown');
     must(await page.locator('#list .ev').count() > 1, 'the full calendar is not shown');
     await fits();
+  });
+  await step('address that does not exist', async () => {
+    const res = await page.goto(`${SITE}/nosuchpage`);
+    must(res.status() === 404, `it answers ${res.status()}`);
+    await page.locator('h1', { hasText: 'Not listed' }).waitFor();
+    await fits();
+  });
+  await step('places on the homepage', async () => {
+    await open('/');
+    must(await page.locator('h1:visible').count() === 1, 'the calendar does not have one heading');
+    await page.locator('.by-place summary').tap();
+    must(await page.locator('.by-place li').count() === ROWS.length, 'the plain list does not have the next events');
+    await page.locator('.by-place').scrollIntoViewIfNeeded();
+    await fits();
+    await page.locator('.by-place a', { hasText: 'Germany' }).first().tap();
+    await page.locator('h1', { hasText: 'in Germany' }).waitFor();
+    await open('/');
   });
   await step('post an event', async () => {
     await page.locator('#go-post').tap();

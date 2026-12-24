@@ -57,13 +57,14 @@ test('a publicly posted event is not endorsed on the strength of its organizer f
   assert.deepEqual(endorsers(event('checked', 'PauseAI', 'post'), orgs), ['pauseai']);
 });
 
-test('the short-link redirect covers every org and leaves the API and files alone', async () => {
+test('the short-link redirect covers every org, in any case, and nothing else', async () => {
   const { redirects: [rule] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.equal(rule.destination, '/?endorsedBy=:org');
   const path = new RegExp('^' + rule.source.replace(':org', '').replace('{/}?', '/?') + '$');
   for (const o of ORGS) {
     assert.match('/' + o.slug, path);
     assert.match('/' + o.slug + '/', path);
+    assert.match('/' + o.slug.toUpperCase(), path); // some QR code makers write capitals
   }
-  for (const other of ['/', '/api/events', '/index.html', '/robots.txt']) assert.doesNotMatch(other, path);
+  for (const other of ['/', '/api/events', '/index.html', '/robots.txt', '/about', '/nonexistent-xyz', '/stairs', '/in', '/event']) assert.doesNotMatch(other, path);
 });

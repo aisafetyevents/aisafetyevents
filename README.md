@@ -1,16 +1,16 @@
 # aisafetyevents.com
 
-A calendar of AI safety events worldwide. Static page, a few small API routes, a Postgres database, and an ingestion run on GitHub Actions.
+A calendar of AI safety events worldwide. One page, a few small API routes, a Postgres database, and an ingestion run on GitHub Actions.
 
 ## How it works
 
-- `public/index.html`: the calendar. Loads events from `/api/events`.
+- `lib/home.html`, `api/home.js`: the homepage. The file is the calendar, which loads its events from `/api/events`. The server adds links to the places and the next events to it (`homePage` in `lib/pages.js`), so that search engines find them. If the database does not answer, the page comes without them.
 - `public/time.js`: shows online events in the visitor's time zone, or in the one they choose. Events in a city keep the time there.
 - `api/cities.js` and `lib/geo.js`: the location search: any country or city, in one box. City locations are in `lib/cities.js`, made from GeoNames by `scripts/cities.mjs`, so no outside service sees what a visitor types.
 - `api/events.js`: published events as JSON.
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
-- `lib/pages.js`, `api/page.js`: pages written on the server, so that search engines and link previews can read them. `/event/<id>` is one event, `/in/germany` and `/in/germany/berlin` are places, `/in/online` and `/in/world` are lists, and `/sitemap.xml` names them all. `vercel.json` sends these addresses there.
+- `lib/pages.js`, `api/page.js`: pages written on the server, so that search engines and link previews can read them. `/event/<id>` is one event, `/in/germany` and `/in/germany/berlin` are places, `/in/online` and `/in/world` are lists, and `/sitemap.xml` names them all. `vercel.json` sends these addresses there, and every address that does not exist, which gets a page with status 404.
 - `api/feedback.js`: "Suggest an improvement" at the bottom of the site. It emails the message to the owner and stores only a hash and a time, for its limits.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page or feed (rendering it in a browser where needed), works out the dates of repeating events, has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
@@ -47,7 +47,7 @@ A calendar of AI safety events worldwide. Static page, a few small API routes, a
 
 `aisafetyevents.com/stair` redirects to `/?endorsedBy=stair`: the normal calendar, showing the events Stop The AI Race runs plus the events it endorses. Organizations can put that link on a QR code or flyer.
 
-To add an organization or change what it endorses, edit `orgs.js` and open a pull request. An organization can endorse everything another one runs (`endorsesOrgs`), leave out single events (`exclude`) and add single events from anyone (`include`).
+To add an organization or change what it endorses, edit `orgs.js` and open a pull request. A new link also goes into the first redirect in `vercel.json`, in capitals and small letters like the others; `npm test` fails until it is there. An organization can endorse everything another one runs (`endorsesOrgs`), leave out single events (`exclude`) and add single events from anyone (`include`).
 
 Events posted through the public form are not endorsed automatically, because anyone can type any organizer there. Add the event's id to `include` once the organization confirms it.
 
