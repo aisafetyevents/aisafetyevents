@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { eventPage, normalize, findDuplicate } from '../lib/normalize.js';
-import { collapseDuplicates } from '../lib/dedupe.js';
+import { normalize, findDuplicate } from '../lib/normalize.js';
+import { collapseDuplicates, urlKey } from '../lib/dedupe.js';
 import { validZone } from '../lib/time.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
@@ -28,8 +28,10 @@ test('every source has a name, an https address, a kind and real time zones', ()
   }
 });
 
-test('a page to leave out is the page of one event', () => {
-  for (const x of skip) assert.ok(eventPage(x.url) && x.why, x.url);
+test('a page to leave out is https, says why, and is not a source or an event checked by hand', () => {
+  const used = [...sources, ...found].map((x) => urlKey(x.url));
+  for (const x of skip) assert.ok(/^https:/.test(x.url) && x.why && !used.includes(urlKey(x.url)), x.url);
+  assert.equal(new Set(skip.map((x) => urlKey(x.url))).size, skip.length);
 });
 
 test('only a calendar is trusted as a whole', () => {
