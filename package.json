@@ -7,7 +7,8 @@
     "setup": "node scripts/setup.mjs",
     "ingest": "node pipeline/run.mjs",
     "ingest:dry": "node pipeline/run.mjs --dry",
-    "test": "node --test"
+    "test": "node --test",
+    "check:phone": "node scripts/phone-check.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",

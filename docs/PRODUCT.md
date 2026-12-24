@@ -1,0 +1,31 @@
+# Product principles
+
+**The goal:** the one place where people find AI safety events, anywhere in the world. Nobody should miss an event because it was not here, or go to one that was listed wrongly.
+
+**Who it is for:** someone who wants to know what is on near them or online, often on a phone and for the first time. Also organizers, who want their events found without extra work.
+
+## What belongs here
+
+The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That text decides; this is the idea behind it.
+
+- Yes: technical safety, alignment, governance and policy, existential risk, and advocacy about those risks. Small counts: a reading group, a student club, a flyering afternoon or a protest is as welcome as a conference.
+- No: general AI meetups, product and marketing events, compliance webinars, and classes on using AI tools safely.
+- The site takes no side between the groups it lists.
+- A close call goes to Michael and Connor in an issue, as in #24.
+
+## How to decide
+
+1. **Right before complete.** A wrong date sends someone to an empty room. If the date is not final or the organizer's page cannot be opened, leave the event out and say so.
+2. **The organizer's page is the truth.** When sources disagree, it wins.
+3. **Local time.** An event in a city has that city's date and time. An online event is stored in the organizer's zone and shown in the visitor's. If the time zone is unclear, the page shows the time as written and does not convert it.
+4. **A calendar before single events.** One calendar brings every later event with it.
+5. **Never lose an event silently.** A source that fails, shrinks or cannot be read has to show up in "Source health".
+6. **Say that it is cancelled.** A cancelled event stays, with `Cancelled: ` before its title, so that people who planned to go find out.
+7. **Two events are not one.** The same title in two cities is two events. Two listings of one event are one.
+8. **Fix the cause.** When a listing is wrong, correct what made it wrong, not only that row.
+
+## Promises to organizers
+
+- A short link such as `/stair` never changes once it is in use. It is printed on flyers.
+- An organization endorses its own events and what it asked to endorse. Nobody adds an endorsement on its behalf.
+- Posting one event is free and needs no account.
