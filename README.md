@@ -1,6 +1,6 @@
 # aisafetyevents.com
 
-A calendar of AI safety events worldwide. Static page, three small API routes, a Postgres database, and an ingestion run on GitHub Actions.
+A calendar of AI safety events worldwide. Static page, a few small API routes, a Postgres database, and an ingestion run on GitHub Actions.
 
 ## How it works
 
@@ -11,6 +11,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `lib/pages.js`, `api/page.js`: pages written on the server, so that search engines and link previews can read them. `/event/<id>` is one event, `/in/germany` and `/in/germany/berlin` are places, `/in/online` and `/in/world` are lists, and `/sitemap.xml` names them all. `vercel.json` sends these addresses there.
+- `api/feedback.js`: "Suggest an improvement" at the bottom of the site. It emails the message to the owner and stores only a hash and a time, for its limits.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page or feed (rendering it in a browser where needed), works out the dates of repeating events, has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
 - `sources.json`: the list of calendars. Add a line to add a source.
@@ -64,7 +65,7 @@ Subscribe on the calendar adds a live feed for the location and filters currentl
 
 `npm test` runs on every pull request. It fails when `sources.json` or `data/found.json` lists something twice, and covers normalization, organization grouping, endorsements, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
 
-`npm run check:phone` opens the page at two phone sizes, in light and dark, with made-up events. It taps through the calendar, an event, the location, filter and subscribe sheets, the list, the short links, the event and place pages, and the posting forms, and fails when something does not work or reaches past the side of the screen. It also runs on every pull request, and keeps its screenshots there as `phone-screenshots`. It uses Chromium, so it does not replace a look at the preview on an iPhone. The first lines of `scripts/phone-check.mjs` say how to run it.
+`npm run check:phone` opens the page at two phone sizes, in light and dark, with made-up events. It taps through the calendar, an event, the location, filter and subscribe sheets, the list, the short links, the event and place pages, and the posting and feedback forms, and fails when something does not work or reaches past the side of the screen. It also runs on every pull request, and keeps its screenshots there as `phone-screenshots`. It uses Chromium, so it does not replace a look at the preview on an iPhone. The first lines of `scripts/phone-check.mjs` say how to run it.
 
 ## Principles
 
