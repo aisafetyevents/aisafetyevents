@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections } from '../lib/normalize.js';
-import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, LINES_PER_CALL } from '../pipeline/extract.mjs';
-import { screen } from '../lib/llm.js';
+import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, LINES_PER_CALL } from '../pipeline/extract.mjs';
+import { accepts, screen } from '../lib/llm.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
   const e = normalize({ title: '  PauseAI   London Meetup ', start: '2027-01-13', url: 'https://lu.ma/abc?utm_source=x', city: 'London', country: 'UK', type: 'Meetup' });
@@ -81,6 +81,30 @@ test('a second event with a taken id gets one of its own, also without a city', 
   const plain = { ...washington, url: 'https://example.org/march' };
   assert.equal(freeId(plain, [london]), '2027-03-13-march-to-freeze-ai-2');
   assert.equal(freeId(plain, [london, { id: '2027-03-13-march-to-freeze-ai-2' }]), '2027-03-13-march-to-freeze-ai-3');
+});
+
+test('one Indybay page is one event, whatever city it is read in', () => {
+  const url = 'https://www.indybay.org/newsitems/2026/12/20/18891124.php';
+  const oakland = normalize({ title: 'Stop AI .live General Assembly', start: '2027-01-09', city: 'Oakland', country: 'USA', url });
+  assert.ok(findDuplicate(normalize({ title: 'General Assembly', start: '2027-01-09', city: 'San Francisco', country: 'USA', url }), [oakland]));
+});
+
+test('only a clear no keeps an event off the site', () => {
+  assert.ok(accepts({ relevant: true, confidence: 0.2 }));
+  assert.ok(accepts({ relevant: false, confidence: 0.5 }));
+  assert.ok(accepts({ relevant: false }));
+  assert.ok(accepts({}));
+  assert.equal(accepts({ relevant: false, confidence: 0.9 }), false);
+});
+
+test('a calendar marked "all" keeps an event the model turned down, in its city when the place is open', () => {
+  const src = { name: 'DC', all: true, city: 'Washington', country: 'USA' };
+  const read = (r, from = src) => ({ ...r, ...fromSource(r, from) });
+  const march = read({ title: 'March to Freeze AI', format: 'in person', city: '', relevant: false, confidence: 0.3 });
+  assert.deepEqual([march.relevant, march.confidence, march.city, march.country], [true, 1, 'Washington', 'USA']);
+  assert.equal(read({ format: 'in person', city: 'Annapolis', country: 'USA' }).city, 'Annapolis');
+  assert.equal(read({ format: 'online', city: '' }).city, '');
+  assert.equal(read({ format: 'in person', relevant: false }, { name: 'other' }).relevant, false);
 });
 
 test('without a city, two marches on an Eastern and a Pacific clock are two events', () => {

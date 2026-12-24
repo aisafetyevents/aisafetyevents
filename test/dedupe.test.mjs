@@ -170,3 +170,8 @@ test('one campaign page with a like-named march in several countries keeps every
   assert.equal(collapseDuplicates([march('Paris', 'France'), march('London', 'UK'), march('London', 'United Kingdom')]).events.length, 2);
   assert.equal(collapseDuplicates([march('Berkeley', 'USA'), march('Boston', 'USA', '2027-03-14')]).events.length, 2);
 });
+
+test('one page a day apart is one event, also with the words of its title in another order', () => {
+  const at = (title, start, city) => ({ title, start, end: start, city, country: 'Canada', time: '', url: 'https://www.aialign.net/en/symposium/intellisym-2027' });
+  assert.ok(sameListing(at('IntelliSym 2027: AAAI-27 Workshop on Intelligence Symbiosis', '2027-02-22', 'Montréal'), at('IntelliSym 2027: Intelligence Symbiosis Workshop at AAAI-27', '2027-02-23', 'Montreal')));
+});

@@ -4,15 +4,16 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
 import { collapseDuplicates, findShiftedDuplicate } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
+import { accepts } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
-import { loadSource, extract, closeBrowser, feedPages } from './extract.mjs';
+import { loadSource, extract, closeBrowser, feedPages, fromSource } from './extract.mjs';
 
 const dry = process.argv.includes('--dry');
 const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto = publish, review = pending queue
-const minConfidence = Number(process.env.MIN_CONFIDENCE || 0.6);
 const today = new Date().toISOString().slice(0, 10);
 
 const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
+const never = (cfg.skip || []).map((x) => eventPage(x.url)); // jokes and placeholders that a trusted calendar carries
 const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
 const loaded = await listFrom(today); // a database failure here should fail the run loudly
@@ -64,6 +65,7 @@ for (const src of cfg.sources) {
         r.zoned = true;
         r.titleDays = raw.filter((x) => x.title === r.title).map((x) => x.start);
       }
+      Object.assign(r, fromSource(r, src));
       const e = normalize({ ...r, source: src.name }, { base: src.url });
       if (!e) {
         stats.skipped++;
@@ -75,10 +77,12 @@ for (const src of cfg.sources) {
       }
       if (e.end < today) { stats.skipped++; continue; }
       const page = eventPage(e.url);
+      if (page && never.includes(page)) { stats.skipped++; continue; }
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
-      const relevant = r.relevant === true && Number(r.confidence) >= minConfidence;
+      const relevant = accepts(r);
       // The model does not judge a borderline event alike on every run. While the site shows it, its date and time have to be right.
       const shown = onePage && existing.some((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)));
+      if (!relevant) console.log(`  off  ${e.start} ${e.title}: ${r.reason || 'no reason given'} (${e.url})`);
       if (!relevant && !shown) { stats.filtered++; continue; }
       const { fixes, drop } = corrections(e, r, existing, pages);
       for (const { row, set } of fixes) {

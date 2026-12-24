@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { askJson, POLICY } from '../lib/llm.js';
 import { isUtc, localTimes, parseIcsTime, validZone, wallClock } from '../lib/time.js';
 import { dayOf, endOf, occurrences } from '../lib/recur.js';
-import { blockedPage, feedAddress, forumFeed, structuredFeed } from './adapters.mjs';
+import { blockedPage, entriesFeed, feedAddress, forumFeed, structuredFeed } from './adapters.mjs';
 
 // Browser UA so calendar sites that expect a normal browser still return the public page.
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -270,6 +270,7 @@ export async function render(url, tz = 'UTC') {
     const text = await page.evaluate(() => document.body.innerText);
     if (blockedPage(text)) throw new Error('The site showed a browser check instead of the page');
     if (res && res.status() >= 400) throw new Error('HTTP ' + res.status());
+    if (/could not load (the )?events/i.test(text)) throw new Error('The page says that it could not load its events');
     if (text.trim().length < 80) throw new Error('The page came back almost empty');
     const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')]
       .map((a) => ((a.getAttribute('aria-label') || a.innerText || '').trim().slice(0, 90)) + ' -> ' + a.href)
@@ -314,6 +315,7 @@ export async function loadSource(src) {
   if (src.kind === 'file') return foundEvents(await readFile(new URL('../' + src.path, import.meta.url), 'utf8'));
   if (src.kind === 'render') return render(src.url, tz || 'UTC');
   if (src.kind === 'forum') return forumFeed(src.url, get, { home });
+  if (src.kind === 'entries') return entriesFeed(await getText(src.url), { tz, home });
   if (src.kind === 'jsonld') return structuredFeed(await getText(src.url), { tz, home, base: src.url });
   if (['luma', 'meetup', 'google'].includes(src.kind)) {
     const feed = await feedAddress(src, getText);
@@ -371,6 +373,14 @@ function applyFeedTimes(r, refs) {
 function offsetZone({ ms, day, clock }) {
   const hours = (Date.parse(`${day}T${clock}:00Z`) - ms) / 36e5;
   return Number.isInteger(hours) && hours && Math.abs(hours) <= 12 ? `Etc/GMT${hours > 0 ? '-' : '+'}${Math.abs(hours)}` : 'UTC';
+}
+
+// What sources.json says about all events of a source. "all": the calendar is about AI safety only, so the model does not
+// choose among its events. "city" and "country": where people meet when an event does not give its place yet.
+export function fromSource(r, src) {
+  const set = src.all ? { relevant: true, confidence: 1 } : {};
+  if (src.city && r.format === 'in person' && !r.city) Object.assign(set, { city: src.city, country: src.country || '' });
+  return set;
 }
 
 // The address of every event in a feed, once per date, so that a page shared by several dates is not taken for one event.
@@ -441,7 +451,8 @@ only take part remotely, such as a call, a webinar, or a Zoom or Discord meeting
 London and UK; both empty for an online event, even when the group that runs it belongs to a place); type (one of
 Conference, Workshop, Talk, Meetup, Course, Fellowship, Competition, Protest, Action, Other; Action means canvassing,
 flyering or call-in days); organizer; cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine; never
-a feed or calendar file); relevant (true or false by the policy above); confidence (0-1); reason (one short clause).${refs ? `
+a feed or calendar file); relevant (true or false by the policy above; true when in doubt); confidence
+(0-1, how sure you are of that answer); reason (one short clause).${refs ? `
 Give ref: the REF number of the line the event came from. Give one event for every line, also when it is not relevant, and
 only one when the line says REPEATS. When a line gives an address, the city is the one in that address, also when the name
 of the group or calendar has another city in it. When a line gives no address, go by its title and text: calls, member meetings and
