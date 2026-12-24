@@ -14,12 +14,37 @@ test('the old date of a moved event goes when the feed confirms the new one', ()
   const [now, old] = [stored(leeds('2027-01-09')), stored(leeds('2027-01-04'))];
   assert.deepEqual(corrections(leeds('2027-01-09'), feed, [old, now]).drop, [old]);
   assert.deepEqual(corrections(leeds('2027-01-09'), { ...feed, tz: 'UTC' }, [old, now]).drop, [old], 'also when the zone is unknown');
-  assert.deepEqual(corrections(leeds('2027-01-09'), feed, [old]), { fixes: [], drop: [] }, 'no row has the new date yet');
   assert.deepEqual(corrections(leeds('2027-01-09'), {}, [old, now]).drop, [], 'a list is no proof');
   assert.deepEqual(corrections(leeds('2027-01-09'), feed, [{ ...old, via: 'post' }, now]).drop, [], 'posted by a person');
   assert.deepEqual(corrections(leeds('2027-01-09'), feed, [old, now], ['luma.com/37s6mwv8', 'luma.com/37s6mwv8']).drop, [], 'a page with several dates');
   const long = { ...old, end: '2027-01-12' };
   assert.deepEqual(corrections(leeds('2027-01-09'), feed, [long, now]).drop, [], 'days that overlap');
+});
+
+test('the only row of a moved event gets the date of the organizer\'s feed', () => {
+  const old = stored(leeds('2027-01-04'));
+  const now = leeds('2027-01-09', { time: '15:00–16:00 UK time' });
+  assert.deepEqual(corrections(now, feed, [old]), { fixes: [{ row: old, set: { start: '2027-01-09', end: '2027-01-09', time: '15:00–16:00 UK time' } }], drop: [] });
+  const kept = (raw, row = old, pages) => assert.deepEqual(corrections(now, raw, [row], pages), { fixes: [], drop: [] });
+  kept({ ...feed, tz: 'UTC' }); // nobody could tell the zone: reported, not corrected
+  kept({}); // a list
+  kept(feed, { ...old, via: 'post' });
+  kept(feed, { ...old, end: '2027-01-12' });
+  kept(feed, stored(leeds('2027-01-08'))); // one day off may be the zone
+  kept(feed, old, ['luma.com/37s6mwv8', 'luma.com/37s6mwv8']);
+});
+
+test('the organizer\'s page and time replace those of a listing site', () => {
+  const talk = (extra) => normalize({ title: 'Pause Is All You Need', start: '2027-01-12', city: 'Augsburg', country: 'Germany', source: 'PauseAI Deutschland', ...extra });
+  const now = talk({ url: 'https://luma.com/tgjum4xt', time: '18:10–20:00 CET' });
+  const raw = { utcDay: '2027-01-12', utcClock: '17:10', tz: 'Europe/Berlin', tzKnown: true };
+  const listed = stored(talk({ url: 'https://allai.events/event/pause-is-all-you-need', source: 'allai.events', time: '18:00–20:00' }));
+  assert.deepEqual(corrections(now, raw, [listed]).fixes.map((f) => f.set), [{ url: 'https://luma.com/tgjum4xt', time: '18:10–20:00 CET' }]);
+  assert.deepEqual(corrections(now, { ...raw, tz: 'UTC', tzKnown: false }, [listed]).fixes.map((f) => f.set), [{ url: 'https://luma.com/tgjum4xt' }], 'the zone is unknown');
+  assert.deepEqual(corrections(now, {}, [listed]).fixes, [], 'another list');
+  const own = stored(talk({ url: 'https://wi.example/talk', source: 'WI', time: '18:00–20:00' }));
+  assert.deepEqual(corrections(now, raw, [own]).fixes, [], 'a page of the organizer');
+  assert.deepEqual(corrections(now, raw, [{ ...listed, via: 'post' }]).fixes, [], 'posted by a person');
 });
 
 test('a date is reported unless the organizer confirms the one on the site', () => {
