@@ -10,6 +10,7 @@ A calendar of AI safety events worldwide. Static page, three small API routes, a
 - `api/events.js`: published events as JSON.
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
+- `lib/pages.js`, `api/page.js`: pages written on the server, so that search engines and link previews can read them. `/event/<id>` is one event, `/in/germany` and `/in/germany/berlin` are places, `/in/online` and `/in/world` are lists, and `/sitemap.xml` names them all. `vercel.json` sends these addresses there.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page or feed (rendering it in a browser where needed), works out the dates of repeating events, has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
 - `sources.json`: the list of calendars. Add a line to add a source.
@@ -60,7 +61,7 @@ Subscribe on the calendar adds a live feed for the location and filters currentl
 
 `npm test` runs on every pull request. It fails when `sources.json` or `data/found.json` lists something twice, and covers normalization, organization grouping, endorsements, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
 
-`npm run check:phone` opens the page at two phone sizes, in light and dark, with made-up events. It taps through the calendar, an event, the location, filter and subscribe sheets, the list, the short links and the posting forms, and fails when something does not work or reaches past the side of the screen. It also runs on every pull request, and keeps its screenshots there as `phone-screenshots`. It uses Chromium, so it does not replace a look at the preview on an iPhone. The first lines of `scripts/phone-check.mjs` say how to run it.
+`npm run check:phone` opens the page at two phone sizes, in light and dark, with made-up events. It taps through the calendar, an event, the location, filter and subscribe sheets, the list, the short links, the event and place pages, and the posting forms, and fails when something does not work or reaches past the side of the screen. It also runs on every pull request, and keeps its screenshots there as `phone-screenshots`. It uses Chromium, so it does not replace a look at the preview on an iPhone. The first lines of `scripts/phone-check.mjs` say how to run it.
 
 ## Principles
 
@@ -73,6 +74,6 @@ What the site is for and how to decide: [docs/PRODUCT.md](docs/PRODUCT.md), [doc
 3. Work on your own branch. Never push directly to `main`.
 4. Open a pull request that references the issue with `Closes #N`.
 5. Check the preview deployment before asking for review.
-6. Wait for human review and never merge your own PR. A human always merges.
+6. Wait for Michael. He merges, or names the pull request for an agent to merge. `AGENTS.md` has the details.
 
 GitHub rulesets require the repository to be public or on a paid plan (GitHub Pro for personal repos, or GitHub Team/Enterprise for organizations). An importable draft is in `.github/rulesets/protect-main.json`.

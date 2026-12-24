@@ -11,7 +11,7 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 - Yes: technical safety, alignment, governance and policy, existential risk, and advocacy about those risks. Small counts: a reading group, a student club, a flyering afternoon or a protest is as welcome as a conference.
 - No: general AI meetups, product and marketing events, compliance webinars, and classes on using AI tools safely.
 - The site takes no side between the groups it lists.
-- A close call goes to Michael and Connor in an issue, as in #24.
+- A close call goes to Michael in an issue, as in #24.
 
 ## How to decide
 
@@ -27,5 +27,6 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 ## Promises to organizers
 
 - A short link such as `/stair` never changes once it is in use. It is printed on flyers.
+- The page of an event always leads to the organizer's own page first. It is there to be found and shared, not to replace theirs.
 - An organization endorses its own events and what it asked to endorse. Nobody adds an endorsement on its behalf.
 - Posting one event is free and needs no account.

@@ -7,6 +7,10 @@
 <meta name="description" content="Every AI safety event in the world on one calendar: conferences, workshops, talks, meetups, protests and courses, in person and online. Pick your country or city.">
 <meta property="og:title" content="AI Safety Events">
 <meta property="og:description" content="Every AI safety event in the world, on one calendar.">
+<meta property="og:url" content="https://aisafetyevents.com/">
+<meta property="og:image" content="https://aisafetyevents.com/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aisafetyevents.com/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffffff'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23111'/%3E%3C/svg%3E">
 <script>
 try{var t=localStorage.getItem('aise-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -410,6 +414,8 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     </details>
     <p>Confirm dates and venues on the organizer’s page.</p>
     <p>City locations: <a class="link" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
+    <p><a class="link" href="/in/world">Events by place</a></p>
+    <noscript><p>The calendar needs JavaScript. <a href="/in/world">All events as a plain list</a>.</p></noscript>
     <p><button class="link" id="theme" type="button">Dark appearance</button></p>
   </footer>
 </main>
@@ -958,13 +964,16 @@ main{max-width:42rem;margin:0 auto;padding:.85rem 1.25rem 4rem}
     if(e.url){var a=el('a','go','Event page');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer nofollow';acts.appendChild(a)}
     var icsBtn=el('button',null,'Apple or Outlook');icsBtn.type='button';icsBtn.addEventListener('click',function(){downloadIcs(e)});acts.appendChild(icsBtn);
     var g=el('a',null,'Google Calendar');g.href=gcal(e);g.target='_blank';g.rel='noopener noreferrer';acts.appendChild(g);
-    if(e.url){
-      var copy=el('button',null,'Copy link');copy.type='button';
-      copy.addEventListener('click',function(){
-        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(e.url).then(function(){copy.textContent='Copied'}).catch(function(){copy.textContent='Copy failed'});
-        else copy.textContent='Copy failed';
+    if(e.id){
+      // Shares this site's page of the event (lib/pages.js), which leads to the organizer's page.
+      var share=el('button',null,'Share');share.type='button';
+      share.addEventListener('click',function(){
+        var link=location.origin+'/event/'+encodeURIComponent(e.id);
+        if(navigator.share){navigator.share({title:e.title,url:link}).catch(function(){});return}
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(function(){share.textContent='Link copied'}).catch(function(){share.textContent='Copy failed'});
+        else share.textContent='Copy failed';
       });
-      acts.appendChild(copy);
+      acts.appendChild(share);
     }
     inner.appendChild(acts);detail.appendChild(inner);li.appendChild(detail);
     return li;
