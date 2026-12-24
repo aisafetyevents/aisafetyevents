@@ -238,9 +238,14 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 .f label{display:block;margin:0 0 .4rem .2rem;font-size:.9375rem;font-weight:500}
 .f label small{color:var(--muted);font-size:inherit;font-weight:400}
-.f input[type="text"],.f input[type="url"],.f input[type="date"]{display:block;appearance:none;-webkit-appearance:none;width:100%;min-width:0;min-height:3.1rem;padding:0 .9rem;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.f input[type="text"],.f input[type="url"],.f input[type="email"],.f input[type="date"]{display:block;appearance:none;-webkit-appearance:none;width:100%;min-width:0;min-height:3.1rem;padding:0 .9rem;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .f input::placeholder{color:var(--muted);opacity:.8}
 #post .panel{margin:0 0 1.1rem;border:1px solid var(--line);border-radius:12px;padding:0 1rem}
+.f textarea{display:block;width:100%;min-height:8rem;padding:.7rem .9rem;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;letter-spacing:inherit;resize:vertical}
+.fb-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45}
+.fb-panel .f{margin:.9rem 0 0}
+.fb-panel .sub-btn{width:100%;margin:1rem 0 .7rem}
+.fb-panel .sub-btn:disabled{opacity:.5;cursor:default}
 .hp{position:absolute;left:-9999px}
 #p-send,#c-send{width:100%;min-height:3.1rem;margin-top:.4rem;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
 #p-send:disabled{opacity:.5;cursor:default}
@@ -373,6 +378,18 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
     <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
   </div>
 
+  <div class="card sheet fb-panel" id="fb-panel" hidden role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <h2 id="fb-title">What would make this site better?</h2>
+    <p>Events that are often missing, a wrong date, something you wish it could do.</p>
+    <form id="fb" novalidate>
+      <div class="f"><label for="fb-text">Your message</label><textarea id="fb-text" maxlength="4000" required></textarea></div>
+      <div class="f"><label for="fb-email">Your email <small>optional, for a reply</small></label><input id="fb-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200"></div>
+      <div class="hp" aria-hidden="true"><label for="fb-website">Leave this empty</label><input id="fb-website" type="text" tabindex="-1" autocomplete="off"></div>
+      <button class="sub-btn" id="fb-send" type="submit">Send</button>
+    </form>
+    <p id="fb-msg" role="status" aria-live="polite">It goes to the person who runs the site, by email.</p>
+  </div>
+
   <div id="post-sec" hidden>
     <div class="post-head">
       <h2 id="post-title">Post an event</h2>
@@ -434,6 +451,7 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
     <p>Confirm dates and venues on the organizer’s page.</p>
     <p>City locations: <a class="link" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
     <p><a class="link" href="/in/world">Events by place</a></p>
+    <p><button class="link" id="feedback" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb-panel">Suggest an improvement</button></p>
     <noscript><p>The calendar needs JavaScript. <a href="/in/world">All events as a plain list</a>.</p></noscript>
     <p><button class="link" id="theme" type="button">Dark appearance</button></p>
     <p><a class="mark" href="/">aisafetyevents.com</a></p>
@@ -1148,11 +1166,12 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
   $('today').addEventListener('click',function(){var d=toDate(todayKey());state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render()});
   $('earlier-btn').addEventListener('click',function(){state.earlier=!state.earlier;render()});
   function closeSheets(){
-    ['place-sheet','panel','sub-panel'].forEach(function(id){$(id).hidden=true});
+    ['place-sheet','panel','sub-panel','fb-panel'].forEach(function(id){$(id).hidden=true});
     $('sheet-back').hidden=true;
     $('place-btn').setAttribute('aria-expanded','false');
     $('filters').setAttribute('aria-expanded','false');
     $('subscribe').setAttribute('aria-expanded','false');
+    $('feedback').setAttribute('aria-expanded','false');
   }
   function openSheet(id,btn){
     var open=$(id).hidden;
@@ -1251,9 +1270,29 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
       .then(function(){send.disabled=false});
   });
 
+  // Feedback goes to api/feedback.js, which emails it. The pages of events and places link here with #feedback.
+  function openFeedback(){openSheet('fb-panel',$('feedback'));if(!$('fb-panel').hidden)$('fb-text').focus()}
+  $('feedback').addEventListener('click',openFeedback);
+  $('fb').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var tell=function(t){$('fb-msg').textContent=t},text=$('fb-text').value.trim(),email=$('fb-email').value.trim();
+    if(!text){tell('Write a message first.');$('fb-text').focus();return}
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){tell('Check your email address, or leave it empty.');$('fb-email').focus();return}
+    $('fb-send').disabled=true;tell('Sending…');
+    fetch('/api/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:text,email:email,website:$('fb-website').value})})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(d){
+        if(!r.ok){tell(d.error||'The message could not be sent. Try again in a minute.');return}
+        $('fb-text').value='';tell('Thanks. Your message was sent.');
+      })})
+      .catch(function(){tell('The message could not be sent. Check your connection and try again.')})
+      .then(function(){$('fb-send').disabled=false});
+  });
+
+  var askedFeedback=location.hash==='#feedback';   // render() takes it out of the address
   renderZones();
   renderEndorsers();
   render();
+  if(askedFeedback)openFeedback();
   load();
 })();
 </script>

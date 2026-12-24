@@ -40,12 +40,20 @@ const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const SHORT = new RegExp(`^${shortLinks.source.replace(':org', '').replace('{/}?', '/?')}$`);
 let broken = false; // makes the events fail to load, as when the database is down
+const sent = []; // feedback that arrived; nothing is emailed
+let feedbackFails = false;
 const server = createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url, 'http://x');
   if (pathname === '/api/cities') {
     const q = searchParams.get('q') || '';
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ countries: suggestCountries(q), cities: suggest(q) }));
+  }
+  if (pathname === '/api/feedback') {
+    let body = '';
+    for await (const part of req) body += part;
+    sent.push(JSON.parse(body));
+    return res.writeHead(feedbackFails ? 500 : 200, { 'content-type': 'application/json' }).end(feedbackFails ? '{}' : '{"status":"sent"}');
   }
   if (pathname === '/api/events') {
     if (broken) return res.writeHead(500).end('{}');
@@ -278,6 +286,31 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#pick-cal').tap();
     await page.locator('#cal-form').waitFor();
     await fits();
+  });
+  await step('feedback', async () => {
+    await open('/');
+    await page.locator('#feedback').tap();
+    await fits('#fb-panel');
+    await page.locator('#fb-send').tap();
+    await page.locator('#fb-msg', { hasText: 'Write a message first' }).waitFor();
+    await page.locator('#fb-text').fill('Events in Lagos are often missing.');
+    await page.locator('#fb-email').fill('visitor@example.org');
+    feedbackFails = true;
+    await page.locator('#fb-send').tap();
+    await page.locator('#fb-msg', { hasText: 'could not be sent' }).waitFor();
+    must(await page.locator('#fb-text').inputValue() !== '', 'a message that failed to send is gone');
+    feedbackFails = false;
+    await page.locator('#fb-send').tap();
+    await page.locator('#fb-msg', { hasText: 'Thanks' }).waitFor();
+    const got = sent.at(-1);
+    must(got.message === 'Events in Lagos are often missing.' && got.email === 'visitor@example.org' && got.website === '', 'the message did not arrive as written');
+    await fits('#fb-panel');
+  });
+  await step('feedback from an event page', async () => {
+    await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
+    await page.locator('footer a', { hasText: 'Suggest an improvement' }).tap();
+    await page.locator('#fb-panel').waitFor();
+    await fits('#fb-panel');
   });
   await step('events cannot load', async () => {
     broken = true;
