@@ -449,7 +449,8 @@ only take part remotely, such as a call, a webinar, or a Zoom or Discord meeting
 London and UK; both empty for an online event, even when the group that runs it belongs to a place); type (one of
 Conference, Workshop, Talk, Meetup, Course, Fellowship, Competition, Protest, Action, Other; Action means canvassing,
 flyering or call-in days); organizer; cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine; never
-a feed or calendar file); relevant (true or false by the policy above); confidence (0-1); reason (one short clause).${refs ? `
+a feed or calendar file); relevant (true or false by the policy above; true when in doubt); confidence
+(0-1, how sure you are of that answer); reason (one short clause).${refs ? `
 Give ref: the REF number of the line the event came from. Give one event for every line, also when it is not relevant, and
 only one when the line says REPEATS. When a line gives an address, the city is the one in that address, also when the name
 of the group or calendar has another city in it. When a line gives no address, go by its title and text: calls, member meetings and
