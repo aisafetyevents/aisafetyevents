@@ -161,7 +161,10 @@
     { "name": "AI Safety Discussion Group Auckland (Meetup ICS)", "url": "https://www.meetup.com/auckland-ai-i-society-discussion-group/events/ical/", "kind": "ics", "tz": "Pacific/Auckland" },
     { "name": "AI Safety España, Madrid", "url": "https://www.aisafety.es/en/delegaciones/madrid", "kind": "render", "tz": "Europe/Madrid" },
     { "name": "Apart Research sprints", "url": "https://apartresearch.com/sprints/all", "kind": "render" },
-    { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" }
+    { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" },
+    { "name": "Ark of Humanity", "url": "https://arkofhumanity.org/events", "kind": "html" },
+    { "name": "Guaranteed Safe AI Seminars (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-ZFqR3D71Jj2MX8h", "kind": "ics", "home": "America/Toronto", "all": true },
+    { "name": "AI Evaluation Programme open seminars", "url": "https://ai-evaluation.org/open-seminars", "kind": "html" }
   ],
   "skip": [
     { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" },
