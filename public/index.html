@@ -47,8 +47,7 @@ button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-c
 .link{color:var(--blue)}
 .link:hover,.plain a:hover{text-decoration:underline;text-underline-offset:.18em}
 
-header{padding:1.15rem 1.25rem 0;text-align:center}
-.mark{display:block;width:fit-content;margin:0 auto;color:var(--ink);font-size:1.625rem;line-height:1.2;font-weight:700;letter-spacing:-.025em}
+header{padding:.5rem 1.25rem 0;text-align:center}
 .post-btn{min-height:2.75rem;padding:0 .75rem;color:var(--blue);font-size:.9375rem}
 .post-btn:hover{text-decoration:underline;text-underline-offset:.18em}
 main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
@@ -204,6 +203,7 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 .plain li a{display:inline-block;padding:.35rem 0;color:var(--ink)}
 .plain p{margin:.6rem 0 0}
 .plain button{padding:.5rem}
+.mark{display:inline-block;padding:.5rem;color:var(--muted);font-size:.8125rem}
 
 .post-head{padding:1.6rem 0 1.6rem;text-align:center}
 .post-head h1{font-size:1.375rem;line-height:1.2;font-weight:600;letter-spacing:-.02em}
@@ -242,7 +242,6 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
 </head>
 <body>
 <header>
-  <a class="mark" href="/">AI Safety Events</a>
   <button class="post-btn" id="go-post" type="button">Post an event</button>
 </header>
 <main>
@@ -409,6 +408,7 @@ main{max-width:40rem;margin:0 auto;padding:.4rem 1.25rem 4rem}
     <p><a class="link" href="/in/world">Events by place</a></p>
     <noscript><p>The calendar needs JavaScript. <a href="/in/world">All events as a plain list</a>.</p></noscript>
     <p><button class="link" id="theme" type="button">Dark appearance</button></p>
+    <p><a class="mark" href="/">aisafetyevents.com</a></p>
   </footer>
 </main>
 

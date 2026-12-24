@@ -16,8 +16,8 @@
 ## Details to keep
 
 - Colors, spacing and type come from the variables and classes at the top of `public/index.html`. Use those before adding new ones. `public/page.css` has the same colors for the pages written on the server: change both together.
-- The page has one middle line: the name, the controls, the month, the day headings and the buttons are centred on it. Only the rows of events are left aligned, because times and names are read down a column.
-- The name on the page is "AI Safety Events", not the address.
+- The page has one middle line: the controls, the month, the day headings and the buttons are centred on it. Only the rows of events are left aligned, because times and names are read down a column.
+- No title at the top: the page opens with the controls and the calendar. The address, aisafetyevents.com, is small and grey at the very bottom.
 - Plain surfaces. The month and the events lie on the page and are parted by thin lines. Only something that opens over the page, such as a sheet, is a card. No pills, no icon that only repeats its label, no coloured stripes.
 - One accent, blue, for links, today and the dot of an in-person event. The main button is the color of the text. The only other color is the green of a switch that is on, and no meaning depends on color alone.
 - Light and dark both have to look finished.
