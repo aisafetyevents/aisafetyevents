@@ -1,5 +1,11 @@
 {
   "redirects": [
     { "source": "/:org([A-Za-z0-9][A-Za-z0-9-]*){/}?", "destination": "/?endorsedBy=:org", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/event/:event", "destination": "/api/page?event=:event" },
+    { "source": "/in/:country", "destination": "/api/page?country=:country" },
+    { "source": "/in/:country/:city", "destination": "/api/page?country=:country&city=:city" },
+    { "source": "/sitemap.xml", "destination": "/api/page?sitemap=1" }
   ]
 }

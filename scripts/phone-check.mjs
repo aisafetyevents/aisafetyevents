@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { listedEvents } from '../lib/listed.js';
+import { answer } from '../lib/pages.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import ORGS from '../orgs.js';
 
@@ -33,7 +34,7 @@ const ROWS = [
   event({ title: 'International Workshop on Interpretability, Evaluations, Control and Governance of Advanced Artificial Intelligence Systems', start: '2027-03-20', city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch', country: 'UK', time: '09:00-17:30 GMT', type: 'Workshop', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', cost: 'Sliding scale, 10 to 150 GBP', applyBy: '2027-03-15' }),
 ];
 
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 let broken = false; // makes the events fail to load, as when the database is down
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://x');
@@ -43,11 +44,17 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ events: listedEvents(ROWS), placeNames: PLACE_NAMES, orgs }));
   }
+  const own = /^\/(event|in)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
+  if (own) {
+    const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
+    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
+    return res.writeHead(status, { 'content-type': type }).end(body);
+  }
   const link = /^\/([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(pathname); // the redirect in vercel.json
   if (link) return res.writeHead(307, { location: `/?endorsedBy=${link[1]}` }).end();
   try {
     const file = pathname === '/' ? 'index.html' : pathname.slice(1);
-    if (!/^[a-z-]+\.(html|js)$/.test(file)) throw new Error('not a file of the page');
+    if (!/^[a-z-]+\.(html|js|css)$/.test(file)) throw new Error('not a file of the page');
     const body = await readFile(new URL(`../public/${file}`, import.meta.url));
     res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] }).end(body);
   } catch {
@@ -75,6 +82,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
+  let shared = '';
   const must = (ok, what) => { if (!ok) throw new Error(what); };
   const shows = (text) => page.locator('#list').getByText(text, { exact: false }).first().waitFor();
   const count = (n) => page.waitForFunction((want) => document.querySelectorAll('#list .ev').length === want, n)
@@ -119,6 +127,33 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     must((await link.getAttribute('href')).startsWith('https://'), 'the event page link is not https');
     await link.scrollIntoViewIfNeeded();
     await fits();
+    // Phones share with their own sheet. Here a stand-in keeps the address, which must open the page of this event.
+    await page.evaluate(() => { navigator.share = async (x) => { window.shared = x.url; }; });
+    await page.locator('.ev.open .acts button', { hasText: 'Share' }).tap();
+    shared = await page.evaluate(() => window.shared || '');
+    must(shared.startsWith(`${SITE}/event/`), 'Share does not give the page of the event');
+  });
+  await step('shared event', async () => {
+    const res = await page.goto(shared);
+    must(res.status() === 200, `the page of the event answers ${res.status()}`);
+    must((await page.locator('.go').getAttribute('href')).startsWith('https://example.org/'), 'no link to the organizer');
+    await fits();
+  });
+  await step('shared online event', async () => {
+    await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
+    await page.locator('#your-time', { hasText: '22:00' }).waitFor(); // 19:00 PT in New York
+    await fits();
+  });
+  await step('place', async () => {
+    await page.goto(`${SITE}/in/world`);
+    must(await page.locator('li').count() === ROWS.length, 'not every event is listed');
+    await fits();
+    await page.locator('.places a', { hasText: 'Germany' }).tap();
+    await page.locator('h1', { hasText: 'in Germany' }).waitFor();
+    await page.locator('li a').tap();
+    await page.locator('h1', { hasText: 'Berlin Reading Group' }).waitFor();
+    await fits();
+    await open('/');
   });
   await step('choose a day', async () => {
     await page.locator('[data-day="2027-03-12"]').tap();

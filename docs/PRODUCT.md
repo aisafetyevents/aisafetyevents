@@ -27,5 +27,6 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 ## Promises to organizers
 
 - A short link such as `/stair` never changes once it is in use. It is printed on flyers.
+- The page of an event always leads to the organizer's own page first. It is there to be found and shared, not to replace theirs.
 - An organization endorses its own events and what it asked to endorse. Nobody adds an endorsement on its behalf.
 - Posting one event is free and needs no account.
