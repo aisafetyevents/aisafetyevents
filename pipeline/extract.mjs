@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { askJson, POLICY, STRICT } from '../lib/llm.js';
 import { isUtc, localTimes, parseIcsTime, validZone, wallClock } from '../lib/time.js';
 import { dayOf, endOf, occurrences } from '../lib/recur.js';
-import { blockedPage, entriesFeed, feedAddress, forumFeed, structuredFeed } from './adapters.mjs';
+import { blockedPage, entriesFeed, feedAddress, forumFeed, refusal, structuredFeed } from './adapters.mjs';
 
 // Browser UA so calendar sites that expect a normal browser still return the public page.
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -303,7 +303,7 @@ async function get(url, { headers, ...options } = {}) {
     await new Promise((done) => setTimeout(done, 3000));
     res = await ask();
   }
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.ok) throw new Error(refusal(res));
   return res;
 }
 const getText = async (url) => (await get(url)).text();
