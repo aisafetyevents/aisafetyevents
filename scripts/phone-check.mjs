@@ -34,6 +34,7 @@ const ROWS = [
   event({ title: 'Three Day Conference', start: '2027-03-16', end: '2027-03-18', city: 'London', country: 'UK', online: true, type: 'Conference', organizer: 'IASEAI' }),
   // Long names and words without a space are what usually pushes a phone page sideways.
   event({ title: 'International Workshop on Interpretability, Evaluations, Control and Governance of Advanced Artificial Intelligence Systems', start: '2027-03-20', city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch', country: 'UK', time: '09:00-17:30 GMT', type: 'Workshop', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', cost: 'Sliding scale, 10 to 150 GBP', applyBy: '2027-03-15' }),
+  event({ title: 'Follow-up Evening', start: '2027-03-25', city: 'Paris', country: 'France', time: '19:00 CET', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft' }),
 ];
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon' };
@@ -61,10 +62,10 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ events: listedEvents(ROWS), placeNames: PLACE_NAMES, orgs }));
   }
-  const own = /^\/(event|in)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
+  const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
-    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
+    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
   const link = SHORT.exec(pathname);
@@ -178,6 +179,29 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('h1', { hasText: 'Berlin Reading Group' }).waitFor();
     await fits();
     await open('/');
+  });
+  await step('organizer', async () => {
+    await open('/');
+    await page.locator('.by-place a[href^="/by/"]').tap(); // the only organizer with two events
+    await page.locator('h1', { hasText: 'Donaudampfschifffahrts' }).waitFor();
+    must(await page.locator('li').count() === 2, 'the page of the organizer does not have its two events');
+    await fits();
+    await page.locator('li a', { hasText: 'Follow-up Evening' }).tap();
+    await page.locator('h1', { hasText: 'Follow-up Evening' }).waitFor();
+    await fits();
+  });
+  await step('organizer page', async () => {
+    await page.locator('.acts a', { hasText: 'More events by' }).tap();
+    await page.locator('.acts .go', { hasText: 'Open in the calendar' }).tap();
+    await page.locator('#status').waitFor({ state: 'hidden' });
+    await count(2);
+    await fits();
+    await page.goBack();
+  });
+  await step('organizer links on the homepage', async () => {
+    await open('/');
+    await page.locator('.by-place a[href^="/by/"]').scrollIntoViewIfNeeded();
+    await fits();
   });
   await step('choose a day', async () => {
     await page.locator('[data-day="2027-03-12"]').tap();

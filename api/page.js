@@ -2,7 +2,7 @@ import { listPublished } from '../lib/db.js';
 import { listedEvents } from '../lib/listed.js';
 import { answer } from '../lib/pages.js';
 
-// /event/<id>, /in/<place> and /sitemap.xml, and every address that does not exist. vercel.json sends them here.
+// /event/<id>, /in/<place>, /by/<organizer> and /sitemap.xml, and every address that does not exist. vercel.json sends them here.
 export default async function handler(req, res) {
   try {
     const query = req.query || {};
