@@ -1083,16 +1083,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var d=toDate(key);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render();
     $('cal-panel').scrollIntoView({block:'center'});
   }
-  // With a place chosen, a month can be all online events. The next one to go to there then comes first.
+  // With a place chosen, a month can be all online events, and the list can begin with many. The next event there then comes first.
   function isOn(e){return isHere(e)&&!/^cancelled:/i.test(e.title)}
   function addNext(up,shown,today,month){
-    if(!state.place||state.place==='@online'||month.last<today)return;
-    if(shown.some(function(e){return isOn(e)&&e.start>=today&&e.start>=month.first}))return;
-    var next=up.filter(function(e){return pass(e)&&isOn(e)&&e.start>month.last});
-    if(!next.length)return;
+    if(!state.place||state.place==='@online'||month&&month.last<today)return;
+    if(month&&shown.some(function(e){return isOn(e)&&e.start>=today&&e.start>=month.first}))return;
+    var ahead=up.filter(function(e){return pass(e)&&(month?e.start>month.last:e.start>=today)}),next=ahead.filter(isOn);
+    // Among the first few of the list it is easy to see already.
+    if(!next.length||!month&&ahead.indexOf(next[0])<5)return;
     var day=next[0].start,top=addGroup('Next in person '+inPlace(state.place),'',next.filter(function(e){return e.start===day}),today,null,true);
+    top.parentNode.className='next';
+    if(!month)return;
     var b=el('button','link','See '+MONTH[toDate(day).getMonth()]);
-    b.type='button';b.addEventListener('click',function(){goMonth(day)});top.appendChild(b);top.parentNode.className='next';
+    b.type='button';b.addEventListener('click',function(){goMonth(day)});top.appendChild(b);
   }
 
   function render(){
@@ -1115,7 +1118,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     }else{mode='list';shown=up.filter(function(e){return pass(e)})}
 
     var list=$('list');list.replaceChildren();
-    if(mode==='month')addNext(up,shown,today,month);
+    if(mode!=='day')addNext(up,shown,today,mode==='month'?month:null);
     if(mode==='day'){
       var name=dayName(state.sel,today);
       if(shown.length){
