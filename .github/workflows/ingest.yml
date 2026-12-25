@@ -2,8 +2,9 @@ name: Ingest events
 
 on:
   schedule:
-    # 4 times a day (UTC): about 4:23 pm, 10:23 pm, 4:23 am and 10:23 am Pacific
-    - cron: '23 0,6,12,18 * * *'
+    # A try every hour, because GitHub leaves out many scheduled runs. The job "due" lets one through about every
+    # six hours, so the sources are still read about 4 times a day.
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       dry:
@@ -11,20 +12,50 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  # A dry run writes nothing, so it must not hold up a real run, or push a waiting one out of the queue.
-  group: ${{ inputs.dry && format('ingest-dry-{0}', github.ref) || 'ingest' }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
+  actions: read   # to see when the last read started
   issues: write   # two issues, "Source health" and "Dates to check", are kept up to date
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      read: ${{ steps.check.outputs.read }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A run started by hand always reads. A scheduled one reads when the last real read started over 5¼ hours ago.
+          read=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ingest-started&per_page=1" --jq '.artifacts[0].created_at // empty')
+            echo "Last real read: ${last:-none on record}"
+            if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 18900 ]; then read=false; fi
+          fi
+          echo "read=$read" | tee -a "$GITHUB_OUTPUT"
+
   ingest:
+    needs: due
+    if: needs.due.outputs.read == 'true'
+    concurrency:
+      # A dry run writes nothing, so it must not hold up a real run, or push a waiting one out of the queue.
+      group: ${{ inputs.dry && format('ingest-dry-{0}', github.ref) || 'ingest' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # The mark that "due" looks for. It is set at the start, so a read that fails is not tried again every hour.
+      - if: ${{ !inputs.dry }}
+        run: date -u > ingest-started.txt
+      - if: ${{ !inputs.dry }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ingest-started
+          path: ingest-started.txt
+          retention-days: 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
