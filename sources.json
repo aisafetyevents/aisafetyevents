@@ -178,7 +178,7 @@
     { "name": "Cambridge ControlAI Citizen Group (Meetup ICS)", "url": "https://www.meetup.com/cambridge-control-ai-citizen-group/events/ical/", "kind": "ics", "tz": "Europe/London", "all": true },
     { "name": "Humans in Control - Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/humans-in-control-los-angeles/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
     { "name": "AI Safety Nigeria", "url": "https://aisafetynigeria.com/new-events/", "kind": "html", "tz": "Africa/Lagos" },
-    { "name": "AI Safety Saarland", "url": "https://ais-saarland.org/", "kind": "html", "tz": "Europe/Berlin", "city": "Saarbrücken", "country": "Germany" }
+    { "name": "AI Safety Saarland, bootcamp", "url": "https://ais-saarland.org/bootcamp/", "kind": "html", "tz": "Europe/Berlin", "city": "Saarbrücken", "country": "Germany" }
   ],
   "skip": [
     { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" },
