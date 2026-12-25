@@ -520,7 +520,7 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
     var e={id:str(x.id),title:str(x.title),start:x.start,end:end,
       city:str(x.city),country:str(x.country),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
-      org:str(x.org)||'Other',host:str(x.host),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
+      org:str(x.org)||'Other',host:str(x.host),save:str(x.save),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
     if(state.tz)localize(e,state.tz,zoneName(state.tz));else localize(e);
     e.at=Array.isArray(x.at)?x.at:[];
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
@@ -582,23 +582,11 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
     for(var i=0;i<=e.span;i++){out.push(ymd(d));d.setDate(d.getDate()+1)}
     return out;
   }
-  function stamp(s,plus){var d=toDate(s);if(plus)d.setDate(d.getDate()+plus);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())}
+  // e.save has the exact time where it is known (eventTimes in lib/calendar.js), and whole days where it is not.
   function gcal(e){
-    var q=new URLSearchParams({action:'TEMPLATE',text:e.title,dates:stamp(e.start)+'/'+stamp(e.end,1),details:e.url||'',location:place(e)});
+    var details=[e.url,'Listed on '+location.origin+'/event/'+encodeURIComponent(e.id)].filter(Boolean).join('\n');
+    var q=new URLSearchParams({action:'TEMPLATE',text:e.title,dates:e.save,details:details,location:place(e)});
     return 'https://calendar.google.com/calendar/render?'+q.toString();
-  }
-  function ics(e){
-    var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//aisafetyevents.com//EN','BEGIN:VEVENT',
-      'UID:'+(e.id||stamp(e.start)+'-event')+'@aisafetyevents.com','DTSTAMP:'+stamp(ymd(new Date()))+'T000000Z',
-      'DTSTART;VALUE=DATE:'+stamp(e.start),'DTEND;VALUE=DATE:'+stamp(e.end,1),'SUMMARY:'+e.title.replace(/\n/g,' ')];
-    if(e.url)lines.push('URL:'+e.url);
-    lines.push('LOCATION:'+place(e).replace(/\n/g,' '),'END:VEVENT','END:VCALENDAR');
-    return lines.join('\r\n');
-  }
-  function downloadIcs(e){
-    var blob=new Blob([ics(e)],{type:'text/calendar;charset=utf-8'});
-    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(e.id||'event')+'.ics';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
   }
   function clockText(e){
     var t=e.clock.split(':');
@@ -1023,7 +1011,7 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
 
     var acts=el('div','acts');
     if(e.url){var a=el('a','go','Event page');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer nofollow';acts.appendChild(a)}
-    var icsBtn=el('button',null,'Apple or Outlook');icsBtn.type='button';icsBtn.addEventListener('click',function(){downloadIcs(e)});acts.appendChild(icsBtn);
+    var file=el('a',null,'Apple or Outlook');file.href='/api/events.ics?event='+encodeURIComponent(e.id);file.rel='nofollow';acts.appendChild(file);
     var g=el('a',null,'Google Calendar');g.href=gcal(e);g.target='_blank';g.rel='noopener noreferrer';acts.appendChild(g);
     if(e.id){
       // Shares this site's page of the event (lib/pages.js), which leads to the organizer's page.

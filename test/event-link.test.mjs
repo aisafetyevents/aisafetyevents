@@ -32,6 +32,7 @@ test('every Google Calendar in sources.json has the page of its group', () => {
   for (const s of google) assert.match(eventLink(s.url), /^https:\/\/(?!calendar\.google)/, `${s.name}: add its page to lib/event-link.js`);
 });
 
+// The button that adds an event to a Google Calendar is another kind of link: it opens a new, filled-in event.
 test('no page, feed or list of the site leads to Google\'s event page', () => {
   const url = `https://calendar.google.com/event?eid=${eid(`abc ${CZ}@group.calendar.google.com`)}`;
   const row = { id: 'x', title: 'Student meeting', start: '2026-12-25', end: '2026-12-25', city: '', country: 'Czech Republic', online: false, type: 'Meetup', organizer: 'PauseAI CZ', time: '17:00 CET', source: 'PauseAI', via: 'auto', status: 'published', url };
@@ -41,5 +42,5 @@ test('no page, feed or list of the site leads to Google\'s event page', () => {
   assert.match(body, /class="go" href="https:\/\/www\.pauseai\.cz\/udalosti\/calendar"/);
   const feed = buildCalendar(events, { place: '', org: '', endorser: '', incOnline: true });
   assert.match(feed, /URL:https:\/\/www\.pauseai\.cz/);
-  assert.ok(![body, feed].some((text) => /calendar\.google\.com/.test(text)));
+  assert.ok(![body, feed].some((text) => /calendar\.google\.com(?!\/calendar\/render\?action=TEMPLATE&)/.test(text)));
 });

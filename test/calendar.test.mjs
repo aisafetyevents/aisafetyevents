@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildCalendar, calendarHeaders, calendarName, escapeText, eventPasses, feedQuery, foldLine,
+  buildCalendar, buildEvent, calendarHeaders, calendarName, escapeText, eventPasses, eventTimes, feedQuery, foldLine, googleLink,
   parseEventTime, parseFilters, publishedEvents, subscribeLinks,
 } from '../lib/calendar.js';
 
@@ -157,4 +157,25 @@ test('calendar response headers are fit for subscriptions', () => {
   assert.equal(h['content-type'], 'text/calendar; charset=utf-8');
   assert.match(h['cache-control'], /max-age=300/);
   assert.match(h['content-disposition'], /ai-safety-events\.ics/);
+});
+
+test('an event over several days takes whole days, and a night out does not', () => {
+  const span = (x) => { const t = eventTimes(ev(x)); return `${t.start}/${t.end}`; };
+  assert.equal(span({ end: '2027-01-14', time: '09:00 CET' }), '20270112/20270115');
+  assert.equal(span({ end: '2027-01-14', time: '10:00–17:00 CET' }), '20270112/20270115');
+  assert.equal(span({ end: '2027-01-13', time: '10:00–17:00 CET' }), '20270112/20270114');
+  for (const end of ['2027-01-12', '2027-01-13']) assert.equal(span({ end, time: '22:00–01:00 CET' }), '20270112T210000Z/20270113T000000Z');
+  assert.equal(span({ time: '19:00 CET' }), '20270112T180000Z/20270112T190000Z');
+  assert.equal(span({ time: '' }), '20270112/20270113');
+});
+
+test('every way to save one event gives the same time', () => {
+  const [e] = publishedEvents([{ ...ev(), status: 'published' }], orgs);
+  assert.equal(e.save, '20270112T180000Z/20270112T200000Z');
+  assert.equal(new URL(googleLink(e)).searchParams.get('dates'), e.save);
+  const file = buildEvent(e);
+  assert.match(file, /\r\nDTSTART:20270112T180000Z\r\nDTEND:20270112T200000Z\r\n/);
+  assert.equal(file.match(/BEGIN:VEVENT/g).length, 1);
+  assert.ok(!file.includes('X-WR-CALNAME'), 'an app would make a new calendar for it');
+  assert.ok(file.replace(/\r\n /g, '').includes(`https://aisafetyevents.com/event/${e.id}`));
 });
