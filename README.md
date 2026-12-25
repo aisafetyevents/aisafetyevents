@@ -10,6 +10,7 @@ A calendar of AI safety events worldwide. One page, a few small API routes, a Po
 - `api/events.js`: published events as JSON.
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
+- `lib/event-link.js`: events from a Google Calendar lead to the group's own website, because phones open Google's event pages in an app that cannot show them. A new Google Calendar in `sources.json` needs its group's page there; `npm test` fails until it is there.
 - `lib/pages.js`, `api/page.js`: pages written on the server, so that search engines and link previews can read them. `/event/<id>` is one event, `/in/germany` and `/in/germany/berlin` are places, `/in/online` and `/in/world` are lists, and `/sitemap.xml` names them all. `vercel.json` sends these addresses there, and every address that does not exist, which gets a page with status 404.
 - `api/feedback.js`: the feedback link at the bottom of every page. It emails the message to the owner and stores only a hash and a time, for its limits.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
