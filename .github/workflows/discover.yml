@@ -2,7 +2,7 @@ name: Find new communities
 
 on:
   schedule:
-    - cron: '41 9 * * 1' # Mondays
+    - cron: '41 9 * * *' # every day
   workflow_dispatch:
 
 permissions:
