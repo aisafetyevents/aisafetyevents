@@ -226,7 +226,11 @@
     { "name": "Cambridge ControlAI Citizen Group (Meetup ICS)", "url": "https://www.meetup.com/cambridge-control-ai-citizen-group/events/ical/", "kind": "ics", "tz": "Europe/London", "all": true },
     { "name": "Humans in Control - Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/humans-in-control-los-angeles/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
     { "name": "AI Safety Nigeria", "url": "https://aisafetynigeria.com/new-events/", "kind": "html", "tz": "Africa/Lagos" },
-    { "name": "AI Safety Saarland, bootcamp", "url": "https://ais-saarland.org/bootcamp/", "kind": "html", "tz": "Europe/Berlin", "city": "Saarbrücken", "country": "Germany" }
+    { "name": "AI Safety Saarland, bootcamp", "url": "https://ais-saarland.org/bootcamp/", "kind": "html", "tz": "Europe/Berlin", "city": "Saarbrücken", "country": "Germany" },
+    { "name": "AI Safety Nepal (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-IXGPhFXYHvVDMQ5", "kind": "ics", "tz": "Asia/Kathmandu", "all": true },
+    { "name": "AnToàn.AI (AI Safety Vietnam) (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-f2TRibQNkmiV80i", "kind": "ics", "tz": "Asia/Ho_Chi_Minh", "all": true },
+    { "name": "AI Safety Aotearoa Wellington (Meetup ICS)", "url": "https://www.meetup.com/wellington-ai-risk-and-ethics-meetup/events/ical/", "kind": "ics", "home": "Pacific/Auckland", "all": true },
+    { "name": "AI Safety Awareness Group Detroit (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-detroit/events/ical/", "kind": "ics", "home": "America/Detroit", "all": true }
   ],
   "skip": [
     { "url": "https://calendar.google.com/calendar/event?eid=MjFscGRmNDdhNWIwdDRjcmZrbmIwaDkzOW0gZGFlMDk4YzJiMmJlZTEwMjEzNzZhMWIzMWIwZjEyNGFmNWU3NGE2ZTAwZDNiMjNhNjFkZWFhNzQ0ZjcxZTBmM0Bn", "why": "Catalyst Hackathon (placeholder), Aachen: its own title says that it is not settled" },
