@@ -50,8 +50,9 @@ test('a list of local groups is followed to the page of each group, and a page t
 });
 
 test('a calendar that was turned down is not proposed again', async () => {
-  const found = await discover({ today: '2026-12-25', load, lists: [], sources: [], declined: [{ url: 'https://luma.com/calendar/cal-2', why: 'x' }], communities: [community('Not read', 'https://luma.com/two')], events: [] });
+  const found = await discover({ today: '2026-12-25', load, lists: [], sources: [], declined: [{ url: 'https://luma.com/calendar/cal-2', why: 'x' }, { url: 'https://site.example/events', why: 'y' }], communities: [community('Not read', 'https://luma.com/two'), community('Old page', 'https://site.example/')], events: [] });
   assert.deepEqual(found.calendars, []);
+  assert.equal(found.active[1].state, 'declined');
 });
 
 test('calendar addresses are found in links, embeds and page data, without the pages of the service itself', () => {

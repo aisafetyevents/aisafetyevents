@@ -30,7 +30,9 @@ export const isHttps = (url) => /^https:\/\//.test(url) && Boolean(hostOf(url));
 // Looks at every trail. load(url) gives a page's text or throws.
 export async function discover({ communities, events, sources, declined = [], lists = LISTS, today, load }) {
   const known = new Set([...sources, ...declined].map((s) => sourceKey(s.url)));
-  const hosts = new Set(sources.map((s) => hostOf(s.url)).filter((h) => h && !SHARED.test(h)));
+  const own = (list) => new Set(list.map((s) => hostOf(s.url)).filter((h) => h && !SHARED.test(h)));
+  const hosts = own(sources);
+  const refused = own(declined);
   const active = communities.filter((c) => c?.name && c.activityLevel !== 'Inactive')
     .map((c) => ({ name: String(c.name), place: c.location || c.scope || '', url: String(c.joinLink || ''), state: '' }));
   const leads = [];
@@ -39,6 +41,7 @@ export async function discover({ communities, events, sources, declined = [], li
     if (!isHttps(c.url)) { c.state = 'no address'; return; }
     if (kindOf(c.url)) { leads.push({ url: c.url, via: c.name, site: c.url }); return; }
     if (hosts.has(hostOf(c.url))) { c.state = 'read'; return; }
+    if (refused.has(hostOf(c.url))) { c.state = 'declined'; return; }
     if (CHAT.test(hostOf(c.url))) { c.state = 'chat only'; return; }
     let html;
     try { html = await load(c.url); } catch (err) { c.state = `not opened: ${err.message}`; return; }
