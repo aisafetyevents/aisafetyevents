@@ -173,6 +173,8 @@
     { "name": "Institute for the AI Century (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-KNLTaHHLneSqcTw", "kind": "ics", "home": "America/New_York", "all": true },
     { "name": "ControlAI NYC (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-YqgEQuSWxaamBAM", "kind": "ics", "tz": "America/New_York", "all": true },
     { "name": "ControlAI Raleigh Citizen Group (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-seeZxFyhioBwFBZ", "kind": "ics", "tz": "America/New_York", "all": true },
+    { "name": "ControlAI Chicago", "url": "https://luma.com/Chicago-ControlAI", "kind": "luma", "tz": "America/Chicago", "all": true },
+    { "name": "ControlAI Wilmington, North Carolina", "url": "https://luma.com/controlaiwilmington", "kind": "luma", "tz": "America/New_York", "all": true },
     { "name": "Cambridge ControlAI Citizen Group (Meetup ICS)", "url": "https://www.meetup.com/cambridge-control-ai-citizen-group/events/ical/", "kind": "ics", "tz": "Europe/London", "all": true },
     { "name": "Humans in Control - Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/humans-in-control-los-angeles/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
     { "name": "AI Safety Nigeria", "url": "https://aisafetynigeria.com/new-events/", "kind": "html", "tz": "Africa/Lagos" },
