@@ -8,7 +8,7 @@
 2. **Phone first.** Every change has to work on a screen 360 pixels wide. Nothing scrolls sideways.
 3. **Controls look like controls.** The location used to be a line in the headline, and visitors did not see that it could be tapped (#27). Calm does not mean hidden.
 4. **Few controls in view.** Location, Filters, and Calendar or List. In the location list USA comes first, then the other countries by name. The time zone is part of the line about online events. Anything else goes inside one of those. Before adding a button, look for one to take away. Subscribe has one place, at the bottom, so that nothing stands between the calendar and the events.
-5. **Events read as a schedule.** The weekday and date stand in a narrow column on the left, the events of that day beside them. Today is a filled blue circle, a chosen day a light blue one, in the calendar and in the schedule alike. The list names each month as it starts.
+5. **Events read as a schedule.** The weekday and date stand in a narrow column on the left, the events of that day beside them. Today is a filled blue circle, a chosen day a light blue one, in the calendar and in the schedule alike. The list names each month as it starts. When the month in view has nothing in person at the chosen place, the next event there stands above the schedule.
 6. **Details on demand.** A row shows time, name, place and host. The rest appears when it is opened.
 7. **In person and online are easy to tell apart.** A solid dot is in person where the visitor is looking, a hollow dot is online, in the calendar and beside each event.
 8. **Plain words.** Short labels, sentence case, no slogans and no filler. An empty or failed page says what happened and what to do.

@@ -177,6 +177,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .grp span{color:var(--muted);font-size:.875rem}
 .grp .link{margin-left:auto;min-height:2.75rem;font-size:.9375rem}
 .evs{border:solid var(--line);border-width:1px 0;padding:.35rem 0}
+.next:not(:last-child) .evs{border-bottom:0}
 /* A schedule: the day stands on the left, its events beside it. */
 .date{display:grid;grid-template-columns:3.5rem minmax(0,1fr);border-top:1px solid var(--line)}
 .date:last-child{border-bottom:1px solid var(--line)}
@@ -735,15 +736,18 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var near=nearOf(p);if(near)return 'Within '+farText(near.km)+' of '+near.name.split(',')[0];
     return p.slice(2).split('|').pop();
   }
+  // "in Berlin", "in the UK" or "within 50 miles of New York".
+  function inPlace(p){
+    var near=nearOf(p);if(near)return 'within '+farText(near.km)+' of '+near.name.split(',')[0];
+    var name=p.slice(2).split('|').pop();
+    return 'in '+(/^(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(name)&&p.charAt(0)==='c'?'the ':'')+name;
+  }
   // The subscribe panel still says what the feed covers: "in Berlin and online".
   function whereText(){
     var p=state.place;
     if(p==='@online')return 'online';
     if(!p)return state.incOnline?'everywhere':'everywhere, in person';
-    var near=nearOf(p);if(near)return 'within '+farText(near.km)+' of '+near.name.split(',')[0]+(state.incOnline?' and online':'');
-    var name=p.slice(2).split('|').pop();
-    if(/^(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(name)&&p.charAt(0)==='c')name='the '+name;
-    return 'in '+name+(state.incOnline?' and online':'');
+    return inPlace(p)+(state.incOnline?' and online':'');
   }
   function renderHead(){
     $('where').textContent=placePillText();
@@ -1075,6 +1079,22 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     g.appendChild(h);g.appendChild(ul);$('list').appendChild(g);
   }
 
+  function goMonth(key){
+    var d=toDate(key);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render();
+    $('cal-panel').scrollIntoView({block:'center'});
+  }
+  // With a place chosen, a month can be all online events. The next one to go to there then comes first.
+  function isOn(e){return isHere(e)&&!/^cancelled:/i.test(e.title)}
+  function addNext(up,shown,today,month){
+    if(!state.place||state.place==='@online'||month.last<today)return;
+    if(shown.some(function(e){return isOn(e)&&e.start>=today&&e.start>=month.first}))return;
+    var next=up.filter(function(e){return pass(e)&&isOn(e)&&e.start>month.last});
+    if(!next.length)return;
+    var day=next[0].start,top=addGroup('Next in person '+inPlace(state.place),'',next.filter(function(e){return e.start===day}),today,null,true);
+    var b=el('button','link','See '+MONTH[toDate(day).getMonth()]);
+    b.type='button';b.addEventListener('click',function(){goMonth(day)});top.appendChild(b);top.parentNode.className='next';
+  }
+
   function render(){
     var today=todayKey(),up=upcoming();
     renderPlaces(up);renderOrgs(up);renderHead();
@@ -1095,6 +1115,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     }else{mode='list';shown=up.filter(function(e){return pass(e)})}
 
     var list=$('list');list.replaceChildren();
+    if(mode==='month')addNext(up,shown,today,month);
     if(mode==='day'){
       var name=dayName(state.sel,today);
       if(shown.length){

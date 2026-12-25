@@ -241,6 +241,27 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#place-list').waitFor();
     await page.keyboard.press('Escape');
   });
+  await step('next event at a place', async () => {
+    const rows = [...ROWS, event({ title: 'Cancelled: Seville Social', start: '2027-04-10', city: 'Seville', country: 'Spain' }),
+      event({ title: 'Madrid Meetup', start: '2027-05-06', city: 'Madrid', country: 'Spain', time: '19:00 CEST' }), event({ title: 'Madrid Talk', start: '2027-05-20', city: 'Madrid', country: 'Spain' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
+    await open('/?place=c:Spain'); // March has only online events for Spain
+    const next = page.locator('.next');
+    await next.locator('h3', { hasText: 'Next in person in Spain' }).waitFor();
+    must((await next.locator('.name').allInnerTexts()).join() === 'Madrid Meetup', 'the next event that is not cancelled does not stand alone above the month');
+    must(await page.locator('#list > :first-child.next').count() === 1, 'the next event does not come first');
+    await fits();
+    await next.locator('.link', { hasText: 'See May' }).tap();
+    must(/May 2027/.test(await page.locator('#cal-panel').innerText()), 'the link does not open the month of the event');
+    await count(2);
+    must(await next.count() === 0, 'the next event is still announced in its own month');
+    await open('/?place=c:Germany');
+    must(await next.count() === 0, 'a month with an event in Germany announces another one');
+    await open('/?place=');
+    must(await next.count() === 0, 'a next event is announced without a place');
+    await open('/?place=c:Spain');
+    await page.unroute('**/api/events');
+  });
   await step('filters', async () => {
     await open('/?place='); // no place chosen, because a chosen place hides online events by another rule
     await page.locator('#filters').tap();
