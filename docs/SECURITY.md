@@ -17,7 +17,7 @@ This file is public, like the rest of the repository. Do not describe an open we
 | Someone who writes instructions into an event page | The pipeline and the form give outside text to a model | The model is told to treat it as data. Its answer is only a verdict or event fields, which code checks again. It has no tools and no keys |
 | Someone who wants a script on the page | A title, name or link | The page writes text as text, never as HTML, and only links to `https://` addresses |
 | Someone with an old or forged email link | The approve and reject links | They are signed, and only a button press on the page changes anything |
-| An agent that goes too far | Write access to this repository | Pull requests only. Michael merges, or names the one to merge |
+| An agent that goes too far | Write access to this repository | Pull requests only. Claude merges only its own, with all checks passed. Everything else, and any change to these rules, waits for Michael |
 
 ## Rules
 
