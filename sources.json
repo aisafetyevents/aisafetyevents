@@ -53,6 +53,20 @@
     { "name": "Eventbrite: AI safety, Australia", "url": "https://www.eventbrite.com/d/australia/ai-safety/", "kind": "jsonld", "strict": true },
     { "name": "Eventbrite: AI safety, Germany", "url": "https://www.eventbrite.com/d/germany/ai-safety/", "kind": "jsonld", "strict": true },
     { "name": "Eventbrite: AI safety, India", "url": "https://www.eventbrite.com/d/india/ai-safety/", "kind": "jsonld", "strict": true },
+    { "name": "Successif Workshops (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-9uLXnFDIoTf9HfF", "kind": "ics" },
+    { "name": "SUMMIT 333 (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WlV4k451u5fOctM", "kind": "ics" },
+    { "name": "Brussels AGI Collective (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DBgU652LVvJdZ2Z", "kind": "ics", "home": "Europe/Brussels" },
+    { "name": "AI Safety Zambia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Q9aEp2MIBC9RZBH", "kind": "ics", "home": "Africa/Lusaka" },
+    { "name": "Encode International (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-cxCpcu0cAj37pLb", "kind": "ics" },
+    { "name": "AI Safety for Italy, Milan (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-HbDjJUFYeUjVFCx", "kind": "ics", "home": "Europe/Rome" },
+    { "name": "Safety and Alignment Group Ahmedabad – SAGA (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-6FIO5QJmpTzxiMG", "kind": "ics", "home": "Asia/Kolkata" },
+    { "name": "Women in Safety and Ethics – WISE", "url": "https://luma.com/wisecommunity", "kind": "luma" },
+    { "name": "ControlAI New Hampshire", "url": "https://luma.com/ControlAINewHampshire", "kind": "luma", "home": "America/New_York" },
+    { "name": "PauseAI Manchester", "url": "https://luma.com/pauseai.manchester", "kind": "luma", "home": "Europe/London" },
+    { "name": "BLISS, Berlin", "url": "https://luma.com/u07yyszx", "kind": "luma", "home": "Europe/Berlin", "strict": true },
+    { "name": "Massachusetts AI Action Network – MAIAN", "url": "https://luma.com/9cgvpi9j", "kind": "luma", "home": "America/New_York" },
+    { "name": "Safe AI Heidelberg", "url": "https://luma.com/ydmm1561", "kind": "luma", "home": "Europe/Berlin" },
+    { "name": "Think Tank Calendar, artificial intelligence", "url": "https://thinktankcalendar.com/topics/artificial-intelligence.ics", "kind": "ics", "strict": true },
     { "name": "AI Safety Berlin", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-aF0EndfLzVcSK80", "kind": "ics", "home": "Europe/Berlin", "all": true },
     { "name": "FAR.AI", "url": "https://www.far.ai/events", "kind": "html" },
     { "name": "EA Global", "url": "https://www.effectivealtruism.org/ea-global", "kind": "html" },
@@ -227,6 +241,9 @@
     { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
     { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
     { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
+  ],
+  "declined": [
+    { "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-6mC5Rknn9qtVgom", "why": "AI Safety Montréal on Luma: the same events as aisafetymontreal.org, which is read" }
   ],
   "disputed": [
     { "url": "https://luma.com/qagd17bp", "why": "Concentración contra la extinción por IA, Madrid: the feed says 13 March 2027, the text of the page says 17 April. Waiting for PauseAI en Español" }

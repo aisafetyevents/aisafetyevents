@@ -42,6 +42,13 @@ test('groups are followed to their calendar, also through their website, and not
   assert.ok(!body.includes('[x](y)') && !body.includes('@a'));
 });
 
+test('a list of local groups is followed to the page of each group, and a page that fails is reported', async () => {
+  const pages = { 'https://list.example/': '<a href="/groups/a">A</a><a href="/groups/b">B</a><a href="/other">o</a>', 'https://list.example/groups/a': 'https://luma.com/two', ...web };
+  const found = await discover({ today: '2026-12-25', load: async (u) => { if (!(u in pages)) throw new Error('HTTP 500'); return pages[u]; }, lists: [{ url: 'https://list.example/', follow: /\/groups\/\w+$/ }], sources: [], communities: [], events: [] });
+  assert.deepEqual(found.calendars.map((c) => [sourceKey(c.feed), c.site]), [['cal-2', 'https://list.example/groups/a']]);
+  assert.deepEqual(found.lost, [{ url: 'https://list.example/groups/b', why: 'HTTP 500' }]);
+});
+
 test('a calendar that was turned down is not proposed again', async () => {
   const found = await discover({ today: '2026-12-25', load, lists: [], sources: [], declined: [{ url: 'https://luma.com/calendar/cal-2', why: 'x' }], communities: [community('Not read', 'https://luma.com/two')], events: [] });
   assert.deepEqual(found.calendars, []);

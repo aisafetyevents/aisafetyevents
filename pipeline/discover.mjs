@@ -13,10 +13,12 @@ import { findIssue, saveIssue } from './github.mjs';
 
 const COMMUNITIES = 'https://aisafety.com/api/v1/communities';
 const EVENTS = 'https://aisafetyevents.com/api/events';
+// follow: the pages of single groups that a list links to, where their calendars are.
 const LISTS = [
-  'https://act.controlai.org/actions/join-a-local-group',
-  'https://pauseai.info/communities',
-  'https://www.aisafety.com/communities',
+  { url: 'https://act.controlai.org/actions/join-a-local-group', follow: /act\.controlai\.org\/groups\/[\w-]+$/ },
+  { url: 'https://pauseai.uk/events', follow: /pauseai\.uk\/(cambridge|leicester|london|manchester|oxford|scotland|west-of-england)$/ },
+  { url: 'https://pauseai.info/communities' },
+  { url: 'https://www.aisafety.com/communities' },
 ];
 // Sites with many groups on one host, where a known host says nothing about the group.
 const SHARED = /(^|\.)(luma\.com|lu\.ma|meetup\.com|google\.com|eventbrite\.[a-z.]+|github\.com|linktr\.ee|notion\.(so|site)|substack\.com|lesswrong\.com|effectivealtruism\.org|aisafety\.com|pauseai\.info|facebook\.com)$/;
@@ -49,18 +51,24 @@ export async function discover({ communities, events, sources, declined = [], li
     c.page = pages[0] || '';
   });
 
-  const listed = await each(lists, 3, async (url) => ({ url, found: calendarLinks(await load(url).catch(() => '')) }));
-  for (const { url, found } of listed) for (const f of found) leads.push({ url: f, via: `list ${hostOf(url)}` });
+  const lost = [];
+  const textOf = (url) => load(url).catch((err) => { lost.push({ url, why: err.message }); return ''; });
+  for (const { url, follow } of lists) {
+    const html = await textOf(url);
+    const pages = follow ? [...new Set([...html.matchAll(/href=["']([^"'#?]+)/g)].map((m) => new URL(m[1], url).href.replace(/\/$/, '')).filter((u) => follow.test(u)))] : [];
+    for (const page of [url, ...pages]) for (const f of calendarLinks(page === url ? html : await textOf(page))) leads.push({ url: f, via: page === url ? `the list on ${hostOf(url)}` : page.replace('https://', ''), ...(page !== url && { site: page }) });
+  }
 
   const feeds = new Set(sources.filter((s) => s.kind === 'ics').map((s) => s.name));
   for (const e of events) {
     const url = String(e.url || '');
     if (!isHttps(url) || feeds.has(e.source)) continue; // from a calendar that is read
-    if (/\/(event\/evt-|events\/)/.test(url) || kindOf(url)) leads.push(...(/luma\.com|lu\.ma|meetup\.com/.test(url) ? [{ url, via: `event "${e.title}"` }] : []));
-    else if (/eventbrite\.[a-z.]+\/e\//.test(url)) leads.push(...calendarLinks(await load(url).catch(() => '')).filter((u) => /\/o\//.test(u)).map((u) => ({ url: u, via: `event "${e.title}"` })));
+    if (/\/(event\/evt-|events\/)/.test(url) || kindOf(url)) leads.push(...(/luma\.com|lu\.ma|meetup\.com/.test(url) ? [{ url, via: `event "${e.title}"`, single: true }] : []));
+    else if (/eventbrite\.[a-z.]+\/e\//.test(url)) leads.push(...calendarLinks(await load(url).catch(() => '')).filter((u) => /\/o\//.test(u)).map((u) => ({ url: u, via: `event "${e.title}"`, single: true })));
   }
 
-  const { open, read, lost } = await resolveAll(leads, known, load);
+  const { open, read, lost: unresolved } = await resolveAll(leads, known, load);
+  lost.push(...unresolved);
   const calendars = [];
   await each(open, 4, async (item) => {
     try { calendars.push({ ...item, via: [...item.via], ...weigh(await load(item.feed), today, { kind: item.kind, url: item.feed }) }); } catch (err) { lost.push({ url: item.url, why: err.message }); }
@@ -112,8 +120,11 @@ const reasons = (lost) => Object.entries(Object.groupBy(lost, (l) => text(l.why)
 
 export function discoveryBody({ active, calendars, lost }) {
   const place = (c) => (c.place ? `, ${text(c.place)}` : '');
-  const good = calendars.filter(likely);
-  const other = calendars.filter((c) => !likely(c));
+  // The calendar of one person, known only for an event that is on the site already, is no lead.
+  const worth = calendars.filter((c) => c.name || !c.single || c.ahead > 1);
+  const good = worth.filter(likely);
+  const other = worth.filter((c) => !likely(c));
+  const unseen = active.filter((c) => c.state === 'no events found');
   const pages = active.filter((c) => c.state === 'events page');
   const shut = active.filter((c) => /^(not opened|calendar not opened)/.test(c.state));
   const read = count(active, 'read');
@@ -126,7 +137,8 @@ export function discoveryBody({ active, calendars, lost }) {
     ...(good.length ? ['', '**Calendars about AI safety that are not read yet.** Check the group, then add the line to `sources.json`, or put the address under `declined` there with the reason:', '',
       ...good.flatMap((c) => [`- ${text(c.name || c.via[0])}: ${c.ahead} ahead, ${c.about} of ${c.total} about AI safety. Found through ${from(c)}${c.site ? `, <${c.site}>` : ''}`, '  ```json', `  ${JSON.stringify({ name: text(c.name || c.via[0]), url: c.feed, kind: c.kind === 'jsonld' ? 'jsonld' : 'ics' })}`, '  ```'])] : []),
     ...fold('Communities with an events page but no calendar', pages.map((c) => `- ${text(c.name)}${place(c)}: <${c.page}>`)),
-    ...fold('Calendars mostly about other things: look for single events', other.map((c) => `- ${text(c.name || c.via[0])}: ${c.ahead} ahead, ${c.about} of ${c.total} about AI safety, <${c.url}>. Found through ${from(c)}`)),
+    ...fold('Communities on whose site our reader saw no events', unseen.map((c) => `- ${text(c.name)}${place(c)}: <${c.url}>`)),
+    ...fold('Calendars mostly about other things: look for single events', other.map((c) => `- ${text(c.name || c.via[0])}: ${c.ahead} ahead, ${c.about} of ${c.total} about AI safety, <${c.feed}>. Found through ${from(c)}`)),
     ...fold('Could not be opened', [...shut.map((c) => `- ${text(c.name)}${place(c)}: <${c.url}> (${text(c.state)})`), ...reasons(lost)]),
   ].join('\n');
 }
@@ -139,6 +151,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const { sources, declined } = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
   const found = await discover({ communities: data, events: live.events || live, sources, declined, today: new Date().toISOString().slice(0, 10), load });
   console.log(`${data.length} communities, ${found.calendars.length} calendars not read yet\n\n${discoveryBody(found)}`);
+  for (const c of found.active) console.log(`  community ${c.name} | ${c.state} | ${c.url}`);
   if (process.env.GITHUB_TOKEN && (process.env.GITHUB_REF_NAME || 'main') === 'main') {
     await saveIssue(await findIssue('discovery'), { name: 'discovery', title: 'Communities whose events may be missing', body: discoveryBody(found) });
   }
