@@ -12,7 +12,8 @@ on:
         default: false
 
 concurrency:
-  group: ingest
+  # A dry run writes nothing, so it must not hold up a real run, or push a waiting one out of the queue.
+  group: ${{ inputs.dry && format('ingest-dry-{0}', github.ref) || 'ingest' }}
   cancel-in-progress: false
 
 permissions:

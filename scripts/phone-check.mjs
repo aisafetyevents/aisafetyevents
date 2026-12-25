@@ -138,6 +138,9 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await count(ROWS.length);
     must(await page.locator('#cal-panel').isVisible(), 'the calendar is not the first view');
     must(await page.locator('#cal .dots i').count() > 0, 'no day has a dot');
+    const day = page.locator('.date', { hasText: 'Berlin Reading Group' });
+    must(/Friday, March 12/.test(await day.locator('h3').textContent()), 'the day of an event has no full name');
+    must(/6:30\sPM · Berlin/.test(await day.locator('.at').first().innerText()), 'a phone does not show the time of an event');
     await fits();
   });
   await step('open event', async () => {

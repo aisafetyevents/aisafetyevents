@@ -448,6 +448,12 @@ test('checked events correct the time, cancel a listed one and replace a feed li
   assert.deepEqual(corrections(site, { checked: true }, [stale]).fixes, [{ row: stale, set: { time: 'Hours not announced yet' } }], "on the organizer's own website");
   assert.deepEqual(corrections(site, {}, [stale]).fixes, [], 'not checked by hand');
   assert.deepEqual(corrections(site, { checked: true }, [{ ...stale, title: 'Symbiosis Workshop at AAAI-27: Dinner' }]).fixes, [], 'another title');
+  const bootcamp = { title: 'T-Minus: Generalist Bootcamp', start: '2027-01-04', end: '2027-01-14', city: 'Berkeley', country: 'USA', url: 'https://tminusbootcamp.org/' };
+  const longer = row({ ...normalize({ ...bootcamp, end: '2027-01-15' }), via: 'auto' });
+  assert.deepEqual(corrections(normalize(bootcamp), { ...bootcamp, checked: true }, [longer]).fixes, [{ row: longer, set: { end: '2027-01-14' } }], 'the last day');
+  assert.deepEqual(corrections(normalize(bootcamp), bootcamp, [longer]).fixes, [], 'a last day not checked by hand');
+  const { end, ...open } = bootcamp;
+  assert.deepEqual(corrections(normalize(open), { ...open, checked: true }, [longer]).fixes, [], 'no last day in the file');
   const feedLink = row({ start: '2026-12-21', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1' });
   assert.deepEqual(corrections(call, {}, [feedLink]).fixes, [{ row: feedLink, set: { url: 'https://luma.com/abc' } }]);
 });
