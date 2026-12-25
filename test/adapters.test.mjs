@@ -157,11 +157,13 @@ test("AISafety.com's list is read in full, and an entry without a day is named",
     { name: 'Eight Ways', type: 'Talk', mode: 'Hybrid', location: 'Montréal, Canada', startDate: '2027-01-12', endDate: '2027-01-12', url: 'https://luma.com/ebjjfr6h' },
     { name: 'Sprint', type: ['Hackathon'], mode: 'Online', startDate: '2027-01-08', endDate: '2027-01-10', url: 'https://example.org/sprint', applicationsClose: '2027-01-05' },
     { name: 'TAIS 2027', startDate: null, datesApprox: 'May 2027', url: 'https://www.tais2027.cc/' },
+    { name: 'Residency', startDate: '2027-01-01', startDateApprox: 'early 2027', url: 'https://example.org/residency' },
+    { name: 'Every year', url: 'https://example.org/program' },
     { name: 'Over', startDate: '2026-11-01', endDate: '2026-11-02', url: 'https://example.org/over' },
   ] });
   const content = catalogFeed(body, { today });
   assert.equal(content.lines.length, 2);
-  assert.deepEqual(content.undated, ['TAIS 2027 (May 2027)']);
+  assert.deepEqual(content.undated, ['TAIS 2027 (May 2027)', 'Residency (early 2027)']);
   assert.match(content.lines[1], /TYPE: Hackathon\. APPLY BY: 2027-01-05/);
   // The model passes over one entry: it is asked again, and then reported.
   const report = {};

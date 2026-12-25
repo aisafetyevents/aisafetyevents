@@ -96,9 +96,11 @@ export function catalogFeed(body, { home = '', today = utcToday() } = {}) {
   try { ({ data: rows } = JSON.parse(body)); } catch { /* not JSON */ }
   if (!Array.isArray(rows)) throw new Error('The answer is not a list of entries');
   const named = rows.filter((x) => x?.name);
-  const dated = named.filter((x) => isoTime(x.startDate));
+  // "early 2027" comes with 1 January as its start, which is not the day.
+  const about = (x) => clean(x.startDateApprox || x.datesApprox, 60);
+  const dated = named.filter((x) => isoTime(x.startDate) && !about(x));
   const word = (x) => [].concat(x ?? []).join(', ');
-  const undated = named.filter((x) => !dated.includes(x)).map((x) => `${clean(x.name, 100)} (${clean(x.datesApprox, 40) || 'no date'})`);
+  const undated = named.filter(about).map((x) => `${clean(x.name, 100)} (${about(x)})`);
   const content = feedOf('LISTED EVENTS:', dated.map((x) => ({
     title: x.name, start: { day: isoTime(x.startDate).day }, end: isoTime(x.endDate) && { day: isoTime(x.endDate).day },
     location: word(x.location), host: word(x.host), url: x.url,
@@ -106,7 +108,7 @@ export function catalogFeed(body, { home = '', today = utcToday() } = {}) {
     format: (word(x.mode).toLowerCase().replace('-', ' ').match(/hybrid|in person|online/) || [''])[0],
     about: `TYPE: ${word(x.type)}. APPLY BY: ${String(x.applicationsClose || '').slice(0, 10)}. ${word(x.description)}`,
   })), { today, home });
-  return { ...content, undated, note: `${content.note}${undated.length ? `, ${undated.length} without a day` : ''}` };
+  return { ...content, undated, note: `${content.note}${named.length > dated.length ? `, ${named.length - dated.length} without a day` : ''}` };
 }
 
 // LessWrong and the EA Forum run related software with a public GraphQL API. Their event pages load a few events at a
