@@ -144,6 +144,9 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     const link = page.locator('.ev.open .go');
     await link.waitFor();
     must((await link.getAttribute('href')).startsWith('https://'), 'the event page link is not https');
+    const google = new URL(await page.locator('.ev.open .acts a', { hasText: 'Google Calendar' }).getAttribute('href'));
+    must(/^\d{8}(T\d{6}Z)?\/\d{8}(T\d{6}Z)?$/.test(google.searchParams.get('dates')), 'Google Calendar gets no date');
+    must((await page.locator('.ev.open .acts a', { hasText: 'Apple or Outlook' }).getAttribute('href')).startsWith('/api/events.ics?event='), 'no calendar file for this event');
     await link.scrollIntoViewIfNeeded();
     await fits();
     // Phones share with their own sheet. Here a stand-in keeps the address, which must open the page of this event.
@@ -161,6 +164,8 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('shared online event', async () => {
     await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
     await page.locator('#your-time', { hasText: '22:00' }).waitFor(); // 19:00 PT in New York
+    const google = await page.locator('.save a', { hasText: 'Google' }).getAttribute('href');
+    must(google.includes('dates=20270314T030000Z%2F'), 'the event is not saved at its time'); // before the clocks change that night
     await fits();
   });
   await step('place', async () => {

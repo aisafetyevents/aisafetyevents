@@ -25,6 +25,7 @@ dt{color:var(--muted)}
 .acts{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0 0;font-size:.9375rem}
 .acts a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.15rem;border-radius:8px;background:var(--fill);color:var(--ink);font-weight:500}
 .acts .go{background:var(--ink);color:var(--bg)}
+.save span{flex-basis:100%;color:var(--muted)}
 .places{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 0;font-size:.9375rem}
 .places a{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;padding:0 .85rem;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
 .places small{color:var(--muted);font-size:inherit}
