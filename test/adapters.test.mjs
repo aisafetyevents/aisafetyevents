@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockedPage, entriesFeed, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, refusal, structuredFeed } from '../pipeline/adapters.mjs';
+import { blockedPage, catalogFeed, entriesFeed, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, refusal, structuredFeed } from '../pipeline/adapters.mjs';
 import { extract, icsFeed, textParts, renderedPage, setRetryDelay } from '../pipeline/extract.mjs';
 import { normalize } from '../lib/normalize.js';
 
@@ -150,4 +150,26 @@ test('the list behind pauseai.info/events gives every country, each event in its
   assert.equal(read.filter((r) => r.title === 'setkání v Praze').length, 13);
   assert.equal(read.find((r) => r.title === 'Party').url, 'https://lu.ma/pauseai-achieved');
   assert.deepEqual(read.find((r) => r.title === 'All day').times[0].start, { day: '2027-02-27' });
+});
+
+test("AISafety.com's list is read in full, and an entry without a day is named", async () => {
+  const body = JSON.stringify({ meta: { count: 4 }, data: [
+    { name: 'Eight Ways', type: 'Talk', mode: 'Hybrid', location: 'Montréal, Canada', startDate: '2027-01-12', endDate: '2027-01-12', url: 'https://luma.com/ebjjfr6h' },
+    { name: 'Sprint', type: ['Hackathon'], mode: 'Online', startDate: '2027-01-08', endDate: '2027-01-10', url: 'https://example.org/sprint', applicationsClose: '2027-01-05' },
+    { name: 'TAIS 2027', startDate: null, datesApprox: 'May 2027', url: 'https://www.tais2027.cc/' },
+    { name: 'Residency', startDate: '2027-01-01', startDateApprox: 'early 2027', url: 'https://example.org/residency' },
+    { name: 'Every year', url: 'https://example.org/program' },
+    { name: 'Over', startDate: '2026-11-01', endDate: '2026-11-02', url: 'https://example.org/over' },
+  ] });
+  const content = catalogFeed(body, { today });
+  assert.equal(content.lines.length, 2);
+  assert.deepEqual(content.undated, ['TAIS 2027 (May 2027)', 'Residency (early 2027)']);
+  assert.match(content.lines[1], /TYPE: Hackathon\. APPLY BY: 2027-01-05/);
+  // The model passes over one entry: it is asked again, and then reported.
+  const report = {};
+  const ask = async (_, user) => ({ events: /Eight/.test(user) ? [{ ref: 1, title: 'Eight Ways', start: '2027-01-13', format: 'online' }] : [] });
+  const events = await extract({ name: 'AISafety.com events', url: 'https://aisafety.com/api/v1/events' }, content, today, ask, report);
+  assert.deepEqual(events.map((e) => [e.start, e.end, e.format]), [['2027-01-12', '2027-01-12', 'hybrid']]);
+  assert.deepEqual(report.unanswered, ['Sprint']);
+  assert.throws(() => catalogFeed('{"error":"gone"}'), /not a list/);
 });

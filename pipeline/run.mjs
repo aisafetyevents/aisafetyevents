@@ -78,6 +78,8 @@ for (const [i, src] of cfg.sources.entries()) {
     const pages = (content.refs ? feedPages(content.refs) : raw)
       .flatMap((r) => [...new Set([eventPage(r.url), eventPage(r.idUrl)])]).filter(Boolean);
     let kept = 0;
+    const missed = []; // entries of a list that should be on the site in full
+    for (const x of content.undated || []) console.log(`  wait ${x}: no day yet`);
     for (const r of raw) {
       if (src.kind === 'render' && src.tz) {
         r.zoned = true;
@@ -128,6 +130,7 @@ for (const [i, src] of cfg.sources.entries()) {
       if (otherDate) console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, ${src.name} says ${e.start} ${e.time}`);
       if (!dup && findDuplicate(e, rejected, r.idUrl)) {
         console.log(`  skip ${e.start} ${e.title}: rejected earlier`);
+        if (!existing.some((x) => urlKey(x.url) === urlKey(e.url))) missed.push(e.title);
         stats.skipped++;
         continue;
       }
@@ -165,6 +168,8 @@ for (const [i, src] of cfg.sources.entries()) {
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
     claims.push(...leftBehind(listed, existing));
+    // A list that people keep by hand: whatever it has and the site does not is a gap that someone has to look at.
+    if (src.kind === 'catalog' && missed.length) seen.problems.push(`${missed.length} on the list but taken off the site: ${missed.slice(0, 5).join('; ')}`);
     if (unusable) seen.problems.push(`${unusable} could not be listed (see "lost" in the log)`);
     console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new${content.note ? ` (${content.note})` : ''}`);
   } catch (err) {
