@@ -34,6 +34,18 @@ test('the only row of a moved event gets the date of the organizer\'s feed', () 
   kept(feed, old, ['luma.com/37s6mwv8', 'luma.com/37s6mwv8']);
 });
 
+test('an event people can also join online gets marked so by the organizer\'s calendar', () => {
+  const row = stored(leeds('2027-01-09'));
+  const now = leeds('2027-01-09', { format: 'hybrid' });
+  const set = (raw, x = row, pages) => corrections(now, { ...feed, format: 'hybrid', ...raw }, [x], pages).fixes.map((f) => f.set);
+  assert.deepEqual(set({}), [{ online: true }]);
+  assert.deepEqual(set({}, { ...row, online: true }), [], 'already so');
+  assert.deepEqual(set({ format: 'online' }), [], 'a hidden address looks the same');
+  assert.deepEqual(set({ utcDay: '' }), [], 'a list is no proof');
+  assert.deepEqual(set({}, { ...row, via: 'post' }), [], 'posted by a person');
+  assert.deepEqual(set({}, row, ['luma.com/37s6mwv8', 'luma.com/37s6mwv8']), [], 'a page with several dates');
+});
+
 test('the organizer\'s page and time replace those of a listing site', () => {
   const talk = (extra) => normalize({ title: 'Pause Is All You Need', start: '2027-01-12', city: 'Augsburg', country: 'Germany', source: 'PauseAI Deutschland', ...extra });
   const now = talk({ url: 'https://luma.com/tgjum4xt', time: '18:10–20:00 CET' });
