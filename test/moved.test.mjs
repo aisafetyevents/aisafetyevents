@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { corrections, normalize } from '../lib/normalize.js';
-import { claim, dateWarning, datesTable, leftBehind, openDates, unreported } from '../lib/moved.js';
+import { claim, dateWarning, datesTable, leftBehind, openDates, undisputed, unreported } from '../lib/moved.js';
 import { reportDates } from '../pipeline/report-health.mjs';
 import { mark } from '../pipeline/github.mjs';
 
@@ -32,6 +32,18 @@ test('the only row of a moved event gets the date of the organizer\'s feed', () 
   kept(feed, { ...old, end: '2027-01-12' });
   kept(feed, stored(leeds('2027-01-08'))); // one day off may be the zone
   kept(feed, old, ['luma.com/37s6mwv8', 'luma.com/37s6mwv8']);
+});
+
+test('a disputed date is not corrected, only reported', () => {
+  const old = stored(leeds('2027-01-04'));
+  const now = leeds('2027-01-09', { time: '15:00–16:00 UK time' });
+  const found = corrections(now, feed, [old]);
+  assert.equal(found.fixes.length, 1);
+  assert.deepEqual(undisputed(found, ['luma.com/37s6mwv8']), { fixes: [], drop: [] });
+  assert.deepEqual(undisputed(found, ['luma.com/other']), found);
+  const title = { fixes: [{ row: old, set: { title: 'Cancelled: x' } }], drop: [old] };
+  assert.deepEqual(undisputed(title, ['luma.com/37s6mwv8']), { fixes: title.fixes, drop: [] }, 'a cancellation still counts');
+  assert.equal(openDates([claim(old, now, feed, 'The organizer')], [old]).length, 1);
 });
 
 test('an event people can also join online gets marked so by the organizer\'s calendar', () => {
