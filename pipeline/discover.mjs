@@ -1,67 +1,161 @@
-// Once a week: compares the communities on AISafety.com with sources.json and lists, in one GitHub issue, those with a
-// calendar that is not read yet and those that are new. It proposes; a person or an agent checks and adds them.
-// Usage: node pipeline/discover.mjs (without GITHUB_TOKEN it only prints the list)
+// Once a week, or when started by hand: looks for calendars that sources.json does not have yet and writes them, best
+// first, into one GitHub issue. It proposes; a person or an agent checks and adds them. Three trails lead to a calendar:
+//   communities  the groups on AISafety.com: the address they give, their website and its events page
+//   events       every event on the site that came from a list or was added by hand: the calendar it belongs to
+//   lists        pages that name local groups (LISTS)
+// It also counts how many active communities are read, which is the site's number for coverage.
+// Usage: node pipeline/discover.mjs (without GITHUB_TOKEN, or on a branch, it only prints the list)
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { feedAddress } from './adapters.mjs';
-import { closeIssue, findIssue, saveIssue } from './github.mjs';
+import { blockedPage } from './adapters.mjs';
+import { calendarLinks, each, eventPages, kindOf, likely, resolveAll, sourceKey, weigh } from './leads.mjs';
+import { findIssue, saveIssue } from './github.mjs';
 
-const LIST = 'https://aisafety.com/api/v1/communities';
-const NEW_DAYS = 14;
+const COMMUNITIES = 'https://aisafety.com/api/v1/communities';
+const EVENTS = 'https://aisafetyevents.com/api/events';
+// follow: the pages of single groups that a list links to, where their calendars are.
+const LISTS = [
+  { url: 'https://act.controlai.org/actions/join-a-local-group', follow: /act\.controlai\.org\/groups\/[\w-]+$/ },
+  { url: 'https://pauseai.uk/events', follow: /pauseai\.uk\/(cambridge|leicester|london|manchester|oxford|scotland|west-of-england)$/ },
+  { url: 'https://pauseai.info/communities' },
+  { url: 'https://www.aisafety.com/communities' },
+];
+// Sites with many groups on one host, where a known host says nothing about the group.
+const SHARED = /(^|\.)(luma\.com|lu\.ma|meetup\.com|google\.com|eventbrite\.[a-z.]+|github\.com|linktr\.ee|notion\.(so|site)|substack\.com|lesswrong\.com|effectivealtruism\.org|aisafety\.com|pauseai\.info|facebook\.com)$/;
+const CHAT = /(^|\.)(discord\.(gg|com)|whatsapp\.com|t\.me|telegram\.(me|org)|signal\.(group|me)|slack\.com|facebook\.com|instagram\.com|linkedin\.com|x\.com|twitter\.com|reddit\.com|groups\.google\.com|docs\.google\.com|forms\.gle)$/;
 
-// The kind of source an address can be, or '' when its events have to be found by hand.
-export function kindOf(url) {
-  if (/^https:\/\/(www\.)?(lu\.ma|luma\.com)\/(?!event\/|e\/)[\w-]+/i.test(url)) return 'luma';
-  if (/^https:\/\/(www\.)?meetup\.com\/(?!topics\/|find\/)[\w-]+/i.test(url)) return 'meetup';
-  if (/^https:\/\/calendar\.google\.com\/calendar\//i.test(url)) return 'google';
-  if (/^https:\/\/(www\.)?eventbrite\.[a-z.]+\/o\//i.test(url)) return 'jsonld';
-  return '';
+const hostOf = (url) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return ''; } };
+export const isHttps = (url) => /^https:\/\//.test(url) && Boolean(hostOf(url));
+
+// Looks at every trail. load(url) gives a page's text or throws.
+export async function discover({ communities, events, sources, declined = [], lists = LISTS, today, load }) {
+  const known = new Set([...sources, ...declined].map((s) => sourceKey(s.url)));
+  const own = (list) => new Set(list.map((s) => hostOf(s.url)).filter((h) => h && !SHARED.test(h)));
+  const hosts = own(sources);
+  const refused = own(declined);
+  const active = communities.filter((c) => c?.name && c.activityLevel !== 'Inactive')
+    .map((c) => ({ name: String(c.name), place: c.location || c.scope || '', url: String(c.joinLink || ''), state: '' }));
+  const leads = [];
+
+  await each(active, 6, async (c) => {
+    if (!isHttps(c.url)) { c.state = 'no address'; return; }
+    if (kindOf(c.url)) { leads.push({ url: c.url, via: c.name, site: c.url }); return; }
+    if (hosts.has(hostOf(c.url))) { c.state = 'read'; return; }
+    if (refused.has(hostOf(c.url))) { c.state = 'declined'; return; }
+    if (CHAT.test(hostOf(c.url))) { c.state = 'chat only'; return; }
+    let html;
+    try { html = await load(c.url); } catch (err) { c.state = `not opened: ${err.message}`; return; }
+    if (blockedPage(html)) { c.state = 'not opened: a browser check'; return; }
+    const pages = eventPages(html, c.url);
+    let found = calendarLinks(html);
+    for (const page of pages) found = [...found, ...calendarLinks(await load(page).catch(() => ''))];
+    for (const url of found) leads.push({ url, via: c.name, site: c.url });
+    if (!found.length) c.state = pages.length ? 'events page' : 'no events found';
+    c.page = pages[0] || '';
+  });
+
+  const lost = [];
+  const textOf = (url) => load(url).catch((err) => { lost.push({ url, why: err.message }); return ''; });
+  for (const { url, follow } of lists) {
+    const html = await textOf(url);
+    const pages = follow ? [...new Set([...html.matchAll(/href=["']([^"'#?]+)/g)].map((m) => new URL(m[1], url).href.replace(/\/$/, '')).filter((u) => follow.test(u)))] : [];
+    for (const page of [url, ...pages]) for (const f of calendarLinks(page === url ? html : await textOf(page))) leads.push({ url: f, via: page === url ? `the list on ${hostOf(url)}` : page.replace('https://', ''), ...(page !== url && { site: page }) });
+  }
+
+  const feeds = new Set(sources.filter((s) => s.kind === 'ics').map((s) => s.name));
+  for (const e of events) {
+    const url = String(e.url || '');
+    if (!isHttps(url) || feeds.has(e.source)) continue; // from a calendar that is read
+    if (/\/(event\/evt-|events\/)/.test(url) || kindOf(url)) leads.push(...(/luma\.com|lu\.ma|meetup\.com/.test(url) ? [{ url, via: `event "${e.title}"`, single: true }] : []));
+    else if (/eventbrite\.[a-z.]+\/e\//.test(url)) leads.push(...calendarLinks(await load(url).catch(() => '')).filter((u) => /\/o\//.test(u)).map((u) => ({ url: u, via: `event "${e.title}"`, single: true })));
+  }
+
+  const { open, read, lost: unresolved } = await resolveAll(leads, known, load);
+  lost.push(...unresolved);
+  const calendars = [];
+  await each(open, 4, async (item) => {
+    try { calendars.push({ ...item, via: [...item.via], ...weigh(await load(item.feed), today, { kind: item.kind, url: item.feed }) }); } catch (err) { lost.push({ url: item.url, why: err.message }); }
+  });
+  const waiting = new Set(calendars.flatMap((c) => c.via));
+  for (const c of active) if (!c.state) c.state = read.has(c.name) ? 'read' : waiting.has(c.name) ? 'calendar not read' : 'calendar not opened';
+  calendars.sort((a, b) => Number(likely(b)) - Number(likely(a)) || b.ahead - a.ahead || b.about - a.about);
+  return { active, calendars, lost };
 }
 
-// One key for every way to write the address of a calendar.
-export const sourceKey = (url) => (url.match(/\bcal-\w+/) || url.toLowerCase().match(/meetup\.com\/[\w-]+/) || [url.toLowerCase().replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')])[0];
-
-export async function unread(communities, sources, today, resolve) {
-  const known = new Set(sources.map((s) => sourceKey(s.url)));
-  const calendars = [];
-  const fresh = [];
-  for (const c of communities) {
-    if (!c?.name || c.activityLevel === 'Inactive') continue;
-    const url = String(c.joinLink || '');
-    const item = { name: c.name, place: c.location || c.scope || '', url };
-    const kind = kindOf(url);
-    if (kind) {
-      const feed = kind === 'jsonld' ? url : await resolve({ kind, url }).catch(() => '');
-      if (feed && !known.has(sourceKey(feed))) calendars.push({ ...item, kind });
-    } else if (/^https:/.test(url) && Date.parse(today) - Date.parse(c.dateAdded) < NEW_DAYS * 864e5) fresh.push(item);
-  }
-  return { calendars, fresh };
+// Fetches one page at a time from each site, with a pause between them. Luma refuses a caller that asks too fast; then
+// this waits, and stops asking that site when waiting did not help. Everything ends in time for the issue to be written.
+export function gentle(get, { pause = (ms) => new Promise((done) => setTimeout(done, ms)), now = Date.now, limitMs = 11 * 60000 } = {}) {
+  const cache = new Map();
+  const queue = new Map();
+  const refused = new Map();
+  const until = now() + limitMs;
+  const ask = async (url, site) => {
+    for (let i = 0; ; i++) {
+      if (now() > until) throw new Error('no time left in this run');
+      if ((refused.get(site) || 0) > 2) throw new Error('HTTP 429');
+      await pause(site === 'luma' ? 1200 : 200);
+      const res = await get(url);
+      if (res.status !== 429) {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        refused.delete(site);
+        return res.text();
+      }
+      refused.set(site, (refused.get(site) || 0) + 1);
+      if (i === 2) throw new Error('HTTP 429');
+      await pause(Math.min(Number(res.headers.get('retry-after')) || 30 * (i + 1), 90) * 1000);
+    }
+  };
+  return (url) => {
+    const site = /(^|\.)(luma\.com|lu\.ma)$/.test(new URL(url).host) ? 'luma' : new URL(url).host;
+    if (!cache.has(url)) {
+      const turn = (queue.get(site) || Promise.resolve()).catch(() => {}).then(() => ask(url, site));
+      queue.set(site, turn);
+      cache.set(url, turn);
+    }
+    return cache.get(url);
+  };
 }
 
 const text = (s) => String(s).replace(/[\r\n]+/g, ' ').replace(/[|[\]<`]/g, ' ').replace(/@/g, '@\u200b').trim().slice(0, 120);
-export function discoveryBody({ calendars, fresh }) {
-  const line = (c) => `- ${text(c.name)}${c.place ? `, ${text(c.place)}` : ''}: <${new URL(c.url).href}>`;
-  return [`From the [communities on AISafety.com](https://www.aisafety.com/communities). Written once a week; edits here are overwritten.`,
-    ...(calendars.length ? ['', '**Calendars that are not read yet.** Check that the group is about AI safety, then add the line to `sources.json`:', '',
-      ...calendars.flatMap((c) => [line(c), '  ```json', `  ${JSON.stringify({ name: text(c.name), url: c.url, kind: c.kind })}`, '  ```'])] : []),
-    ...(fresh.length ? ['', `**Added in the last ${NEW_DAYS} days, without a calendar we can read.** Look for an events page:`, '', ...fresh.map(line)] : [])].join('\n');
+const count = (list, state) => list.filter((c) => c.state.startsWith(state)).length;
+
+const reasons = (lost) => Object.entries(Object.groupBy(lost, (l) => text(l.why))).map(([why, list]) => `- ${list.length} links to calendars or events: ${why}, such as <${list[0].url}>`);
+
+export function discoveryBody({ active, calendars, lost }) {
+  const place = (c) => (c.place ? `, ${text(c.place)}` : '');
+  // The calendar of one person, known only for an event that is on the site already, is no lead.
+  const worth = calendars.filter((c) => c.name || !c.single || c.ahead > 1);
+  const good = worth.filter(likely);
+  const other = worth.filter((c) => !likely(c));
+  const unseen = active.filter((c) => c.state === 'no events found');
+  const pages = active.filter((c) => c.state === 'events page');
+  const shut = active.filter((c) => /^(not opened|calendar not opened)/.test(c.state));
+  const read = count(active, 'read');
+  const reachable = active.filter((c) => !/^(no |chat only)/.test(c.state)).length;
+  const from = (c) => `${text(c.via[0])}${c.via.length > 1 ? ` and ${c.via.length - 1} more` : ''}`;
+  const fold = (title, lines) => (lines.length ? ['', `<details><summary>${title} (${lines.length})</summary>`, '', ...lines, '', '</details>'] : []);
+  return [
+    `**Coverage:** ${read} of the ${reachable} active communities on [AISafety.com](https://www.aisafety.com/communities) with an events page or a calendar are read. ${count(active, 'chat only')} more only have a chat or social page, and on the sites of ${count(active, 'no ')} our reader saw no events.`,
+    '', 'Written by "Find new communities"; edits here are overwritten.',
+    ...(good.length ? ['', '**Calendars about AI safety that are not read yet.** Check the group, then add the line to `sources.json`, or put the address under `declined` there with the reason:', '',
+      ...good.flatMap((c) => [`- ${text(c.name || c.via[0])}: ${c.ahead} ahead, ${c.about} of ${c.total} about AI safety. Found through ${from(c)}${c.site ? `, <${c.site}>` : ''}`, '  ```json', `  ${JSON.stringify({ name: text(c.name || c.via[0]), url: c.feed, kind: c.kind === 'jsonld' ? 'jsonld' : 'ics' })}`, '  ```'])] : []),
+    ...fold('Communities with an events page but no calendar', pages.map((c) => `- ${text(c.name)}${place(c)}: <${c.page}>`)),
+    ...fold('Communities on whose site our reader saw no events', unseen.map((c) => `- ${text(c.name)}${place(c)}: <${c.url}>`)),
+    ...fold('Calendars mostly about other things: look for single events', other.map((c) => `- ${text(c.name || c.via[0])}: ${c.ahead} ahead, ${c.about} of ${c.total} about AI safety, <${c.feed}>. Found through ${from(c)}`)),
+    ...fold('Could not be opened', [...shut.map((c) => `- ${text(c.name)}${place(c)}: <${c.url}> (${text(c.state)})`), ...reasons(lost)]),
+  ].join('\n');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const load = async (url) => {
-    const res = await fetch(url, { headers: { 'user-agent': 'aisafetyevents.com calendar (+https://github.com/aisafetyevents/aisafetyevents)' }, signal: AbortSignal.timeout(30000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-    return res.text();
-  };
-  const { data } = JSON.parse(await load(LIST));
+  const load = gentle(async (url) => fetch(url, { headers: { 'user-agent': 'aisafetyevents.com calendar (+https://github.com/aisafetyevents/aisafetyevents)' }, signal: AbortSignal.timeout(20000) }));
+  const { data } = JSON.parse(await load(COMMUNITIES));
   if (!Array.isArray(data) || !data.length) throw new Error('The list of communities is empty');
-  const { sources } = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
-  const found = await unread(data, sources, new Date().toISOString().slice(0, 10), (src) => feedAddress(src, load));
-  const count = found.calendars.length + found.fresh.length;
-  console.log(`${data.length} communities, ${found.calendars.length} calendars not read yet, ${found.fresh.length} new without one\n\n${discoveryBody(found)}`);
-  if (process.env.GITHUB_TOKEN) {
-    const issue = await findIssue('discovery');
-    if (count) await saveIssue(issue, { name: 'discovery', title: 'Communities whose events may be missing', body: discoveryBody(found) });
-    else if (issue) await closeIssue(issue);
+  const live = JSON.parse(await load(EVENTS));
+  const { sources, declined } = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
+  const found = await discover({ communities: data, events: live.events || live, sources, declined, today: new Date().toISOString().slice(0, 10), load });
+  console.log(`${data.length} communities, ${found.calendars.length} calendars not read yet\n\n${discoveryBody(found)}`);
+  for (const c of found.active) console.log(`  community ${c.name} | ${c.state} | ${c.url}`);
+  if (process.env.GITHUB_TOKEN && (process.env.GITHUB_REF_NAME || 'main') === 'main') {
+    await saveIssue(await findIssue('discovery'), { name: 'discovery', title: 'Communities whose events may be missing', body: discoveryBody(found) });
   }
 }

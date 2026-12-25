@@ -23,6 +23,14 @@ test('the page of an event has its facts, its data and the link to the organizer
   assert.deepEqual([data.startDate, data.endDate, data.location.address.addressLocality], ['2027-03-12T18:30', '2027-03-12T20:00', 'Berlin']);
 });
 
+test('an event page adds the event to a calendar, unless it is over or cancelled', () => {
+  const { body } = get({ event: berlin.id });
+  assert.ok(body.includes(`href="/api/events.ics?event=${encodeURIComponent(berlin.id)}"`));
+  assert.ok(body.includes('dates=20270312T173000Z%2F20270312T190000Z'));
+  assert.ok(!get({ event: past.id }).body.includes('Add to calendar'));
+  assert.ok(!get({ event: berlin.id }, [{ ...berlin, title: 'Cancelled: Reading Group' }]).body.includes('Add to calendar'));
+});
+
 test('dates in the event data are what Google asks for', () => {
   const of = (x) => { const d = eventData({ ...berlin, ...x }); return [d.startDate, d.endDate]; };
   assert.deepEqual(of({ time: '' }), ['2027-03-12', '2027-03-12']); // no made-up midnight
@@ -162,4 +170,11 @@ test('page addresses do not clash with the short links of organizations', () => 
   assert.ok(!ORGS.some((o) => ['in', 'event'].includes(o.slug)));
   assert.equal(placePath('USA', 'Washington, DC'), '/in/usa/washington-dc');
   assert.equal(placePath('Sweden', 'Göteborg'), '/in/sweden/goteborg');
+});
+
+test('USA is the first country on the homepage, even when another has more events', () => {
+  const at = (title, country) => make({ title, country, city: '', start: '2027-03-12' });
+  const events = [at('One', 'Germany'), at('Two', 'Germany'), at('Three', 'Austria'), at('Four', 'USA')];
+  const body = homePage(events, NOW);
+  assert.deepEqual([...new Set(body.match(/\/in\/(?:usa|germany|austria)(?=")/g))], ['/in/usa', '/in/germany', '/in/austria']);
 });

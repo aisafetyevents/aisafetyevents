@@ -6,7 +6,8 @@ import { collapseDuplicates, findShiftedDuplicate, rangesOverlap, skippedRows, u
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
 import { accepts } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
-import { claim, datesTable, dateWarning, leftBehind, openDates } from '../lib/moved.js';
+import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
+import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource } from './extract.mjs';
 
 const dry = process.argv.includes('--dry');
@@ -15,6 +16,7 @@ const today = new Date().toISOString().slice(0, 10);
 
 const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
 const never = (cfg.skip || []).map((x) => urlKey(x.url)); // jokes, placeholders and events that are not about AI safety
+const disputed = (cfg.disputed || []).map((x) => urlKey(x.url)); // the organizer gives two dates
 const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
 const loaded = await listFrom(today); // a database failure here should fail the run loudly
@@ -51,13 +53,19 @@ const before = await lastHealth().catch((err) => { console.log('Could not read t
 const health = {};
 const claims = []; // which date each source gives for a row on the site
 
-for (const src of cfg.sources) {
+// Read one after another, the sources would soon need more than the 40 minutes a run has.
+const load = oneAtATime(loadSource);
+const reading = readAhead(cfg.sources, 5, async (src) => {
+  const content = await load(src);
+  const report = {};
+  return { content, report, raw: await extract(src, content, today, undefined, report) };
+});
+
+for (const [i, src] of cfg.sources.entries()) {
   const seen = { upcoming: 0, last: '', problems: [] };
   const listed = [];
   try {
-    const content = await loadSource(src);
-    const report = {};
-    const raw = await extract(src, content, today, undefined, report);
+    const { content, report, raw } = await reading(i);
     seen.problems.push(...(content.problems || []));
     if (report.unanswered?.length) seen.problems.push(`${report.unanswered.length} not judged: ${report.unanswered.slice(0, 5).join('; ')}`);
     const dates = (content.refs ? [...content.refs.values()].flatMap((r) => r.times.filter((t) => !t.cancelled).map((t) => t.lastDay)) : raw.map((r) => r.end || r.start))
@@ -94,7 +102,7 @@ for (const src of cfg.sources) {
       const shown = onePage && existing.some((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)));
       if (!relevant) console.log(`  off  ${e.start} ${e.title}: ${r.reason || 'no reason given'} (${e.url})`);
       if (!relevant && !shown) { stats.filtered++; continue; }
-      const { fixes, drop } = corrections(e, r, existing, pages);
+      const { fixes, drop } = undisputed(corrections(e, r, existing, pages), disputed);
       for (const { row, set } of fixes) {
         console.log(`  fix  ${row.id} (${row.start} ${row.time || 'no time'}): ${JSON.stringify(set)}`);
         if (!dry && !(await correctEvent(row.id, set))) continue;

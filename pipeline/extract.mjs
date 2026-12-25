@@ -254,8 +254,9 @@ let browser;
 // For pages that only show their events after scripts run (Luma calendars, Firebell).
 export async function render(url, tz = 'UTC') {
   const { chromium } = await import('playwright');
-  browser ||= await chromium.launch();
-  const ctx = await browser.newContext({ timezoneId: tz, locale: 'en-US', userAgent: UA });
+  // The promise is kept, so that two pages at a time share one browser. A failed start is tried again for the next page.
+  browser ||= chromium.launch().catch((err) => { browser = undefined; throw err; });
+  const ctx = await (await browser).newContext({ timezoneId: tz, locale: 'en-US', userAgent: UA });
   const page = await ctx.newPage();
   try {
     const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -281,7 +282,7 @@ export async function render(url, tz = 'UTC') {
   }
 }
 export async function closeBrowser() {
-  if (browser) await browser.close();
+  if (browser) await (await browser).close();
 }
 
 // Events checked by hand against the organizer's page. They skip the model.

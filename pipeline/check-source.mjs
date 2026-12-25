@@ -2,7 +2,7 @@
 // Usage: node pipeline/check-source.mjs https://luma.com/your-group ["Name of the group"] [kind]
 import { readFile } from 'node:fs/promises';
 import { loadSource, closeBrowser } from './extract.mjs';
-import { kindOf, sourceKey } from './discover.mjs';
+import { kindOf, sourceKey } from './leads.mjs';
 import { feedAddress } from './adapters.mjs';
 
 const [url, name = 'Name of the group', given] = process.argv.slice(2);

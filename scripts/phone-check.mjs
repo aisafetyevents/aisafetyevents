@@ -137,6 +137,9 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await count(ROWS.length);
     must(await page.locator('#cal-panel').isVisible(), 'the calendar is not the first view');
     must(await page.locator('#cal .dots i').count() > 0, 'no day has a dot');
+    const day = page.locator('.date', { hasText: 'Berlin Reading Group' });
+    must(/Friday, March 12/.test(await day.locator('h3').textContent()), 'the day of an event has no full name');
+    must(/6:30\sPM · Berlin/.test(await day.locator('.at').first().innerText()), 'a phone does not show the time of an event');
     await fits();
   });
   await step('open event', async () => {
@@ -144,6 +147,9 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     const link = page.locator('.ev.open .go');
     await link.waitFor();
     must((await link.getAttribute('href')).startsWith('https://'), 'the event page link is not https');
+    const google = new URL(await page.locator('.ev.open .acts a', { hasText: 'Google Calendar' }).getAttribute('href'));
+    must(/^\d{8}(T\d{6}Z)?\/\d{8}(T\d{6}Z)?$/.test(google.searchParams.get('dates')), 'Google Calendar gets no date');
+    must((await page.locator('.ev.open .acts a', { hasText: 'Apple or Outlook' }).getAttribute('href')).startsWith('/api/events.ics?event='), 'no calendar file for this event');
     await link.scrollIntoViewIfNeeded();
     await fits();
     // Phones share with their own sheet. Here a stand-in keeps the address, which must open the page of this event.
@@ -161,6 +167,8 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('shared online event', async () => {
     await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
     await page.locator('#your-time', { hasText: '22:00' }).waitFor(); // 19:00 PT in New York
+    const google = await page.locator('.save a', { hasText: 'Google' }).getAttribute('href');
+    must(google.includes('dates=20270314T030000Z%2F'), 'the event is not saved at its time'); // before the clocks change that night
     await fits();
   });
   await step('place', async () => {
@@ -196,6 +204,8 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   });
   await step('location sheet', async () => {
     await page.locator('#place-btn').tap();
+    const countries = await page.locator('#place-list button[data-place^="c:"]').evaluateAll((all) => all.map((b) => b.dataset.place.slice(2)));
+    must(countries.join() === 'USA,France,Germany,UK', `the countries are not USA first and then by name: ${countries}`);
     await fits('#place-sheet');
   });
   await step('choose a city', async () => {
@@ -226,7 +236,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits('#place-sheet');
     must(/place=n%3A40\.7/.test(page.url()), 'the city is not in the link');
     await page.locator('#near-city').fill('zzzz');
-    await page.locator('#near-hits', { hasText: 'No country or city' }).waitFor();
+    await page.locator('#near-hits', { hasText: 'Not found' }).waitFor();
     await page.locator('#near-city').fill('');
     await page.locator('#place-list').waitFor();
     await page.keyboard.press('Escape');
