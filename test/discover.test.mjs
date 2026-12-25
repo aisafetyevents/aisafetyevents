@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { discover, discoveryBody } from '../pipeline/discover.mjs';
+import { discover, discoveryBody, gentle } from '../pipeline/discover.mjs';
 import { calendarLinks, eventPages, kindOf, likely, sourceKey } from '../pipeline/leads.mjs';
 
 const ics = (name, ...titles) => ['BEGIN:VCALENDAR', `X-WR-CALNAME:${name}`, ...titles.flatMap((t, i) => ['BEGIN:VEVENT', `UID:evt-${i}@x`, 'DTSTART:20270105T180000Z', 'DTEND:20270105T190000Z', `SUMMARY:${t}`, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n');
@@ -50,8 +50,9 @@ test('a calendar that was turned down is not proposed again', async () => {
 test('calendar addresses are found in links, embeds and page data, without the pages of the service itself', () => {
   assert.deepEqual(calendarLinks(`<a href="https://lu.ma/group?utm=1"> <a href="https://luma.com/discover"> <a href="https://luma.com/user/usr-1">
     "https:\\/\\/api.lu.ma\\/ics\\/get?entity=calendar\\u0026id=cal-9" <a href="webcal://calendar.google.com/calendar/ical/a%40b.com/public/basic.ics">
+    {"cid":"https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fapi.luma.com%2Fics%2Fget%3Fentity%3Dcalendar%26id%3Dcal-8&quot;}
     <iframe src="https://calendar.google.com/calendar/embed?src=c%40d.com&amp;ctz=UTC"> <a href="https://www.meetup.com/Some-Group/events/123/">`), [
-    'https://lu.ma/group', 'https://luma.com/calendar/cal-9', 'https://calendar.google.com/calendar/ical/a%40b.com/public/basic.ics',
+    'https://lu.ma/group', 'https://luma.com/calendar/cal-9', 'https://calendar.google.com/calendar/ical/a%40b.com/public/basic.ics', 'https://luma.com/calendar/cal-8',
     'https://calendar.google.com/calendar/embed?src=c%40d.com&ctz=UTC', 'https://www.meetup.com/Some-Group/events/123/']);
   assert.deepEqual(eventPages('<a href="/">Events</a><a href="/x/events/old">o</a><a href="/events">e</a><a href="https://other.example/events">x</a>', 'https://a.example/'), ['https://a.example/events', 'https://a.example/x/events/old']);
 });
@@ -59,4 +60,30 @@ test('calendar addresses are found in links, embeds and page data, without the p
 test('addresses are told apart by the kind of calendar behind them', () => {
   assert.deepEqual(['https://luma.com/mox', 'https://www.meetup.com/x/', 'https://calendar.google.com/calendar/embed?src=a', 'https://www.eventbrite.co.uk/o/x-1', 'https://luma.com/event/evt-1', 'https://discord.gg/x'].map(kindOf), ['luma', 'meetup', 'google', 'jsonld', '', '']);
   assert.equal(sourceKey('https://www.meetup.com/Some-Group/events/'), sourceKey('https://www.meetup.com/some-group/events/ical/'));
+});
+
+test('single events only lead to a calendar when the page names none', () => {
+  assert.deepEqual(calendarLinks('https://luma.com/abc12345 https://luma.com/caish'), ['https://luma.com/caish']);
+  assert.deepEqual(calendarLinks('https://luma.com/abc12345 https://luma.com/abc12346 https://luma.com/abc12347').length, 2);
+});
+
+test('a site that asks for fewer requests is left alone after waiting, and others go on', async () => {
+  let asked = 0;
+  const waits = [];
+  const load = gentle(async (url) => {
+    if (!url.includes('luma.com')) return new Response('fine');
+    asked++;
+    return new Response('', { status: 429, headers: { 'retry-after': '7' } });
+  }, { pause: async (ms) => { waits.push(ms); } });
+  const answers = await Promise.allSettled(['https://luma.com/a', 'https://luma.com/b', 'https://api.lu.ma/c', 'https://other.example/'].map(load));
+  assert.deepEqual(answers.map((a) => a.status), ['rejected', 'rejected', 'rejected', 'fulfilled']);
+  assert.equal(asked, 3);
+  assert.ok(waits.includes(7000));
+});
+
+test('no request is made once the time is up', async () => {
+  let clock = 0;
+  const load = gentle(async () => { clock += 100; return new Response('x'); }, { pause: async () => {}, now: () => clock, limitMs: 50 });
+  assert.equal(await load('https://a.example/1'), 'x');
+  await assert.rejects(load('https://a.example/2'), /no time left/);
 });
