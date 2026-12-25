@@ -201,6 +201,8 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   });
   await step('location sheet', async () => {
     await page.locator('#place-btn').tap();
+    const countries = await page.locator('#place-list button[data-place^="c:"]').evaluateAll((all) => all.map((b) => b.dataset.place.slice(2)));
+    must(countries.join() === 'USA,France,Germany,UK', `the countries are not USA first and then by name: ${countries}`);
     await fits('#place-sheet');
   });
   await step('choose a city', async () => {
@@ -231,7 +233,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits('#place-sheet');
     must(/place=n%3A40\.7/.test(page.url()), 'the city is not in the link');
     await page.locator('#near-city').fill('zzzz');
-    await page.locator('#near-hits', { hasText: 'No country or city' }).waitFor();
+    await page.locator('#near-hits', { hasText: 'Not found' }).waitFor();
     await page.locator('#near-city').fill('');
     await page.locator('#place-list').waitFor();
     await page.keyboard.press('Escape');
