@@ -189,6 +189,11 @@
     { "url": "https://aisnet.org/conferences/the-international-conference-on-information-systems/", "why": "ICIS 2028: a general conference on information systems" },
     { "url": "https://www.lesswrong.com/events/Cw5CCz2JgHCqRK5bH/vibecoding-schelling-meetup-1", "why": "Vibecoding Schelling Meetup: building software with AI, nothing on AI safety" },
     { "url": "https://www.lesswrong.com/events/qeBpLH2wdAtpS7ddx/january-thought-gym-noon-3pm", "why": "January Thought Gym: short talks of a rationality group, nothing on AI safety" },
-    { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" }
+    { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
+    { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
+    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
+  ],
+  "disputed": [
+    { "url": "https://luma.com/qagd17bp", "why": "Concentración contra la extinción por IA, Madrid: the feed says 13 March 2027, the text of the page says 17 April. Waiting for PauseAI en Español" }
   ]
 }
