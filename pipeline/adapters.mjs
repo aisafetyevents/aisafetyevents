@@ -88,6 +88,27 @@ export function entriesFeed(body, { tz = '', home = '', today = utcToday() } = {
   })), { today, tz: validZone(tz), home: validZone(home) });
 }
 
+// AISafety.com's lists of events and training (https://aisafety.com/developers). People there choose every entry, so all of
+// them belong on the site. With one REF for each entry, the run can tell when one was passed over. An entry without a day,
+// such as "May 2027", is only named, because an event needs a date.
+export function catalogFeed(body, { home = '', today = utcToday() } = {}) {
+  let rows;
+  try { ({ data: rows } = JSON.parse(body)); } catch { /* not JSON */ }
+  if (!Array.isArray(rows)) throw new Error('The answer is not a list of entries');
+  const named = rows.filter((x) => x?.name);
+  const dated = named.filter((x) => isoTime(x.startDate));
+  const word = (x) => [].concat(x ?? []).join(', ');
+  const undated = named.filter((x) => !dated.includes(x)).map((x) => `${clean(x.name, 100)} (${clean(x.datesApprox, 40) || 'no date'})`);
+  const content = feedOf('LISTED EVENTS:', dated.map((x) => ({
+    title: x.name, start: { day: isoTime(x.startDate).day }, end: isoTime(x.endDate) && { day: isoTime(x.endDate).day },
+    location: word(x.location), host: word(x.host), url: x.url,
+    // The list calls it "Online", "In person" or "Hybrid".
+    format: (word(x.mode).toLowerCase().replace('-', ' ').match(/hybrid|in person|online/) || [''])[0],
+    about: `TYPE: ${word(x.type)}. APPLY BY: ${String(x.applicationsClose || '').slice(0, 10)}. ${word(x.description)}`,
+  })), { today, home });
+  return { ...content, undated, note: `${content.note}${undated.length ? `, ${undated.length} without a day` : ''}` };
+}
+
 // LessWrong and the EA Forum run related software with a public GraphQL API. Their event pages load a few events at a
 // time, and the EA Forum shows a browser check to the page reader, so neither can be read as a page.
 // The EA Forum team put this exact name on its allow list (24 December 2026), so do not change it or add to it.
