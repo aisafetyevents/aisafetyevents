@@ -30,7 +30,7 @@ A calendar of AI safety events worldwide. One page, a few small API routes, a Po
 
 ## Running the pipeline
 
-- It runs about four times a day on its own (`.github/workflows/ingest.yml`). GitHub leaves out many scheduled runs, so the schedule tries every hour, and a try reads only when the last real read started more than 5¼ hours ago. A run whose job "ingest" was skipped read nothing.
+- It runs about four times a day on its own (`.github/workflows/ingest.yml`). GitHub leaves out many scheduled runs, so the schedule tries every hour, every merge into `main` counts as a try too, and a try reads only when the last real read started more than 5¼ hours ago. A run whose job "ingest" was skipped read nothing.
 - Run it by hand from the Actions tab: "Ingest events", Run workflow. Tick "Dry run" to see what it would add without writing. A dry run also lists every row on the site (`live`) and the rows that look like one event (`twin`).
 - Dates and times: `lib/time.js` works them out from the exact times in calendar feeds. In `sources.json`, give a source a `tz` when all its events are in one place.
 - Calendars that are only about AI safety: `"all": true` in `sources.json` lists every event of the source, without the relevance check. `city` and `country` are used for its in-person events that do not give a place yet.

@@ -5,6 +5,9 @@ on:
     # A try every hour, because GitHub leaves out many scheduled runs. The job "due" lets one through about every
     # six hours, so the sources are still read about 4 times a day.
     - cron: '23 * * * *'
+  # GitHub can hold a schedule back for hours, but a push starts at once. So a merge counts as a try too.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry:
@@ -28,9 +31,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A run started by hand always reads. A scheduled one reads when the last real read started over 5¼ hours ago.
+          # A run started by hand always reads. A scheduled one, or a merge, reads when the last real read started over 5¼ hours ago.
           read=true
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ingest-started&per_page=1" --jq '.artifacts[0].created_at // empty')
             echo "Last real read: ${last:-none on record}"
             if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 18900 ]; then read=false; fi
