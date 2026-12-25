@@ -171,3 +171,10 @@ test('page addresses do not clash with the short links of organizations', () => 
   assert.equal(placePath('USA', 'Washington, DC'), '/in/usa/washington-dc');
   assert.equal(placePath('Sweden', 'Göteborg'), '/in/sweden/goteborg');
 });
+
+test('USA is the first country on the homepage, even when another has more events', () => {
+  const at = (title, country) => make({ title, country, city: '', start: '2027-03-12' });
+  const events = [at('One', 'Germany'), at('Two', 'Germany'), at('Three', 'Austria'), at('Four', 'USA')];
+  const body = homePage(events, NOW);
+  assert.deepEqual([...new Set(body.match(/\/in\/(?:usa|germany|austria)(?=")/g))], ['/in/usa', '/in/germany', '/in/austria']);
+});

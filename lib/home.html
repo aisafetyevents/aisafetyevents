@@ -341,8 +341,7 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
   <div class="card sheet" id="place-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="place-sheet-title">
     <h2 id="place-sheet-title">Choose a location</h2>
     <div class="near">
-      <label for="near-city">Country or city</label>
-      <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Search any country or city">
+      <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Search" aria-label="Search locations">
       <div class="near-hits" id="near-hits" aria-live="polite" hidden></div>
       <div class="near-range" id="near-range" hidden>
         <label for="near-km">How far would you go? <span id="near-text"></span></label>
@@ -639,7 +638,8 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
       var c=by[e.country]||(by[e.country]={n:0,cities:{}});c.n++;
       if(e.city)c.cities[e.city]=(c.cities[e.city]||0)+1;
     });
-    var names=Object.keys(by).sort(function(a,b){return a.localeCompare(b)});
+    // USA first, the rest by name.
+    var names=Object.keys(by).sort(function(a,b){return (b==='USA')-(a==='USA')||a.localeCompare(b)});
     var key=names.map(function(n){return n+by[n].n+Object.keys(by[n].cities).join()}).join('|');
     $('inc-online').checked=state.incOnline;
     $('inc-online').disabled=state.place==='@online';
@@ -870,7 +870,7 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
       return n===nearAsk?hits:[];
     };
     return fetch('/api/cities?q='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-      .then(function(d){return show(d,'No country or city with that name. Try a larger city nearby.')})
+      .then(function(d){return show(d,'Not found. Try a larger city nearby.')})
       .catch(function(){return show({},'The search could not load. Try again.')});
   }
   function pickNear(c){
@@ -888,7 +888,7 @@ main{max-width:70rem;margin:0 auto;padding:.6rem 1.5rem 4rem}
     var n=upcoming().filter(function(e){return isIrl(e)&&isAt(e,state.place)}).length;
     $('near-km').value=i;$('near-km').setAttribute('aria-valuetext',farText(spot.km));
     $('near-text').textContent=farText(spot.km);
-    $('near-count').textContent=(n?plural(n):'No events')+' in person within '+farText(spot.km)+' of '+spot.name.split(',')[0];
+    $('near-count').textContent=(n?plural(n):'No events')+' in person';
   }
   $('near-city').addEventListener('input',function(){
     var q=this.value.trim();clearTimeout(nearTimer);nearAsk++;
