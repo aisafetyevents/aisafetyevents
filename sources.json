@@ -1,5 +1,5 @@
 {
-  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed, luma / meetup / google = the public address of a Luma calendar, a Meetup group or a Google calendar (its feed is found on each run), forum = LessWrong or EA Forum (read through its API), jsonld = page with event data for search engines, such as an Eventbrite organizer page (https://www.eventbrite.com/o/...), json = JSON API, file = data/found.json (single events checked by hand). tz = IANA zone, only when every event of the source is in one place; a render source is also read in that zone. home = IANA zone of the organizer, for online events whose place is not clear. RSS feeds work as html. JSON responses are also detected automatically. Under declined: calendars that were looked at and do not belong here, so that \"Find new communities\" does not propose them again.",
+  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed, luma / meetup / google = the public address of a Luma calendar, a Meetup group or a Google calendar (its feed is found on each run), forum = LessWrong or EA Forum (read through its API), jsonld = page with event data for search engines, such as an Eventbrite organizer page (https://www.eventbrite.com/o/...), json = JSON API, catalog = a list from AISafety.com's API (every entry with a day goes on the site, and one that was taken off shows in \"Source health\"), file = data/found.json (single events checked by hand). tz = IANA zone, only when every event of the source is in one place; a render source is also read in that zone. home = IANA zone of the organizer, for online events whose place is not clear. RSS feeds work as html. JSON responses are also detected automatically. Under declined: calendars that were looked at and do not belong here, so that \"Find new communities\" does not propose them again.",
   "sources": [
     { "name": "Checked by hand", "url": "https://github.com/aisafetyevents/aisafetyevents/blob/main/data/found.json", "path": "data/found.json", "kind": "file" },
     { "name": "Firebell", "url": "https://firebell.ai/#calendar", "kind": "render", "tz": "America/Los_Angeles" },
@@ -14,8 +14,8 @@
     { "name": "BlueDot Impact", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-4g8MKXGW8nmoHby", "kind": "ics", "all": true },
     { "name": "AI Safety Awareness Project", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-wh9UuDcw3cszNr8", "kind": "ics", "all": true },
     { "name": "Trajectory Labs Toronto", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Kl3Rp17RAiMPSC5", "kind": "ics", "home": "America/Toronto", "all": true },
-    { "name": "AISafety.com events", "url": "https://aisafety.com/api/v1/events", "kind": "json" },
-    { "name": "AISafety.com training", "url": "https://aisafety.com/api/v1/training", "kind": "json" },
+    { "name": "AISafety.com events", "url": "https://aisafety.com/api/v1/events", "kind": "catalog", "all": true },
+    { "name": "AISafety.com training", "url": "https://aisafety.com/api/v1/training", "kind": "catalog", "all": true },
     { "name": "LessWrong events", "url": "https://www.lesswrong.com/upcomingEvents", "kind": "forum", "strict": true },
     { "name": "EA Forum events", "url": "https://forum.effectivealtruism.org/events", "kind": "forum", "strict": true },
     { "name": "AI Safety Aachen (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/dae098c2b2bee1021376a1b31b0f124af5e74a6e00d3b23a61deaa744f71e0f3%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "Europe/Berlin" },
@@ -72,6 +72,8 @@
     { "name": "Zurich AI Safety", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-jsHCkgSvHjHTPe9", "kind": "ics", "home": "Europe/Zurich", "all": true },
     { "name": "allai.events AI safety", "url": "https://allai.events/ai-safety-events", "kind": "render" },
     { "name": "AI Conference Finder", "url": "https://aiconferencefinder.com/topics/ai-safety/", "kind": "html", "strict": true },
+    { "name": "AI Conference Finder, ethics and policy", "url": "https://aiconferencefinder.com/topics/ai-ethics-policy/", "kind": "html", "strict": true },
+    { "name": "ethics.ai", "url": "https://ethics.ai/events", "kind": "html", "strict": true },
     { "name": "Indybay calendar", "url": "https://www.indybay.org/calendar", "kind": "html", "strict": true },
     { "name": "Oxford AI Safety Initiative", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DHDqG0MO3oCfI6E", "kind": "ics", "home": "Europe/London", "all": true },
     { "name": "Cambridge AI Safety Hub", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-4TNl4yi3sVEcAO5", "kind": "ics", "home": "Europe/London", "all": true },
@@ -226,7 +228,11 @@
     { "name": "Cambridge ControlAI Citizen Group (Meetup ICS)", "url": "https://www.meetup.com/cambridge-control-ai-citizen-group/events/ical/", "kind": "ics", "tz": "Europe/London", "all": true },
     { "name": "Humans in Control - Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/humans-in-control-los-angeles/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
     { "name": "AI Safety Nigeria", "url": "https://aisafetynigeria.com/new-events/", "kind": "html", "tz": "Africa/Lagos" },
-    { "name": "AI Safety Saarland, bootcamp", "url": "https://ais-saarland.org/bootcamp/", "kind": "html", "tz": "Europe/Berlin", "city": "Saarbrücken", "country": "Germany" }
+    { "name": "AI Safety Saarland, bootcamp", "url": "https://ais-saarland.org/bootcamp/", "kind": "html", "tz": "Europe/Berlin", "city": "Saarbrücken", "country": "Germany" },
+    { "name": "AI Safety Nepal (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-IXGPhFXYHvVDMQ5", "kind": "ics", "tz": "Asia/Kathmandu", "all": true },
+    { "name": "AnToàn.AI (AI Safety Vietnam) (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-f2TRibQNkmiV80i", "kind": "ics", "tz": "Asia/Ho_Chi_Minh", "all": true },
+    { "name": "AI Safety Aotearoa Wellington (Meetup ICS)", "url": "https://www.meetup.com/wellington-ai-risk-and-ethics-meetup/events/ical/", "kind": "ics", "home": "Pacific/Auckland", "all": true },
+    { "name": "AI Safety Awareness Group Detroit (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-detroit/events/ical/", "kind": "ics", "home": "America/Detroit", "all": true }
   ],
   "skip": [
     { "url": "https://calendar.google.com/calendar/event?eid=MjFscGRmNDdhNWIwdDRjcmZrbmIwaDkzOW0gZGFlMDk4YzJiMmJlZTEwMjEzNzZhMWIzMWIwZjEyNGFmNWU3NGE2ZTAwZDNiMjNhNjFkZWFhNzQ0ZjcxZTBmM0Bn", "why": "Catalyst Hackathon (placeholder), Aachen: its own title says that it is not settled" },
@@ -247,6 +253,13 @@
     { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
   ],
   "declined": [
+    { "url": "https://pivotal-conference-tracker.vercel.app/", "why": "Pivotal's conference tracker: mostly general machine learning conferences, with dates that an AI collected and the page calls not fully verified" },
+    { "url": "https://aifirstsummits.com/topics/ai-safety-policy", "why": "AI First Summits: business summits; its AI safety events are all read from their organizers, and it would list one of them twice" },
+    { "url": "https://aipressroom.com/events-calendar/ai-safety/", "why": "AI Pressroom: business and vendor events, none on AI safety among the 30 ahead" },
+    { "url": "https://allai.events/ai-governance-events", "why": "allai.events, AI governance: 371 mostly commercial events, some with two different dates on one page. Its AI safety page is read" },
+    { "url": "https://www.ai-redteam.com/calendar/", "why": "AI Red Team: business and security conferences; the two on our subject (SaTML, FAccT) are read already" },
+    { "url": "https://aiworkshoptracker.com/", "why": "AI Workshop Tracker: gives submission deadlines, not the days of the workshops" },
+    { "url": "https://aisafetyeventsandtraining.substack.com/", "why": "AI Safety Events & Training: AISafety.com's newsletter, whose own list is read in full" },
     { "url": "https://www.enais.co/events", "why": "European Network for AI Safety: its page only embeds an empty table and sends visitors to AISafety.com, which is read" },
     { "url": "https://www.yaleaipolicy.org/events", "why": "Yale AI Policy Initiative: the page has not changed since 2025" },
     { "url": "https://www.eatilburg.nl/calendar", "why": "Tilburg AI Safety Initiative: the page has not changed since 2023" },
