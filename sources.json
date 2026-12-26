@@ -232,7 +232,11 @@
     { "name": "AI Safety Nepal (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-IXGPhFXYHvVDMQ5", "kind": "ics", "tz": "Asia/Kathmandu", "all": true },
     { "name": "AnToàn.AI (AI Safety Vietnam) (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-f2TRibQNkmiV80i", "kind": "ics", "tz": "Asia/Ho_Chi_Minh", "all": true },
     { "name": "AI Safety Aotearoa Wellington (Meetup ICS)", "url": "https://www.meetup.com/wellington-ai-risk-and-ethics-meetup/events/ical/", "kind": "ics", "home": "Pacific/Auckland", "all": true },
-    { "name": "AI Safety Awareness Group Detroit (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-detroit/events/ical/", "kind": "ics", "home": "America/Detroit", "all": true }
+    { "name": "AI Safety Awareness Group Detroit (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-detroit/events/ical/", "kind": "ics", "home": "America/Detroit", "all": true },
+    { "name": "AI Safety Awareness Group Irvine (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-irvine/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
+    { "name": "AI Safety Awareness Group Oakland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-oakland/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
+    { "name": "AI Safety Awareness Group Omaha (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-omaha/events/ical/", "kind": "ics", "home": "America/Chicago", "all": true },
+    { "name": "RESI Reading Group on AI Safety", "url": "https://resi-ai-safety.github.io/reading-group/", "kind": "html", "tz": "America/New_York" }
   ],
   "skip": [
     { "url": "https://calendar.google.com/calendar/event?eid=MjFscGRmNDdhNWIwdDRjcmZrbmIwaDkzOW0gZGFlMDk4YzJiMmJlZTEwMjEzNzZhMWIzMWIwZjEyNGFmNWU3NGE2ZTAwZDNiMjNhNjFkZWFhNzQ0ZjcxZTBmM0Bn", "why": "Catalyst Hackathon (placeholder), Aachen: its own title says that it is not settled" },
@@ -248,6 +252,7 @@
     { "url": "https://aisnet.org/conferences/the-international-conference-on-information-systems/", "why": "ICIS 2028: a general conference on information systems" },
     { "url": "https://www.lesswrong.com/events/Cw5CCz2JgHCqRK5bH/vibecoding-schelling-meetup-1", "why": "Vibecoding Schelling Meetup: building software with AI, nothing on AI safety" },
     { "url": "https://www.lesswrong.com/events/qeBpLH2wdAtpS7ddx/january-thought-gym-noon-3pm", "why": "January Thought Gym: short talks of a rationality group, nothing on AI safety" },
+    { "url": "https://www.lesswrong.com/events/S5EwkcYnnoib73aDD/december-29-meetup-estimation-game-pause-talking-about-ai", "why": "December 29 meetup, Riga: the title means a break from talking about AI; the page says the topics are non-AI" },
     { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
     { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
     { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
