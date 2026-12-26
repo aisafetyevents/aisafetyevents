@@ -4,13 +4,14 @@ A calendar of AI safety events worldwide. One page, a few small API routes, a Po
 
 ## How it works
 
-- `lib/home.html`, `api/home.js`: the homepage. The file is the calendar, which loads its events from `/api/events`. The server adds links to the places and the next events to it (`homePage` in `lib/pages.js`), so that search engines find them. If the database does not answer, the page comes without them.
+- `lib/home.html`, `api/home.js`: the homepage. The file is the calendar, which loads its events from `/api/events`. The server adds links to the next events to its footer (`homePage` in `lib/pages.js`), so that search engines find them. The places are one link there, to `/in/world`. If the database does not answer, the page comes without them.
 - `public/time.js`: shows online events in the visitor's time zone, or in the one they choose. Events in a city keep the time there.
 - `api/cities.js` and `lib/geo.js`: the location search: any country, US state or city, in one box. `stateOf` gives an event in the USA its state, for the location list and for places such as `s:USA|California`. City locations are in `lib/cities.js`, made from GeoNames by `scripts/cities.mjs`, so no outside service sees what a visitor types.
 - `api/events.js`: published events as JSON.
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar. With `event=<id>` it is that one event, for the buttons that add it to a calendar. `eventTimes` in `lib/calendar.js` decides everywhere whether an event is saved with its hours or as whole days.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
 - `lib/event-link.js`: events from a Google Calendar lead to the group's own website, because phones open Google's event pages in an app that cannot show them. A new Google Calendar in `sources.json` needs its group's page there; `npm test` fails until it is there.
+- `lib/geo.js`: where cities are, and where the group behind an online event is. With a place chosen, the page separates online events from groups in that region from those worldwide. A group's place comes only from its name, or from a chapter named at the start of the title; `from` in `/api/events` has it.
 - `lib/pages.js`, `api/page.js`: pages written on the server, so that search engines and link previews can read them. `/event/<id>` is one event, `/in/germany` and `/in/germany/berlin` are places, `/in/online` and `/in/world` are lists, and `/sitemap.xml` names them all. `vercel.json` sends these addresses there, and every address that does not exist, which gets a page with status 404.
 - `api/feedback.js`: the feedback link at the bottom of every page. It emails the message to the owner and stores only a hash and a time, for its limits.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.

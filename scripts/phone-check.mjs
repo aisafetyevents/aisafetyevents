@@ -194,13 +194,41 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
       return page.locator('#list .name, #list h3').allInnerTexts();
     };
     const second = (await names('2027-03-17')).join(' | ');
-    must(/Evening Talk.*Already under way.*Three Day Conference/.test(second), `the second day of the conference lists: ${second}`);
+    must(/Evening Talk.*Three Day Conference/.test(second) && !/Already under way/.test(second), `the second day of the conference lists: ${second}`);
     const last = (await names('2027-03-18')).join(' | ');
-    must(/Already under way.*Three Day Conference/.test(last), `a day with nothing of its own lists: ${last}`);
+    must(/Three Day Conference/.test(last) && !/Nothing starts/.test(last), `the last day of the conference lists: ${last}`);
     const first = (await names('2027-03-16')).join(' | ');
     must(/Three Day Conference/.test(first) && !/Already under way/.test(first), `the first day of the conference lists: ${first}`);
     await fits();
     await page.locator('[data-day="2027-03-16"]').tap();
+  });
+  await step('in person first', async () => {
+    const rows = [...ROWS, event({ title: 'Morning Call', start: '2027-03-12', online: true, time: '08:00 ET', organizer: 'PauseAI Sverige' }),
+      event({ title: 'Berlin Lunch Call', start: '2027-03-12', online: true, time: '09:00 ET', organizer: 'AI Safety Berlin' }),
+      event({ title: 'Conference Day Call', start: '2027-03-17', online: true, time: '08:00 ET', organizer: 'BlueDot Impact' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
+    const names = async (within = '#list') => (await page.locator(`${within} .name, ${within} .part, ${within} .grp h3`).allInnerTexts()).join('|');
+    const is = async (want, within) => { const got = await names(within); must(got === want, `the list is ${got} and not ${want}`); };
+    await open('/?place=');
+    must(/^Berlin Reading Group\|Morning Call\|Berlin Lunch Call\|/.test(await names()), `an online call stands above an event in person: ${await names()}`);
+    must(await page.locator('#list .ev.irl').count() === ROWS.length - 1, 'not every event in person has its own look');
+    const fill = (name) => page.locator('#list .ev', { hasText: name }).evaluate((n) => getComputedStyle(n).backgroundColor);
+    must(await fill('Berlin Reading Group') !== await fill('Morning Call'), 'in person and online look the same');
+    await page.locator('[data-day="2027-03-17"]').tap();
+    await is('Wednesday|Evening Talk|Three Day Conference|Conference Day Call'); // the conference is on its second day
+    // With a place chosen: in person there, then online by groups there, then online from anywhere.
+    await open('/?place=c:Germany');
+    await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call|Weekly Online Call|Three Day Conference|Conference Day Call');
+    await page.screenshot({ path: `${OUT}/${label}-parts.png`, fullPage: true });
+    await fits();
+    await page.locator('[data-day="2027-03-12"]').tap();
+    await is('Friday|In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call');
+    await open('/?view=list&place=c:Sweden');
+    must(/^Online, in this region\|Morning Call\|Online, worldwide\|/.test(await names()), `the list for Sweden is ${await names()}`);
+    await open('/?place=p:Germany%7CMunich');
+    must(!/this region/.test(await names()), 'a call of a group in Berlin counts as one in Munich');
+    await page.unroute('**/api/events');
+    await open('/?place=');
   });
   await step('location sheet', async () => {
     await page.locator('#place-btn').tap();
@@ -285,10 +313,10 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
       event({ title: 'Madrid Meetup', start: '2027-05-06', city: 'Madrid', country: 'Spain', time: '19:00 CEST' }), event({ title: 'Madrid Talk', start: '2027-05-20', city: 'Madrid', country: 'Spain' })];
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
     await open('/?place=c:Spain'); // March has only online events for Spain
-    const next = page.locator('.next');
+    const next = page.locator('.ahead');
     await next.locator('h3', { hasText: 'Next in person in Spain' }).waitFor();
     must((await next.locator('.name').allInnerTexts()).join() === 'Madrid Meetup', 'the next event that is not cancelled does not stand alone above the month');
-    must(await page.locator('#list > :first-child.next').count() === 1, 'the next event does not come first');
+    must(await page.locator('#list > :first-child.ahead').count() === 1, 'the next event does not come first');
     await fits();
     await next.locator('.link', { hasText: 'See May' }).tap();
     must(/May 2027/.test(await page.locator('#cal-panel').innerText()), 'the link does not open the month of the event');
@@ -306,13 +334,13 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('next event at a place in the list', async () => {
     const rows = [...ROWS, event({ title: 'Madrid Meetup', start: '2027-05-06', city: 'Madrid', country: 'Spain', time: '19:00 CEST' })];
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
-    const next = page.locator('.next');
+    const next = page.locator('.ahead');
     await open('/?view=list&place=c:Spain'); // two online events stand before the one in Madrid
     must(await next.count() === 0, 'the list announces an event that is near its top');
     for (const day of [18, 19, 20, 21, 22]) rows.push(event({ title: `Call ${day}`, start: `2027-03-${day}`, online: true }));
     await open('/?view=list&place=c:Spain');
     must((await next.locator('.name').allInnerTexts()).join() === 'Madrid Meetup', 'the list does not begin with the next event in Spain');
-    must(await page.locator('#list > :first-child.next').count() === 1, 'the next event does not stand above the list');
+    must(await page.locator('#list > :first-child.ahead').count() === 1, 'the next event does not stand above the list');
     must(await next.locator('.grp .link').count() === 0, 'the list offers to open a month');
     await fits();
     await page.unroute('**/api/events');
@@ -354,15 +382,15 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('h1', { hasText: 'Not listed' }).waitFor();
     await fits();
   });
-  await step('places on the homepage', async () => {
+  await step('end of the homepage', async () => {
     await open('/');
     must(await page.locator('h1:visible').count() === 1, 'the calendar does not have one heading');
-    await page.locator('.by-place summary').tap();
-    must(await page.locator('.by-place li').count() === ROWS.length, 'the plain list does not have the next events');
-    await page.locator('.by-place').scrollIntoViewIfNeeded();
+    await page.locator('#next-events summary').tap();
+    must(await page.locator('#next-events li').count() === ROWS.length, 'the plain list does not have the next events');
+    await page.locator('#next-events').scrollIntoViewIfNeeded();
     await fits();
-    await page.locator('.by-place a', { hasText: 'Germany' }).first().tap();
-    await page.locator('h1', { hasText: 'in Germany' }).waitFor();
+    await page.locator('footer a', { hasText: 'Events by place' }).tap();
+    await page.locator('h1', { hasText: 'worldwide' }).waitFor();
     await open('/');
   });
   await step('post an event', async () => {
