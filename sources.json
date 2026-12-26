@@ -256,7 +256,8 @@
     { "url": "https://www.lesswrong.com/events/S5EwkcYnnoib73aDD/december-29-meetup-estimation-game-pause-talking-about-ai", "why": "December 29 meetup, Riga: the title means a break from talking about AI; the page says the topics are non-AI" },
     { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
     { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
-    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
+    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
+    { "url": "https://law.stanford.edu/event/stanford-ai-blockchain-governance-summit-2027/", "why": "Stanford AI & Blockchain Governance Summit 2027: its page only speaks of blockchain governance" }
   ],
   "declined": [
     { "url": "https://pivotal-conference-tracker.vercel.app/", "why": "Pivotal's conference tracker: mostly general machine learning conferences, with dates that an AI collected and the page calls not fully verified" },
