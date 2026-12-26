@@ -476,6 +476,20 @@ test('a page whose answer stays broken is asked in smaller and smaller pieces', 
   assert.deepEqual([...new Set(found.map((r) => r.title))].length, 300);
 });
 
+test('a piece of a page that the model never answers is reported, and the rest is read', async () => {
+  const text = Array.from({ length: 300 }, (_, i) => `Event ${i} ${'x'.repeat(180)}`).join('\n');
+  const ask = async (_, user) => {
+    if (user.includes('Event 150 ')) JSON.parse('{');
+    return { events: [...user.matchAll(/Event (\d+) /g)].map((m) => ({ title: m[1], start: '2027-01-08' })) };
+  };
+  const report = {};
+  const found = await extract({}, text, '2027-01-01', ask, report);
+  assert.ok(found.length > 270 && found.length < 300);
+  assert.equal(report.unread.length, 1);
+  assert.match(report.unread[0], /^Event 1\d\d x+$/);
+  await assert.rejects(extract({}, text, '2027-01-01', async () => JSON.parse('{')), SyntaxError, 'nothing could be read');
+});
+
 test('an answer without any JSON counts as a broken one, a refusal does not', async () => {
   const { fetch: real } = globalThis;
   const key = process.env.ANTHROPIC_API_KEY;
