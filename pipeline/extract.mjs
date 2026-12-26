@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { askJson, POLICY, STRICT } from '../lib/llm.js';
 import { isUtc, localTimes, parseIcsTime, validZone, wallClock } from '../lib/time.js';
 import { dayOf, endOf, occurrences } from '../lib/recur.js';
-import { blockedPage, entriesFeed, feedAddress, forumFeed, refusal, structuredFeed } from './adapters.mjs';
+import { blockedPage, catalogFeed, entriesFeed, feedAddress, forumFeed, refusal, structuredFeed } from './adapters.mjs';
 
 // Browser UA so calendar sites that expect a normal browser still return the public page.
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -317,6 +317,7 @@ export async function loadSource(src) {
   if (src.kind === 'render') return render(src.url, tz || 'UTC');
   if (src.kind === 'forum') return forumFeed(src.url, get, { home });
   if (src.kind === 'entries') return entriesFeed(await getText(src.url), { tz, home });
+  if (src.kind === 'catalog') return catalogFeed(await getText(src.url), { home });
   if (src.kind === 'jsonld') return structuredFeed(await getText(src.url), { tz, home, base: src.url });
   if (['luma', 'meetup', 'google'].includes(src.kind)) {
     const feed = await feedAddress(src, getText);

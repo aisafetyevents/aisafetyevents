@@ -10,7 +10,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { listedEvents } from '../lib/listed.js';
 import { answer, homePage } from '../lib/pages.js';
-import { suggest, suggestCountries } from '../lib/geo.js';
+import { suggest, suggestCountries, suggestStates } from '../lib/geo.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import ORGS from '../orgs.js';
 
@@ -48,7 +48,7 @@ const server = createServer(async (req, res) => {
   if (pathname === '/api/cities') {
     const q = searchParams.get('q') || '';
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ countries: suggestCountries(q), cities: suggest(q) }));
+    return res.end(JSON.stringify({ countries: suggestCountries(q), states: suggestStates(q), cities: suggest(q) }));
   }
   if (pathname === '/api/feedback') {
     let body = '';
@@ -228,9 +228,48 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   });
   await step('location sheet', async () => {
     await page.locator('#place-btn').tap();
-    const countries = await page.locator('#place-list button[data-place^="c:"]').evaluateAll((all) => all.map((b) => b.dataset.place.slice(2)));
-    must(countries.join() === 'USA,France,Germany,UK', `the countries are not USA first and then by name: ${countries}`);
+    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).join();
+    must(await lines() === 'All locations,Online only,USA,France,Germany,UK', `the list is not the countries, USA first and then by name: ${await lines()}`);
     await fits('#place-sheet');
+  });
+  await step('states and cities', async () => {
+    const more = [['Berkeley', 'USA'], ['San Francisco', 'USA'], ['Houston', 'USA'], ['Washington, DC', 'USA'], ['Munich', 'Germany']]
+      .map(([city, country]) => event({ title: `${city} Meetup`, start: '2027-03-19', city, country }));
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents([...ROWS, ...more]), placeNames: PLACE_NAMES, orgs: [] } }));
+    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).join('|');
+    const tap = (name) => page.locator('#place-list').getByRole('button', { name, exact: true }).tap();
+    const is = async (want) => must(await lines() === want, `the list is ${await lines()} and not ${want}`);
+    await open('/?place=');
+    await page.locator('#place-btn').tap();
+    await tap('USA');
+    await is('All locations|Online only|USA|All states|California|New York|Texas|Washington, DC|France|Germany|UK');
+    await tap('California');
+    await is('All locations|Online only|USA|All states|California|All of California|Berkeley|San Francisco|New York|Texas|Washington, DC|France|Germany|UK');
+    await fits('#place-sheet');
+    await page.screenshot({ path: `${OUT}/${label}-states-open.png` });
+    await tap('All of California');
+    await page.locator('#place-sheet').waitFor({ state: 'hidden' });
+    must(/place=s%3AUSA%7CCalifornia/.test(page.url()), 'the state is not in the link');
+    await count(4); // Berkeley and San Francisco, and the two that can be joined online
+    must(await page.locator('#where').innerText() === 'California', 'the button does not name the state');
+    must((await page.locator('#sub-url').textContent()).includes('place=s%3AUSA%7CCalifornia'), 'the calendar feed is not for the state');
+    await page.locator('#place-btn').tap();
+    must(await page.locator('#place-list [aria-current="true"]').innerText() === 'All of California', 'the list does not open at the chosen state');
+    const before = (await page.locator('[data-group="c:Germany"]').boundingBox()).y;
+    await tap('Germany');
+    await is('All locations|Online only|USA|France|Germany|All of Germany|Berlin|Munich|UK');
+    const box = await page.locator('[data-group="c:Germany"]').boundingBox();
+    must(box.y <= before + 1 && box.y >= 0, 'the tapped country jumps away');
+    await tap('Germany');
+    await is('All locations|Online only|USA|France|Germany|UK');
+    await page.locator('#near-city').fill('texa');
+    await page.locator('#near-hits button', { hasText: 'Texas, USA' }).tap();
+    await shows('Houston Meetup');
+    await open('/?place=s:USA%7CNew%20York');
+    must(await page.locator('#where').innerText() === 'New York State', 'the state of New York looks like the city');
+    await page.unroute('**/api/events');
+    await open('/?place=');
+    await page.locator('#place-btn').tap();
   });
   await step('choose a city', async () => {
     await page.locator('#place-list button[data-place="c:Germany"]').tap();

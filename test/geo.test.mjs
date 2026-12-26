@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceKm, isNear, nearPlace, pointsOf, suggest, suggestCountries } from '../lib/geo.js';
+import { distanceKm, isNear, nearPlace, pointsOf, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -19,6 +19,7 @@ test('the cities in the listings are found, in the right country', () => {
 test('an event in two cities has both points, and an unknown place has none', () => {
   assert.equal(pointsOf({ city: 'Tübingen and Berlin', country: 'Germany' }).length, 2);
   assert.equal(pointsOf({ city: 'Berkeley and London', country: 'USA' }).length, 2);
+  assert.ok(distanceKm(pointsOf({ city: 'Berkeley and London', country: 'USA' })[1], spot('London', 'UK')) < 1, 'the London in the UK, not the one in Ohio');
   assert.deepEqual(pointsOf({ city: '11 Asia-Pacific cities', country: '' }), []);
   assert.deepEqual(pointsOf({ city: '', country: 'Germany' }), []);
 });
@@ -60,4 +61,25 @@ test('a distance filter works on the page and in the calendar feed', () => {
   assert.match(buildCalendar(events, parseFilters({ place }, events)), /SUMMARY:Oakland/);
   assert.equal(nearPlace('n:abc|x'), null);
   assert.equal(isNear({ at: [] }, nearPlace(place)), false);
+});
+
+test('an event in the USA has its state', () => {
+  for (const [city, state] of [['Berkeley', 'California'], ['Bay Area', 'California'], ['New York', 'New York'], ['Kirkland', 'Washington'], ['Edison, NJ', 'New Jersey'],
+    ['Wilmington, DE', 'Delaware'], ['Berkeley and London', 'California'], ['London and Berkeley', 'California'], ['Portland, Maine', 'Maine'], ['California', 'California'],
+    ['Washington, DC', ''], ['Washington D.C.', ''], ['Nowhere Springs', ''], ['', '']]) assert.equal(stateOf({ city, country: 'USA' }), state, city);
+  assert.equal(stateOf({ city: 'Cambridge', country: 'UK' }), '');
+  assert.deepEqual(suggestStates('calif'), ['California']);
+  assert.deepEqual(suggestStates('new york'), ['New York']);
+  assert.deepEqual(suggestStates('ca'), []);
+});
+
+test('a state works as a place in the calendar feed', () => {
+  const at = (city, country, more) => ({ id: city, city, country, state: stateOf({ city, country }), online: false, ...more });
+  const events = [at('Oakland', 'USA'), at('Seattle', 'USA'), at('Berlin', 'Germany'), at('', '', { id: 'call', online: true })];
+  const names = (query) => events.filter((e) => eventPasses(e, parseFilters(query, events))).map((e) => e.id);
+  assert.deepEqual(names({ place: 's:USA|California', online: '0' }), ['Oakland']);
+  assert.deepEqual(names({ place: 's:United States|Washington' }), ['Seattle', 'call']);
+  assert.equal(calendarName(parseFilters({ place: 's:USA|California' })), 'AI Safety Events — California');
+  assert.equal(calendarName(parseFilters({ place: 's:USA|New York' })), 'AI Safety Events — New York State');
+  assert.equal(calendarName(parseFilters({ place: 'p:USA|New York' })), 'AI Safety Events — New York');
 });
