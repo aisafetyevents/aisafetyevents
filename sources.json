@@ -235,10 +235,10 @@
     { "name": "AI Safety Awareness Group Detroit (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-detroit/events/ical/", "kind": "ics", "home": "America/Detroit", "all": true },
     { "name": "AI Safety Awareness Group Irvine (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-irvine/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
     { "name": "AI Safety Awareness Group Oakland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-oakland/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "AI Safety Awareness Group Omaha (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-omaha/events/ical/", "kind": "ics", "home": "America/Chicago", "all": true },
-    { "name": "RESI Reading Group on AI Safety", "url": "https://resi-ai-safety.github.io/reading-group/", "kind": "html", "tz": "America/New_York" }
+    { "name": "AI Safety Awareness Group Omaha (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-omaha/events/ical/", "kind": "ics", "home": "America/Chicago", "all": true }
   ],
   "skip": [
+    { "url": "https://resi-ai-safety.github.io/reading-group/", "why": "RESI Reading Group, 30 December 2026: a date worked out from \"Wednesdays\", not confirmed on the page. Its line under sources is out until the page was checked, see #141" },
     { "url": "https://calendar.google.com/calendar/event?eid=MjFscGRmNDdhNWIwdDRjcmZrbmIwaDkzOW0gZGFlMDk4YzJiMmJlZTEwMjEzNzZhMWIzMWIwZjEyNGFmNWU3NGE2ZTAwZDNiMjNhNjFkZWFhNzQ0ZjcxZTBmM0Bn", "why": "Catalyst Hackathon (placeholder), Aachen: its own title says that it is not settled" },
     { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" },
     { "url": "https://calendar.google.com/event?eid=YzhwamNjOWhjbGdqYWJiNWM1aTZjYjlrNnBoMzJiOW82NHBqMGI5aDZoajNjZDlpNnNzM2VwMWk2cyAyNGRiNmU0Zjc1YTNmNDFjNzBhNTAwMWUxZWM5ZWIyNzg3MDVhMDM0OTFkYjJiNGM0MzZlMjFiYjk1ZTU3OGVkQGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20", "why": "PauseCon UK 2027 again, as a note in the Czech calendar" },
