@@ -240,6 +240,10 @@ export function textParts(text, size = 60000, overlap = 1500) {
   return parts;
 }
 
+// The part of a page is asked in one go. These are the pieces it falls into when the answer is broken: small enough that one
+// of them rarely fails, and cut at the end of a line where there is one.
+export const pagePieces = (part, size = 3750) => part.match(new RegExp(`[\\s\\S]{1,${size - 1}}(?:\\n|$)|[\\s\\S]{1,${size}}`, 'g')) || [''];
+
 // Each part of a rendered page comes with the links from the same stretch of it.
 export function renderedPage(text, links, tz) {
   const pieces = textParts(text.slice(0, PAGE_LIMIT), 35000);
@@ -478,7 +482,7 @@ Skip anything without a definite day, such as "early 2027", "date to be confirme
   } else {
     const seen = new Set();
     for (const part of content.parts || textParts(content)) {
-      for (const r of await askPart(ask, system, intro, part.match(/[\s\S]{1,15000}/g) || [''])) {
+      for (const r of await askPart(ask, system, intro, pagePieces(part))) {
         const key = `${r.title}|${r.start}|${r.url}`; // the parts of a page overlap
         if (!seen.has(key)) found.push(r);
         seen.add(key);
