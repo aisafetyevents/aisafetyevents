@@ -71,6 +71,21 @@ test('the organizer\'s page and time replace those of a listing site', () => {
   assert.deepEqual(corrections(now, raw, [{ ...listed, via: 'post' }]).fixes, [], 'posted by a person');
 });
 
+test('an event checked by hand replaces the link of a listing site, also with a page on the organizer\'s own website', () => {
+  const panel = (extra) => normalize({ title: 'Responsible AI Governance', start: '2027-01-21', city: 'Toronto', country: 'Canada', source: 'allai.events', ...extra });
+  const listed = stored(panel({ url: 'https://allai.events/event/responsible-ai-governance' }));
+  const url = 'https://www.eventbrite.ca/e/responsible-ai-governance-tickets-1';
+  const set = (row, raw = { checked: true }, extra = {}) => corrections(panel({ url, ...extra }), raw, [row]).fixes.map((f) => f.set);
+  assert.deepEqual(set(listed), [{ url }]);
+  assert.deepEqual(set({ ...listed, url }), [], 'already so');
+  assert.deepEqual(set(listed, {}), [], 'another list');
+  assert.deepEqual(set(listed, { checked: true }, { city: 'Ottawa' }), [], 'another city');
+  assert.deepEqual(set(listed, { checked: true }, { title: 'Responsible AI Governance: Evening Panel' }), [], 'another title');
+  assert.deepEqual(set(listed, { checked: true }, { url: 'https://ethics.ai/events/1' }), [], 'one listing site for another');
+  assert.deepEqual(set({ ...listed, url: 'https://wiis.example/panel' }), [], 'a page of the organizer');
+  assert.deepEqual(set({ ...listed, via: 'post' }), [], 'posted by a person');
+});
+
 test('a date is reported unless the organizer confirms the one on the site', () => {
   const row = stored(leeds('2027-01-09'));
   const list = claim(row, leeds('2027-01-04'), {}, 'A list');
