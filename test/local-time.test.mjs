@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { localTimes, momentOf, parseIcsTime, validZone, zoneLabel } from '../lib/time.js';
+import { localTimes, momentOf, otherMoment, parseIcsTime, validZone, zoneLabel } from '../lib/time.js';
 import { corrections, eventPage, normalize } from '../lib/normalize.js';
 import { extract, feedPages, icsFeed } from '../pipeline/extract.mjs';
 
@@ -23,6 +23,24 @@ test('events of several days keep their last day and show only the start time', 
 test('Vancouver no longer changes its clocks (this fails if the time zone data of Node is out of date)', () => {
   assert.equal(localTimes(at('2027-01-08T00:30Z'), at('2027-01-08T02:30Z'), 'America/Vancouver').time, '17:30–19:30 Vancouver time');
   assert.equal(localTimes(at('2027-07-08T00:30Z'), NaN, 'America/Vancouver').time, '17:30 PT');
+});
+
+test('a row in "PT" for Vancouver gets the zone of the organizer\'s feed', () => {
+  assert.equal(otherMoment('2026-12-26', '16:00-18:00 PT', 'America/Vancouver'), true);
+  assert.equal(otherMoment('2027-07-10', '16:00-18:00 PT', 'America/Vancouver'), false, 'the same in summer');
+  assert.equal(otherMoment('2026-12-26', '16:00–18:00 PT, City Hall', 'America/Los_Angeles'), false);
+  assert.equal(otherMoment('2026-12-26', '16:00–18:00 CET', 'Europe/Stockholm'), false, 'another name for the same time');
+  assert.equal(otherMoment('2026-12-26', '16:00–18:00 Vancouver time', 'America/Vancouver'), false);
+  assert.equal(otherMoment('2026-12-26', '16:00', 'America/Vancouver'), false, 'no zone given');
+
+  const page = 'https://www.meetup.com/vancouver-discussing-ai-safety-and-existential-risk/events/317729461/';
+  const e = normalize({ title: 'ASI Existential Threat Discussion', start: '2026-12-26', time: '16:00–18:00 Vancouver time', city: 'Vancouver', country: 'Canada', url: page });
+  const row = { ...e, id: 'asi', via: 'auto', status: 'published', time: '16:00-18:00 PT' };
+  const raw = { utcDay: '2026-12-26', utcClock: '23:00', tz: 'America/Vancouver', tzKnown: true };
+  assert.deepEqual(corrections(e, raw, [row]), { fixes: [{ row, set: { time: '16:00–18:00 Vancouver time' } }], drop: [] });
+  assert.deepEqual(corrections(e, { ...raw, tzKnown: false }, [row]).fixes, [], 'a zone the model guessed is no proof');
+  assert.deepEqual(corrections(e, raw, [{ ...row, via: 'post' }]).fixes, [], 'posted by a person');
+  assert.deepEqual(corrections(e, raw, [{ ...row, time: '16:00–18:00 Vancouver time' }]).fixes, [], 'right already');
 });
 
 test('zone names follow the season', () => {
