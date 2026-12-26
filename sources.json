@@ -74,7 +74,6 @@
     { "name": "AI Conference Finder", "url": "https://aiconferencefinder.com/topics/ai-safety/", "kind": "html", "strict": true },
     { "name": "AI Conference Finder, ethics and policy", "url": "https://aiconferencefinder.com/topics/ai-ethics-policy/", "kind": "html", "strict": true },
     { "name": "ethics.ai", "url": "https://ethics.ai/events", "kind": "html", "strict": true },
-    { "name": "Stanford Law AI Initiative", "url": "https://law.stanford.edu/ai-initiative/events-ai/", "kind": "html", "strict": true, "tz": "America/Los_Angeles" },
     { "name": "Indybay calendar", "url": "https://www.indybay.org/calendar", "kind": "html", "strict": true },
     { "name": "Oxford AI Safety Initiative", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DHDqG0MO3oCfI6E", "kind": "ics", "home": "Europe/London", "all": true },
     { "name": "Cambridge AI Safety Hub", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-4TNl4yi3sVEcAO5", "kind": "ics", "home": "Europe/London", "all": true },
@@ -256,8 +255,7 @@
     { "url": "https://www.lesswrong.com/events/S5EwkcYnnoib73aDD/december-29-meetup-estimation-game-pause-talking-about-ai", "why": "December 29 meetup, Riga: the title means a break from talking about AI; the page says the topics are non-AI" },
     { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
     { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
-    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
-    { "url": "https://law.stanford.edu/event/stanford-ai-blockchain-governance-summit-2027/", "why": "Stanford AI & Blockchain Governance Summit 2027: its page only speaks of blockchain governance" }
+    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
   ],
   "declined": [
     { "url": "https://pivotal-conference-tracker.vercel.app/", "why": "Pivotal's conference tracker: mostly general machine learning conferences, with dates that an AI collected and the page calls not fully verified" },
