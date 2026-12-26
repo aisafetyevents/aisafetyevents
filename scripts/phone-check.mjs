@@ -161,6 +161,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('shared event', async () => {
     const res = await page.goto(shared);
     must(res.status() === 200, `the page of the event answers ${res.status()}`);
+    must(/ · \d{1,2} [A-Z][a-z]+ 2027/.test(await page.title()), `the title of the event has no date: ${await page.title()}`);
     must((await page.locator('.go').getAttribute('href')).startsWith('https://example.org/'), 'no link to the organizer');
     await fits();
   });
