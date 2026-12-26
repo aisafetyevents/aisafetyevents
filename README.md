@@ -4,7 +4,7 @@ A calendar of AI safety events worldwide. One page, a few small API routes, a Po
 
 ## How it works
 
-- `lib/home.html`, `api/home.js`: the homepage. The file is the calendar, which loads its events from `/api/events`. The server adds links to the places and the next events to it (`homePage` in `lib/pages.js`), so that search engines find them. If the database does not answer, the page comes without them.
+- `lib/home.html`, `api/home.js`: the homepage. The file is the calendar, which loads its events from `/api/events`. The server adds links to the next events to its footer (`homePage` in `lib/pages.js`), so that search engines find them. The places are one link there, to `/in/world`. If the database does not answer, the page comes without them.
 - `public/time.js`: shows online events in the visitor's time zone, or in the one they choose. Events in a city keep the time there.
 - `api/cities.js` and `lib/geo.js`: the location search: any country, US state or city, in one box. `stateOf` gives an event in the USA its state, for the location list and for places such as `s:USA|California`. City locations are in `lib/cities.js`, made from GeoNames by `scripts/cities.mjs`, so no outside service sees what a visitor types.
 - `api/events.js`: published events as JSON.
