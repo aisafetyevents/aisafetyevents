@@ -187,7 +187,6 @@
     { "name": "Responsible AI Melbourne (Meetup ICS)", "url": "https://www.meetup.com/responsible-ai-melbourne/events/ical/", "kind": "ics", "tz": "Australia/Melbourne" },
     { "name": "TARA Program Australia", "url": "https://www.taraprogram.org/events", "kind": "html", "tz": "Australia/Melbourne" },
     { "name": "AI Safety Kazakhstan (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-SGiyxmGSIwbZ8lI", "kind": "ics", "tz": "Asia/Almaty", "all": true },
-    { "name": "Geneva AI Governance Institute – GAIGI", "url": "https://www.gaigi.org/en/events/", "kind": "html", "strict": true },
     { "name": "Responsible AI Africa Events", "url": "https://responsibleai.africa/events", "kind": "render", "strict": true },
     { "name": "AI Plans", "url": "https://ai-plans.com/events", "kind": "render" },
     { "name": "ControlAI Wisconsin (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-eEcd4m44HkEZZly", "kind": "ics", "home": "America/Chicago", "all": true },
