@@ -6,7 +6,7 @@ A calendar of AI safety events worldwide. One page, a few small API routes, a Po
 
 - `lib/home.html`, `api/home.js`: the homepage. The file is the calendar, which loads its events from `/api/events`. The server adds links to the places and the next events to it (`homePage` in `lib/pages.js`), so that search engines find them. If the database does not answer, the page comes without them.
 - `public/time.js`: shows online events in the visitor's time zone, or in the one they choose. Events in a city keep the time there.
-- `api/cities.js` and `lib/geo.js`: the location search: any country or city, in one box. City locations are in `lib/cities.js`, made from GeoNames by `scripts/cities.mjs`, so no outside service sees what a visitor types.
+- `api/cities.js` and `lib/geo.js`: the location search: any country, US state or city, in one box. `stateOf` gives an event in the USA its state, for the location list and for places such as `s:USA|California`. City locations are in `lib/cities.js`, made from GeoNames by `scripts/cities.mjs`, so no outside service sees what a visitor types.
 - `api/events.js`: published events as JSON.
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar. With `event=<id>` it is that one event, for the buttons that add it to a calendar. `eventTimes` in `lib/calendar.js` decides everywhere whether an event is saved with its hours or as whole days.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
