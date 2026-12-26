@@ -172,7 +172,7 @@ for (const [i, src] of cfg.sources.entries()) {
       if (status === 'pending') stats.pending++; else stats.added++;
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
-    claims.push(...leftBehind(listed, existing));
+    claims.push(...leftBehind(listed, existing, cfg.sources.map((x) => x.name)));
     // A list that people keep by hand: whatever it has and the site does not is a gap that someone has to look at.
     if (src.kind === 'catalog' && missed.length) seen.problems.push(`${missed.length} on the list but taken off the site: ${missed.slice(0, 5).join('; ')}`);
     if (unusable) seen.problems.push(`${unusable} could not be listed (see "lost" in the log)`);
