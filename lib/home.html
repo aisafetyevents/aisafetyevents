@@ -117,10 +117,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sheet{position:fixed;border:1px solid var(--line);z-index:21;left:50%;top:6.7rem;transform:translateX(-50%);width:min(26rem,calc(100% - 1.5rem));max-height:min(34rem,calc(100vh - 8rem));overflow:auto;padding:1rem 1.15rem 1.15rem;box-shadow:0 1px 3px rgba(60,64,67,.3),0 4px 8px 3px rgba(60,64,67,.15)}
 .sheet h2{margin:0 0 .75rem;font-size:1.05rem;font-weight:500}
 .place-list{display:flex;flex-direction:column}
-.place-list button,.place-group{width:100%;text-align:left}
-.place-group{padding:.7rem .15rem .25rem;color:var(--muted);font-size:.8125rem;font-weight:500}
-.place-list button{min-height:2.6rem;padding:.35rem .2rem;border-top:1px solid var(--line);font-size:.975rem}
-.place-list button[aria-selected="true"]{color:var(--blue);font-weight:500}
+.place-list button{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:2.75rem;padding:.35rem .2rem;border-top:1px solid var(--line);font-size:.975rem;text-align:left}
+.place-list button:hover{background:var(--fill)}
+.place-list button[aria-current="true"]{color:var(--blue);font-weight:500}
+.place-list .chev{width:.7rem;height:.45rem;margin-right:.35rem;color:var(--muted);flex:none}
+.place-list [aria-expanded="true"]{font-weight:500}
+.place-list [aria-expanded="true"] .chev{transform:rotate(180deg)}
+.place-list .sub{padding-left:1.1rem}
 .sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45}
 .sub-panel .sub-cover{margin:0 0 .45rem;color:var(--ink);font-size:1.02rem;font-weight:500}
 .sub-panel #sub-note{margin:0 0 .9rem}
@@ -501,7 +504,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   var monthLabel=function(y,m){return MONTH[m]+' '+y};
 
   var now=new Date();
-  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
+  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
   // The zone online events are shown in: the one of the visitor's device, or the one they chose.
   var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
   function knownZone(z){try{new Intl.DateTimeFormat('en',{timeZone:z});return !!z}catch(_){return false}}
@@ -533,7 +536,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(!x||!isDate(x.start)||!str(x.title))return null;
     var url=str(x.url),end=isDate(x.end)&&x.end>=x.start?x.end:x.start;
     var e={id:str(x.id),title:str(x.title),start:x.start,end:end,
-      city:str(x.city),country:str(x.country),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
+      city:str(x.city),country:str(x.country),state:str(x.state),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),save:str(x.save),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
     if(state.tz)localize(e,state.tz,zoneName(state.tz));else localize(e);
@@ -556,7 +559,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function isAt(e,p){
     var near=p.charAt(0)==='n'&&nearOf(p);
     if(near)return e.at.some(function(x){return distance(near.lat,near.lon,x[0],x[1])<=near.km});
-    return p.charAt(0)==='c'?e.country===p.slice(2):(e.country+'|'+e.city)===p.slice(2)
+    return p.charAt(0)==='c'?e.country===p.slice(2):p.charAt(0)==='s'?e.country+'|'+e.state===p.slice(2):(e.country+'|'+e.city)===p.slice(2)
   }
   // In person where the visitor is looking. With New York chosen, a hybrid event in Utrecht is one to join online.
   function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&isAt(e,p))}
@@ -647,54 +650,94 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     history.replaceState(null,'',s?'?'+s:location.pathname);
   }
 
-  function renderPlaces(up){
-    var by={};
+  // What can be chosen, as a tree: countries, in the USA the states, and the cities. USA first, the rest by name.
+  // A place with a single city in it is one line, without a level below.
+  function placeTree(up){
+    var by={},name=function(a,b){return a.label.localeCompare(b.label)};
     up.forEach(function(e){
       if(!e.country)return;
-      var c=by[e.country]||(by[e.country]={n:0,cities:{}});c.n++;
-      if(e.city)c.cities[e.city]=(c.cities[e.city]||0)+1;
+      var c=by[e.country]||(by[e.country]={states:{},cities:{}});
+      if(e.city)((e.state?c.states[e.state]||(c.states[e.state]={}):c.cities))[e.city]=true;
     });
-    // USA first, the rest by name.
-    var names=Object.keys(by).sort(function(a,b){return (b==='USA')-(a==='USA')||a.localeCompare(b)});
-    var key=names.map(function(n){return n+by[n].n+Object.keys(by[n].cities).join()}).join('|');
+    var leaves=function(n,cities){return Object.keys(cities).map(function(c){return {value:'p:'+n+'|'+c,label:c}})};
+    return Object.keys(by).map(function(n){
+      var states=Object.keys(by[n].states).map(function(s){
+        var cities=leaves(n,by[n].states[s]).sort(name);
+        return {value:'s:'+n+'|'+s,label:s,all:'All of '+s,cities:cities,kids:cities.length>1?cities:[]};
+      });
+      var kids=states.concat(leaves(n,by[n].cities)).sort(name);
+      var cities=states.reduce(function(all,s){return all.concat(s.cities)},leaves(n,by[n].cities));
+      return {value:'c:'+n,label:n,cities:cities,all:states.length?'All states':'All of '+n,kids:kids.length>1?kids:[]};
+    }).sort(function(a,b){return (b.label==='USA')-(a.label==='USA')||name(a,b)});
+  }
+  function renderPlaces(up){
+    var tree=placeTree(up),key=JSON.stringify(tree);
     $('inc-online').checked=state.incOnline;
     $('inc-online').disabled=state.place==='@online';
-    if(key===state.placeKey){$('place').value=state.place;markPlaceChoices();return}
-    state.placeKey=key;
+    if(key===state.placeKey){$('place').value=state.place;if(!$('place-sheet').hidden)listPlaces();return}
+    state.placeKey=key;state.tree=tree;
     state.places=[{value:'',label:'All locations'},{value:'@online',label:'Online only'}];
     var s=$('place');s.replaceChildren();
-    var list=$('place-list');list.replaceChildren();
     var add=function(parent,value,label){var o=el('option',null,label);o.value=value;parent.appendChild(o)};
-    var choice=function(value,label){
-      var b=el('button',null,label);b.type='button';b.dataset.place=value;b.setAttribute('role','option');
-      b.addEventListener('click',function(){choosePlace(value)});
-      list.appendChild(b);
-    };
     add(s,'','All locations');add(s,'@online','Online only');
-    choice('','All locations');choice('@online','Online only');
-    names.forEach(function(n){
-      var cities=Object.keys(by[n].cities).sort(function(a,b){return a.localeCompare(b)});
-      state.places.push({value:'c:'+n,label:n,country:n});
-      cities.forEach(function(c){state.places.push({value:'p:'+n+'|'+c,label:c+', '+n,city:c,country:n})});
-      if(cities.length<2){add(s,'c:'+n,n);choice('c:'+n,n);return}
-      var g=document.createElement('optgroup');g.label=n;
-      add(g,'c:'+n,'All of '+n);
-      list.appendChild(el('div','place-group',n));
-      choice('c:'+n,'All of '+n);
-      cities.forEach(function(c){add(g,'p:'+n+'|'+c,c);choice('p:'+n+'|'+c,c)});
-      s.appendChild(g);
+    // The search finds every place, and the plain select lists them all, two levels at most.
+    tree.forEach(function(c){
+      state.places.push({value:c.value,label:c.label,country:c.label});
+      c.cities.forEach(function(p){state.places.push({value:p.value,label:p.label+', '+c.label,city:p.label,country:c.label})});
+      if(!c.kids.length){add(s,c.value,c.label);return}
+      var g=document.createElement('optgroup');g.label=c.label;s.appendChild(g);
+      add(g,c.value,c.all);
+      c.kids.forEach(function(k){
+        add(g,k.value,placeName(k.value));
+        (k.kids||[]).forEach(function(p){add(g,p.value,k.label+': '+p.label)});
+      });
     });
-    if(state.place&&!Array.prototype.some.call(s.options,function(o){return o.value===state.place})){
-      add(s,state.place,placePillText());
-      if(!nearOf(state.place))choice(state.place,placePillText());
-    }
+    if(state.place&&!Array.prototype.some.call(s.options,function(o){return o.value===state.place}))add(s,state.place,placePillText());
     s.value=state.place;
-    markPlaceChoices();
+    if(!$('place-sheet').hidden)listPlaces();
   }
-  function markPlaceChoices(){
-    Array.prototype.forEach.call($('place-list').querySelectorAll('button'),function(b){
-      b.setAttribute('aria-selected',String(b.dataset.place===state.place));
-    });
+  // The levels above the chosen place, so that the list opens where the visitor left it.
+  function pathTo(value,rows){
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i],kids=r.kids||[],below=kids.length&&pathTo(value,kids);
+      if(below)return [r.value].concat(below);
+      if(r.value===value)return kids.length?[value]:[];
+    }
+    return null;
+  }
+  // state.unfolded has the open country and the open state. Opening one closes the other of its level.
+  function listPlaces(){
+    var list=$('place-list');list.replaceChildren();
+    var row=function(label,depth){
+      var b=el('button',depth?'sub':null,label);b.type='button';if(depth>1)b.style.paddingLeft=depth*1.1+'rem';
+      list.appendChild(b);return b;
+    };
+    var choice=function(value,label,depth){
+      var b=row(label,depth);b.dataset.place=value;
+      if(value===state.place)b.setAttribute('aria-current','true');
+      b.addEventListener('click',function(){choosePlace(value)});
+    };
+    var rows=function(items,depth){
+      items.forEach(function(r){
+        if(!r.kids||!r.kids.length){choice(r.value,r.label,depth);return}
+        var open=state.unfolded[depth]===r.value,b=row(r.label,depth);
+        b.dataset.group=r.value;b.setAttribute('aria-expanded',String(open));
+        var i=icon('M1.5 1.5 7 7l5.5-5.5','0 0 14 9');i.setAttribute('class','chev');b.appendChild(i);
+        b.addEventListener('click',function(){unfold(r.value,depth,open)});
+        if(open){choice(r.value,r.all,depth+1);rows(r.kids,depth+1)}
+      });
+    };
+    choice('','All locations',0);choice('@online','Online only',0);
+    if(state.place&&!nearOf(state.place)&&state.place!=='@online'&&!pathTo(state.place,state.tree))choice(state.place,placePillText(),0);
+    rows(state.tree,0);
+  }
+  function unfold(value,depth,open){
+    var find=function(){return Array.prototype.filter.call($('place-list').children,function(b){return b.dataset.group===value})[0]};
+    var top=find().getBoundingClientRect().top;
+    state.unfolded=state.unfolded.slice(0,depth).concat(open?[]:[value]);
+    listPlaces();
+    // The tapped line stays under the finger, also when a longer list above it closed.
+    var b=find();$('place-sheet').scrollTop+=b.getBoundingClientRect().top-top;b.focus({preventScroll:true});
   }
   function choosePlace(value){
     state.place=value;state.sel='';state.open='';
@@ -729,17 +772,22 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     s.value=state.endorser;
   }
 
+  // "New York" is the city, "New York State" the state, as in lib/places.js.
+  function placeName(p){
+    var name=p.slice(2).split('|').pop();
+    return p.charAt(0)==='s'&&/^(New York|Washington)$/.test(name)?name+' State':name;
+  }
   function placePillText(){
     var p=state.place;
     if(p==='@online')return 'Online only';
     if(!p)return 'All locations';
     var near=nearOf(p);if(near)return 'Within '+farText(near.km)+' of '+near.name.split(',')[0];
-    return p.slice(2).split('|').pop();
+    return placeName(p);
   }
   // "in Berlin", "in the UK" or "within 50 miles of New York".
   function inPlace(p){
     var near=nearOf(p);if(near)return 'within '+farText(near.km)+' of '+near.name.split(',')[0];
-    var name=p.slice(2).split('|').pop();
+    var name=placeName(p);
     return 'in '+(/^(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(name)&&p.charAt(0)==='c'?'the ':'')+name;
   }
   // The subscribe panel still says what the feed covers: "in Berlin and online".
@@ -779,7 +827,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var bits=[],p=state.place;
     if(p==='@online')bits.push('Online');
     else if(nearOf(p))bits.push('Near '+nearOf(p).name);
-    else if(p.charAt(0)==='c'||p.charAt(0)==='p')bits.push(p.slice(2).split('|').pop());
+    else if(/^[csp]:/.test(p))bits.push(placeName(p));
     else if(!state.incOnline)bits.push('In person');
     if(state.org)bits.push(state.org);
     if(state.endorser){
@@ -863,16 +911,22 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     box.hidden=!box.children.length;$('place-list').hidden=!box.hidden;
   }
   function fold(s){return s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()}
-  // Countries first, then cities, then places with events that the city list does not have, such as Bay Area.
+  // Countries first, then states and cities, then places with events that the city list does not have, such as Bay Area.
   function placeHits(q,found){
-    var want=fold(q),hits=[],countries=found.countries||[],cities=found.cities||[];
+    var want=fold(q),hits=[],countries=found.countries||[],states=found.states||[],cities=found.cities||[];
     var go=function(name,value,note){hits.push({name:name,note:note,pick:function(){choosePlace(value)}})};
-    var country=function(n){
-      var c=upcoming().filter(function(e){return isIrl(e)&&e.country===n}).length;
-      go(n,'c:'+n,c?plural(c):'No events yet');
+    var whole=function(value,label){
+      var c=upcoming().filter(function(e){return isIrl(e)&&isAt(e,value)}).length;
+      go(label,value,c?plural(c):'No events yet');
     };
+    var country=function(n){whole('c:'+n,n)};
+    var usState=function(n){whole('s:USA|'+n,placeName('s:USA|'+n)+', USA')};
+    // Someone who types New York or Washington most likely means the city.
+    var alsoCity=function(n){return placeName('s:USA|'+n)!==n};
     countries.forEach(country);
+    states.filter(function(n){return !alsoCity(n)}).forEach(usState);
     cities.forEach(function(c){hits.push({name:c.name,pick:function(){pickNear(c)}})});
+    states.filter(alsoCity).forEach(usState);
     state.places.forEach(function(p){
       if(!fold(p.label).split(/[\s,]+/).some(function(w,i,all){return all.slice(i).join(' ').indexOf(want.replace(/[\s,]+/g,' '))===0}))return;
       if(!p.country)go(p.label,p.value);
@@ -1225,7 +1279,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('sheet-back').hidden=false;
     btn.setAttribute('aria-expanded','true');
     if(id==='sub-panel')renderSubscribe();
-    if(id==='place-sheet'){spot=nearOf(state.place);$('near-city').value=spot?spot.name:'';nearHits([]);showNear();markPlaceChoices()}
+    if(id==='place-sheet'){spot=nearOf(state.place);$('near-city').value=spot?spot.name:'';nearHits([]);showNear();state.unfolded=pathTo(state.place,state.tree)||[];listPlaces()}
   }
   $('filters').addEventListener('click',function(){openSheet('panel',this)});
   $('subscribe').addEventListener('click',function(){openSheet('sub-panel',this)});

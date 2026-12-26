@@ -1,7 +1,7 @@
 // Ingestion run: collect -> extract + relevance -> normalize -> dedupe -> write -> log.
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile, writeFile } from 'node:fs/promises';
-import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, isCancelled, uncancelled } from '../lib/normalize.js';
+import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, checkedTwin, isCancelled, uncancelled } from '../lib/normalize.js';
 import { collapseDuplicates, findShiftedDuplicate, rangesOverlap, skippedRows, urlKey } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
 import { accepts } from '../lib/llm.js';
@@ -52,6 +52,7 @@ if (dry) {
 const before = await lastHealth().catch((err) => { console.log('Could not read the last source check:', err.message); return {}; });
 const health = {};
 const claims = []; // which date each source gives for a row on the site
+const checked = []; // the rows of the events in data/found.json, which is read first
 
 // Read one after another, the sources would soon need more than the 40 minutes a run has.
 const load = oneAtATime(loadSource);
@@ -78,6 +79,8 @@ for (const [i, src] of cfg.sources.entries()) {
     const pages = (content.refs ? feedPages(content.refs) : raw)
       .flatMap((r) => [...new Set([eventPage(r.url), eventPage(r.idUrl)])]).filter(Boolean);
     let kept = 0;
+    const missed = []; // entries of a list that should be on the site in full
+    for (const x of content.undated || []) console.log(`  wait ${x}: no day yet`);
     for (const r of raw) {
       if (src.kind === 'render' && src.tz) {
         r.zoned = true;
@@ -121,6 +124,7 @@ for (const [i, src] of cfg.sources.entries()) {
       if (!relevant) { stats.filtered++; continue; }
       if (!isCancelled(e.title)) listed.push(e);
       let dup = findDuplicate(uncancelled(e), existing, r.idUrl) || findShiftedDuplicate(uncancelled(e), existing);
+      if (!dup && !r.checked && !r.utcDay) dup = checkedTwin(uncancelled(e), checked); // no exact date against a checked one
       if (dup && !own.includes(dup)) claims.push(claim(dup, e, r, src.name));
       // Several rows for one page are the dates of a series, and a list may name the next one.
       if (!dup && (own.length === 1 || (own.length && r.utcDay))) dup = own[0];
@@ -128,12 +132,14 @@ for (const [i, src] of cfg.sources.entries()) {
       if (otherDate) console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, ${src.name} says ${e.start} ${e.time}`);
       if (!dup && findDuplicate(e, rejected, r.idUrl)) {
         console.log(`  skip ${e.start} ${e.title}: rejected earlier`);
+        if (!existing.some((x) => urlKey(x.url) === urlKey(e.url))) missed.push(e.title);
         stats.skipped++;
         continue;
       }
       if (dry || !dup) for (const x of lookAlikes(e, existing)) {
         if (x !== dup && x.status === 'published') console.log(`  look ${x.id} (${x.start} ${x.time || 'no time'}, ${x.source}, ${x.url}) may also be ${e.start} ${e.title}`);
       }
+      if (dup && r.checked) checked.push(dup);
       if (dup) {
         stats.duplicates++;
         if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} (${r.format || 'no format'}) = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
@@ -158,6 +164,7 @@ for (const [i, src] of cfg.sources.entries()) {
       }
       const added = { ...e, status };
       existing.push(added);
+      if (r.checked) checked.push(added);
       claims.push(claim(added, e, r, src.name));
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);
@@ -165,6 +172,8 @@ for (const [i, src] of cfg.sources.entries()) {
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
     claims.push(...leftBehind(listed, existing));
+    // A list that people keep by hand: whatever it has and the site does not is a gap that someone has to look at.
+    if (src.kind === 'catalog' && missed.length) seen.problems.push(`${missed.length} on the list but taken off the site: ${missed.slice(0, 5).join('; ')}`);
     if (unusable) seen.problems.push(`${unusable} could not be listed (see "lost" in the log)`);
     console.log(`ok   ${src.name}: ${raw.length} found, ${kept} new${content.note ? ` (${content.note})` : ''}`);
   } catch (err) {
