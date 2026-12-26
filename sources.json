@@ -74,6 +74,7 @@
     { "name": "AI Conference Finder", "url": "https://aiconferencefinder.com/topics/ai-safety/", "kind": "html", "strict": true },
     { "name": "AI Conference Finder, ethics and policy", "url": "https://aiconferencefinder.com/topics/ai-ethics-policy/", "kind": "html", "strict": true },
     { "name": "ethics.ai", "url": "https://ethics.ai/events", "kind": "html", "strict": true },
+    { "name": "Stanford Law AI Initiative", "url": "https://law.stanford.edu/ai-initiative/events-ai/", "kind": "html", "strict": true, "tz": "America/Los_Angeles" },
     { "name": "Indybay calendar", "url": "https://www.indybay.org/calendar", "kind": "html", "strict": true },
     { "name": "Oxford AI Safety Initiative", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DHDqG0MO3oCfI6E", "kind": "ics", "home": "Europe/London", "all": true },
     { "name": "Cambridge AI Safety Hub", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-4TNl4yi3sVEcAO5", "kind": "ics", "home": "Europe/London", "all": true },
