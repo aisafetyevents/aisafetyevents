@@ -1,6 +1,6 @@
 /* For the pages written on the server (lib/pages.js). Colors and shapes are those of lib/home.html. */
-:root{--bg:#fff;--ink:#1f1f1f;--muted:#5f6368;--line:#dadce0;--fill:#f1f3f4;--blue:#0b57d0;--on-blue:#fff;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#131314;--ink:#e3e3e3;--muted:#a2a6aa;--line:#3c4043;--fill:#282a2c;--blue:#a8c7fa;--on-blue:#062e6f;color-scheme:dark}}
+:root{--bg:#fff;--ink:#1f1f1f;--muted:#5f6368;--line:#dadce0;--fill:#f1f3f4;--blue:#0b57d0;--on-blue:#fff;--pick:#d3e3fd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#131314;--ink:#e3e3e3;--muted:#a2a6aa;--line:#3c4043;--fill:#282a2c;--blue:#a8c7fa;--on-blue:#062e6f;--pick:#004a77;color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -33,7 +33,11 @@ dt{color:var(--muted)}
 li+li{border-top:1px solid var(--line)}
 li a{display:block;padding:.75rem 0;color:var(--ink)}
 li a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
-li b{display:block;font-weight:500}
+li b{display:block;font-weight:400}
+/* In person has the advantage here too: a soft blue block. */
+.irl{background:color-mix(in srgb,var(--pick) 45%,transparent)}
+.irl a{padding-left:.75rem;padding-right:.75rem}
+.irl b{font-weight:500}
 li span{display:block;color:var(--muted);font-size:.875rem}
 footer{padding-top:3rem;padding-bottom:3.5rem;font-size:.875rem}
 footer p{margin:.35rem 0 0}

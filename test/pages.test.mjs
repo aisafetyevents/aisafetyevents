@@ -75,20 +75,35 @@ test('a place page names its events and where it belongs', () => {
   assert.equal(dataIn(get({ country: 'sweden' }).body)['@graph'].length, 1); // nothing is on, so no list
 });
 
-test('the homepage links to the places and the next events without JavaScript', () => {
+test('the homepage links to the next events and the page of places without JavaScript', () => {
   const second = make({ title: 'Second Group', start: '2027-03-20', city: 'Berlin', country: 'Germany' });
   const single = make({ title: 'Single <b>Talk</b> $& $1', start: '2027-03-21', city: 'Munich', country: 'Germany' });
   const html = homePage([...EVENTS, second, single], NOW).replace(/<script>[\s\S]*?<\/script>/g, '');
-  for (const href of ['/in/world', '/in/online', '/in/germany', '/in/germany/berlin', eventPath(berlin), eventPath(call), eventPath(single)]) assert.ok(html.includes(`href="${href}"`), href);
-  assert.ok(!html.includes('/in/germany/munich'), 'a city with one event is reached from its country');
-  assert.ok(!html.includes('/in/sweden') && !html.includes(eventPath(past)), 'what is over has no link');
+  for (const href of ['/in/world', eventPath(berlin), eventPath(call), eventPath(single)]) assert.ok(html.includes(`href="${href}"`), href);
+  assert.ok(!html.includes('/in/germany'), 'the places take no room on the homepage');
+  assert.ok(!html.includes(eventPath(past)), 'what is over has no link');
   assert.ok(html.includes('Single &lt;b&gt;Talk&lt;/b&gt; $&amp; $1'));
   assert.equal(html.match(/<h1[ >]/g).length, 1);
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'an id is used twice');
   assert.match(html, /<h1>AI safety events<\/h1>/);
   assert.deepEqual(dataIn(html)['@graph'].map((x) => x['@type']), ['WebSite', 'Organization']);
   const many = Array.from({ length: 30 }, (_, i) => make({ title: `Call ${i}`, start: '2027-03-22', online: true }));
   assert.equal(homePage(many, NOW).match(/href="\/event\//g).length, 20);
-  for (const page of [homePage([], NOW), bareHome()]) assert.ok(page.includes('id="cal"') && !page.includes('<!-- places -->') && !page.includes('undefined'));
+  for (const page of [homePage([], NOW), bareHome()]) assert.ok(page.includes('id="cal"') && !page.includes('<!-- next -->') && !page.includes('undefined'));
+});
+
+test('every place in the sitemap can be reached from the page of places', () => {
+  const events = [...EVENTS, make({ title: 'Single Talk', start: '2027-03-21', city: 'Munich', country: 'Germany' }), make({ title: 'Meetup', start: '2027-03-21', city: 'Lagos', country: 'Nigeria' })];
+  const placesIn = (body) => [...body.matchAll(/(?:href="|<loc>https:\/\/aisafetyevents\.com)(\/in\/[^"<]+)/g)].map((m) => m[1]);
+  const reached = new Set(['/in/world']);
+  for (const path of reached) {
+    const [, , country, city] = path.split('/');
+    for (const p of placesIn(get({ country, city }, events).body)) reached.add(p);
+  }
+  const listed = placesIn(get({ sitemap: '1' }, events).body);
+  assert.ok(listed.includes('/in/germany/munich') && listed.includes('/in/nigeria/lagos'));
+  assert.deepEqual(listed.filter((p) => !reached.has(p)), []);
 });
 
 test('the sitemap gives a date only where a row has one', () => {
@@ -175,10 +190,10 @@ test('page addresses do not clash with the short links of organizations', () => 
   assert.equal(placePath('Sweden', 'Göteborg'), '/in/sweden/goteborg');
 });
 
-test('USA is the first country on the homepage, even when another has more events', () => {
+test('USA is the first country on the page of places, even when another has more events', () => {
   const at = (title, country) => make({ title, country, city: '', start: '2027-03-12' });
   const events = [at('One', 'Germany'), at('Two', 'Germany'), at('Three', 'Austria'), at('Four', 'USA')];
-  const body = homePage(events, NOW);
+  const { body } = get({ country: 'world' }, events);
   assert.deepEqual([...new Set(body.match(/\/in\/(?:usa|germany|austria)(?=")/g))], ['/in/usa', '/in/germany', '/in/austria']);
 });
 
@@ -213,15 +228,14 @@ test('an event leads to the other events of its organizer when there are any', (
   assert.ok(!get({ event: one.id }, [one, { ...two, start: '2027-02-01', end: '2027-02-01' }]).body.includes('/by/'));
 });
 
-test('only organizers with two upcoming events are linked, and posts and names of sources do not count', () => {
+test('only organizers with two upcoming events are in the sitemap, and posts and names of sources do not count', () => {
   const events = [group('Two Events', 'A'), group('Two Events', 'B'), group('One Event', 'C'),
     group('One Post', 'D'), group('One Post', 'E', { via: 'post' }), group('Only Posts', 'F', { via: 'post' }), group('Only Posts', 'G', { via: 'post' }),
     group('A List', 'H', { organizer: '' }), group('A List', 'I', { organizer: '' })];
   assert.deepEqual(organizersOf(events, NOW).map((o) => [o.name, o.live.length, o.linked]), [['One Post', 2, false], ['Two Events', 2, true], ['One Event', 1, false]]);
-  for (const body of [homePage(events, NOW), get({ sitemap: '1' }, events).body]) assert.deepEqual(body.match(/\/by\/[a-z-]+/g), ['/by/two-events']);
+  assert.deepEqual(get({ sitemap: '1' }, events).body.match(/\/by\/[a-z-]+/g), ['/by/two-events']);
   assert.ok(get({ org: 'one-post' }, events).body.includes('noindex') && !get({ org: 'two-events' }, events).body.includes('noindex'));
   for (const org of ['only-posts', 'a-list']) assert.equal(get({ org }, events).status, 404);
-  assert.ok(!homePage([berlin], NOW).includes('By organizer'));
   const spelled = organizersOf([group('SAIN Utrecht', 'A'), group('Sain Utrecht', 'B')], NOW);
   assert.deepEqual(spelled.map((o) => o.live.length), [2]); // one address, so one page
 });

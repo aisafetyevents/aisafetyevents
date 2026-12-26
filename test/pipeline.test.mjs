@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, findDuplicate, checkedTwin, freeId, sameCity, cleanUrl, corrections, eventPage } from '../lib/normalize.js';
-import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, LINES_PER_CALL } from '../pipeline/extract.mjs';
-import { accepts, screen } from '../lib/llm.js';
+import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, pagePieces, LINES_PER_CALL } from '../pipeline/extract.mjs';
+import { accepts, askJson, screen } from '../lib/llm.js';
 import { skippedRows, urlKey } from '../lib/dedupe.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
@@ -463,6 +463,57 @@ test('without a zone from the model, an online event gets the zone of its organi
   const ask = async () => ({ events: [{ ref: 1, title: 'Call', start: '2027-01-08', tz: '', online: true }] });
   const [r] = await extract({}, icsFeed(ics, { today: '2027-01-01', home: 'America/Los_Angeles' }), '2027-01-01', ask);
   assert.deepEqual([r.start, r.time], ['2027-01-07', '18:30–20:00 PT']);
+});
+
+test('a page whose answer stays broken is asked in smaller and smaller pieces', async () => {
+  const events = Array.from({ length: 300 }, (_, i) => `Event ${i} ${'x'.repeat(180)}`);
+  // One event that the model cannot answer well as long as much else is on the page.
+  const ask = async (_, user) => {
+    if (user.length > 5000 && user.includes('Event 150 ')) JSON.parse('{"events":[{} {}]}');
+    return { events: [...user.matchAll(/Event (\d+) /g)].map((m) => ({ title: m[1], start: '2027-01-08' })) };
+  };
+  const found = await extract({}, events.join('\n'), '2027-01-01', ask);
+  assert.deepEqual([...new Set(found.map((r) => r.title))].length, 300);
+});
+
+test('a piece of a page that the model never answers is reported, and the rest is read', async () => {
+  const text = Array.from({ length: 300 }, (_, i) => `Event ${i} ${'x'.repeat(180)}`).join('\n');
+  const ask = async (_, user) => {
+    if (user.includes('Event 150 ')) JSON.parse('{');
+    return { events: [...user.matchAll(/Event (\d+) /g)].map((m) => ({ title: m[1], start: '2027-01-08' })) };
+  };
+  const report = {};
+  const found = await extract({}, text, '2027-01-01', ask, report);
+  assert.ok(found.length > 270 && found.length < 300);
+  assert.equal(report.unread.length, 1);
+  assert.match(report.unread[0], /^Event 1\d\d x+$/);
+  await assert.rejects(extract({}, text, '2027-01-01', async () => JSON.parse('{')), SyntaxError, 'nothing could be read');
+});
+
+test('an answer without any JSON counts as a broken one, a refusal does not', async () => {
+  const { fetch: real } = globalThis;
+  const key = process.env.ANTHROPIC_API_KEY;
+  process.env.ANTHROPIC_API_KEY = 'test';
+  const reply = (stop_reason) => { globalThis.fetch = async () => ({ ok: true, json: async () => ({ stop_reason, content: [{ text: 'Let me look at the page' }] }) }); };
+  try {
+    reply('max_tokens');
+    await assert.rejects(askJson('', ''), (err) => err instanceof SyntaxError && /no JSON \(max_tokens\)/.test(err.message));
+    reply('refusal');
+    await assert.rejects(askJson('', ''), (err) => !(err instanceof SyntaxError) && /no JSON \(refusal\)/.test(err.message));
+  } finally {
+    globalThis.fetch = real;
+    if (key === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = key;
+  }
+});
+
+test('a page is cut into pieces at the end of a line, and nothing gets lost', () => {
+  const text = Array.from({ length: 90 }, (_, i) => `Line ${i}`).join('\n');
+  const pieces = pagePieces(text, 100);
+  assert.equal(pieces.join(''), text);
+  assert.ok(pieces.every((p) => p.length <= 100) && pieces.slice(0, -1).every((p) => p.endsWith('\n')));
+  const long = 'y'.repeat(250);
+  assert.deepEqual(pagePieces(long, 100).map((p) => p.length), [100, 100, 50]);
+  assert.deepEqual(pagePieces(''), ['']);
 });
 
 test('an answer that is not valid JSON is asked for once more, a refusal is not', async () => {

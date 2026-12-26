@@ -240,6 +240,10 @@ export function textParts(text, size = 60000, overlap = 1500) {
   return parts;
 }
 
+// The part of a page is asked in one go. These are the pieces it falls into when the answer is broken: small enough that one
+// of them rarely fails, and cut at the end of a line where there is one.
+export const pagePieces = (part, size = 3750) => part.match(new RegExp(`[\\s\\S]{1,${size - 1}}(?:\\n|$)|[\\s\\S]{1,${size}}`, 'g')) || [''];
+
 // Each part of a rendered page comes with the links from the same stretch of it.
 export function renderedPage(text, links, tz) {
   const pieces = textParts(text.slice(0, PAGE_LIMIT), 35000);
@@ -415,8 +419,9 @@ let retryMs = 8000;
 export const setRetryDelay = (ms) => { retryMs = ms; }; // for tests
 
 // Now and then the model writes broken JSON. Asked again it usually does not. If it does, the answer was most likely
-// cut off, so the part is asked in halves.
-async function askPart(ask, system, intro, lines, depth = 0) {
+// cut off, so the part is asked in halves. A last small piece that stays broken goes into unread, so that it does not cost
+// the rest of the page. Without unread it fails the source.
+async function askPart(ask, system, intro, lines, unread, depth = 0) {
   const request = () => ask(system, intro + lines.join('\n'), { maxTokens: 12000 });
   try {
     // A lost connection or a busy model would otherwise cost the source this run.
@@ -429,15 +434,21 @@ async function askPart(ask, system, intro, lines, depth = 0) {
     const list = Array.isArray(out) ? out : out.events;
     return (Array.isArray(list) ? list : []).filter((r) => r && typeof r === 'object');
   } catch (err) {
-    if (!(err instanceof SyntaxError) || lines.length < 2 || depth > 3) throw err;
+    if (!(err instanceof SyntaxError)) throw err;
+    if (lines.length < 2 || depth > 3) {
+      if (!unread || !depth) throw err;
+      unread.push({ text: lines.join('\n'), err });
+      return [];
+    }
     const half = Math.ceil(lines.length / 2);
-    return [...await askPart(ask, system, intro, lines.slice(0, half), depth + 1), ...await askPart(ask, system, intro, lines.slice(half), depth + 1)];
+    return [...await askPart(ask, system, intro, lines.slice(0, half), unread, depth + 1), ...await askPart(ask, system, intro, lines.slice(half), unread, depth + 1)];
   }
 }
 
 // Returns raw candidates: schema fields plus relevant, confidence and reason.
 // content is page text or { parts } of it, { header, lines, refs } for a feed, or { ready } for checked events.
-// report.unanswered lists the events of a feed that the model passed over twice.
+// report.unanswered lists the events of a feed that the model passed over twice, report.unread the pieces of a page it could
+// not answer, by their first words.
 export async function extract(src, content, today, ask = askJson, report = {}) {
   if (content.ready) return content.ready;
   const refs = content.refs;
@@ -477,13 +488,16 @@ Skip anything without a definite day, such as "early 2027", "date to be confirme
     if (refs) return found;
   } else {
     const seen = new Set();
+    const unread = [];
     for (const part of content.parts || textParts(content)) {
-      for (const r of await askPart(ask, system, intro, part.match(/[\s\S]{1,15000}/g) || [''])) {
+      for (const r of await askPart(ask, system, intro, pagePieces(part), unread)) {
         const key = `${r.title}|${r.start}|${r.url}`; // the parts of a page overlap
         if (!seen.has(key)) found.push(r);
         seen.add(key);
       }
     }
+    if (unread.length && !found.length) throw unread[0].err;
+    report.unread = unread.map((x) => x.text.replace(/\s+/g, ' ').trim().slice(0, 60));
   }
   const zone = validZone(src.tz);
   return zone && !isUtc(zone) ? found.map((r) => localizeUtcEvent(r, zone)) : found;

@@ -184,8 +184,8 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await open('/');
   });
   await step('organizer', async () => {
-    await open('/');
-    await page.locator('.by-place a[href^="/by/"]').tap(); // the only organizer with two events
+    await page.goto(new URL('/event/2027-03-25-follow-up-evening', shared).href);
+    await page.locator('.acts a', { hasText: 'More events by' }).tap(); // the only organizer with two events
     await page.locator('h1', { hasText: 'Donaudampfschifffahrts' }).waitFor();
     must(await page.locator('li').count() === 2, 'the page of the organizer does not have its two events');
     await fits();
@@ -199,12 +199,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#status').waitFor({ state: 'hidden' });
     await count(2);
     await fits();
-    await page.goBack();
-  });
-  await step('organizer links on the homepage', async () => {
     await open('/');
-    await page.locator('.by-place a[href^="/by/"]').scrollIntoViewIfNeeded();
-    await fits();
   });
   await step('choose a day', async () => {
     await page.locator('[data-day="2027-03-12"]').tap();
@@ -218,13 +213,41 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
       return page.locator('#list .name, #list h3').allInnerTexts();
     };
     const second = (await names('2027-03-17')).join(' | ');
-    must(/Evening Talk.*Already under way.*Three Day Conference/.test(second), `the second day of the conference lists: ${second}`);
+    must(/Evening Talk.*Three Day Conference/.test(second) && !/Already under way/.test(second), `the second day of the conference lists: ${second}`);
     const last = (await names('2027-03-18')).join(' | ');
-    must(/Already under way.*Three Day Conference/.test(last), `a day with nothing of its own lists: ${last}`);
+    must(/Three Day Conference/.test(last) && !/Nothing starts/.test(last), `the last day of the conference lists: ${last}`);
     const first = (await names('2027-03-16')).join(' | ');
     must(/Three Day Conference/.test(first) && !/Already under way/.test(first), `the first day of the conference lists: ${first}`);
     await fits();
     await page.locator('[data-day="2027-03-16"]').tap();
+  });
+  await step('in person first', async () => {
+    const rows = [...ROWS, event({ title: 'Morning Call', start: '2027-03-12', online: true, time: '08:00 ET', organizer: 'PauseAI Sverige' }),
+      event({ title: 'Berlin Lunch Call', start: '2027-03-12', online: true, time: '09:00 ET', organizer: 'AI Safety Berlin' }),
+      event({ title: 'Conference Day Call', start: '2027-03-17', online: true, time: '08:00 ET', organizer: 'BlueDot Impact' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
+    const names = async (within = '#list') => (await page.locator(`${within} .name, ${within} .part, ${within} .grp h3`).allInnerTexts()).join('|');
+    const is = async (want, within) => { const got = await names(within); must(got === want, `the list is ${got} and not ${want}`); };
+    await open('/?place=');
+    must(/^Berlin Reading Group\|Morning Call\|Berlin Lunch Call\|/.test(await names()), `an online call stands above an event in person: ${await names()}`);
+    must(await page.locator('#list .ev.irl').count() === ROWS.length - 1, 'not every event in person has its own look');
+    const fill = (name) => page.locator('#list .ev', { hasText: name }).evaluate((n) => getComputedStyle(n).backgroundColor);
+    must(await fill('Berlin Reading Group') !== await fill('Morning Call'), 'in person and online look the same');
+    await page.locator('[data-day="2027-03-17"]').tap();
+    await is('Wednesday|Evening Talk|Three Day Conference|Conference Day Call'); // the conference is on its second day
+    // With a place chosen: in person there, then online by groups there, then online from anywhere.
+    await open('/?place=c:Germany');
+    await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call|Weekly Online Call|Three Day Conference|Conference Day Call');
+    await page.screenshot({ path: `${OUT}/${label}-parts.png`, fullPage: true });
+    await fits();
+    await page.locator('[data-day="2027-03-12"]').tap();
+    await is('Friday|In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call');
+    await open('/?view=list&place=c:Sweden');
+    must(/^Online, in this region\|Morning Call\|Online, worldwide\|/.test(await names()), `the list for Sweden is ${await names()}`);
+    await open('/?place=p:Germany%7CMunich');
+    must(!/this region/.test(await names()), 'a call of a group in Berlin counts as one in Munich');
+    await page.unroute('**/api/events');
+    await open('/?place=');
   });
   await step('location sheet', async () => {
     await page.locator('#place-btn').tap();
@@ -341,15 +364,15 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('h1', { hasText: 'Not listed' }).waitFor();
     await fits();
   });
-  await step('places on the homepage', async () => {
+  await step('end of the homepage', async () => {
     await open('/');
     must(await page.locator('h1:visible').count() === 1, 'the calendar does not have one heading');
-    await page.locator('.by-place summary').tap();
-    must(await page.locator('.by-place li').count() === ROWS.length, 'the plain list does not have the next events');
-    await page.locator('.by-place').scrollIntoViewIfNeeded();
+    await page.locator('#next-events summary').tap();
+    must(await page.locator('#next-events li').count() === ROWS.length, 'the plain list does not have the next events');
+    await page.locator('#next-events').scrollIntoViewIfNeeded();
     await fits();
-    await page.locator('.by-place a', { hasText: 'Germany' }).first().tap();
-    await page.locator('h1', { hasText: 'in Germany' }).waitFor();
+    await page.locator('footer a', { hasText: 'Events by place' }).tap();
+    await page.locator('h1', { hasText: 'worldwide' }).waitFor();
     await open('/');
   });
   await step('post an event', async () => {

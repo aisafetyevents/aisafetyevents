@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceKm, isNear, nearPlace, pointsOf, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { distanceKm, groupPlaces, isNear, nearPlace, onlineFrom, pointsOf, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -71,6 +71,27 @@ test('an event in the USA has its state', () => {
   assert.deepEqual(suggestStates('calif'), ['California']);
   assert.deepEqual(suggestStates('new york'), ['New York']);
   assert.deepEqual(suggestStates('ca'), []);
+});
+
+test('a group is where its name says, and nowhere when that is not clear', () => {
+  const at = (name) => groupPlaces(name).map((p) => [p.country, p.state, p.city].filter(Boolean).join('|')).join(' + ');
+  for (const [name, want] of [['PauseAI Sverige', 'Sweden'], ['PauseAI UK', 'UK'], ['PauseAI CZ student group', 'Czech Republic'], ['PauseAI CZ Brno', 'Czech Republic|Brno'],
+    ['ControlAI Wisconsin', 'USA|Wisconsin'], ['DC AI Safety Collective', 'USA|Washington, DC'], ['ControlAI NYC', 'USA|New York|New York'], ['PauseAI München', 'Germany|Munich'],
+    ['Hong Kong AI Safety Hub', 'Hong Kong'], ['Vancouver AI Safety Hub (VASH)', 'Canada|Vancouver'], ['AI Safety Australia & New Zealand', 'Australia + New Zealand'],
+    ['AI Safety Poland (hosted by Jakub Krys and AI Safety Poland)', 'Poland'],
+    // Words, surnames and names that several places share.
+    ['Lens Academy', ''], ['Arcadia Impact', ''], ['AI Safety Reading Group', ''], ['Georgia State University', ''], ['Ben Jordan', ''], ['join us', ''], ['PauseAI en Español', ''],
+    ['BlueDot Impact', ''], ['', '']]) assert.equal(at(name), want, name);
+});
+
+test('an online event is from the place of its group, or of the chapter in its title', () => {
+  const from = (host, title) => onlineFrom({ host, title }).map((p) => p.city || p.state || p.country).join();
+  assert.equal(from('PauseAI UK', 'All Hands'), 'UK');
+  assert.equal(from('PauseAI', 'PauseAI Hungary: First Country Call'), 'Hungary');
+  assert.equal(from('BlueDot Impact', 'Canada AI Safety: January Meetup'), 'Canada');
+  assert.equal(from('BlueDot Impact', 'AI Safety in China: Free Course'), '', 'a topic is not a place');
+  assert.equal(from('Institute for the AI Century', 'US-China Collaboration on AI Safety: A Lab-First Path'), '');
+  assert.equal(from('Firebell', 'Weekly call'), '');
 });
 
 test('a state works as a place in the calendar feed', () => {
