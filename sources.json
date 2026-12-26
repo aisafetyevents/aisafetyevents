@@ -236,6 +236,7 @@
     { "name": "AI Safety Awareness Group Irvine (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-irvine/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
     { "name": "AI Safety Awareness Group Oakland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-oakland/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
     { "name": "AI Safety Awareness Group Omaha (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-omaha/events/ical/", "kind": "ics", "home": "America/Chicago", "all": true },
+    { "name": "Tutke – Finnish Center for Safe AI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-FiCjLoDmp7qSXwR", "kind": "ics", "home": "Europe/Helsinki", "all": true },
     { "name": "PauseAI Bonn", "url": "https://pause-ai-bonn.de/", "kind": "html", "tz": "Europe/Berlin", "city": "Bonn", "country": "Germany" }
   ],
   "skip": [
