@@ -65,8 +65,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-pill span,.tz-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filters-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{border-color:var(--blue)}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.25rem}
-.chips button{display:inline-flex;align-items:center;gap:.45rem;min-height:2.2rem;padding:0 .75rem;border-radius:4px;background:var(--fill);font-size:.875rem}
-.chips svg{width:.6rem;height:.6rem;color:var(--muted)}
+.chips button{display:inline-flex;align-items:center;gap:.45rem;min-width:0;min-height:2.2rem;padding:.3rem .75rem;border-radius:4px;background:var(--fill);font-size:.875rem;overflow-wrap:anywhere;text-align:left}
+.chips svg{flex:none;width:.6rem;height:.6rem;color:var(--muted)}
 .seg{display:flex;margin-left:auto}
 .seg button{display:flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0 1.1rem;border:1px solid var(--line);color:var(--ink);font-weight:500;font-size:.875rem}
 .seg button:first-child{border-radius:4px 0 0 4px}
@@ -91,7 +91,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sub-btn:hover,.mail button:hover{opacity:.86}
 .join{margin:3.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
 .join h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
-.join p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45}
+.join p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
 .join .link{min-height:2.75rem;font-size:.9375rem}
 .mail{display:flex;gap:.5rem;margin:1rem 0 0;max-width:27rem}
 .mail input{flex:1;min-width:0;min-height:2.75rem;padding:0 .9rem;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:1rem}
@@ -124,7 +124,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-list [aria-expanded="true"]{font-weight:500}
 .place-list [aria-expanded="true"] .chev{transform:rotate(180deg)}
 .place-list .sub{padding-left:1.1rem}
-.sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45}
+.sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
 .sub-panel .sub-cover{margin:0 0 .45rem;color:var(--ink);font-size:1.02rem;font-weight:500}
 .sub-panel #sub-note{margin:0 0 .9rem}
 .sub-acts{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .9rem}

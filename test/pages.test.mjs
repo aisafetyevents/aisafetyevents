@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answer, bareHome, eventData, eventPath, homePage, placePath, slug } from '../lib/pages.js';
+import { answer, bareHome, eventData, eventPath, homePage, orgPath, organizersOf, placePath, slug } from '../lib/pages.js';
+import { parseFilters } from '../lib/calendar.js';
 import { listedEvents } from '../lib/listed.js';
 import { normalize } from '../lib/normalize.js';
 import ORGS from '../orgs.js';
@@ -13,6 +14,7 @@ const call = make({ title: 'Weekly Call', start: '2027-03-13', online: true, tim
 const past = make({ title: 'Old Talk', start: '2027-02-20', city: 'Lund', country: 'Sweden' });
 const EVENTS = [berlin, call, past];
 const dataIn = (body) => JSON.parse(body.match(/ld\+json">(.*?)<\/script>/)[1]);
+const vercel = () => JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).rewrites;
 const get = (q, events = EVENTS) => answer(q, events, NOW);
 
 test('the page of an event has its facts, its data and the link to the organizer', () => {
@@ -137,13 +139,14 @@ test('a cancelled event says so', () => {
 
 test('text from outside cannot become part of the page', () => {
   const bad = '</script><script>alert(1)</script>"\'<img src=x onerror=alert(1)>';
-  const e = { ...berlin, title: bad, host: bad, org: bad, city: bad, cost: bad, time: bad, duration: bad, url: 'javascript:alert(1)' };
-  for (const q of [{ event: e.id }, { country: 'world' }, { country: 'germany' }, { country: 'germany', city: slug(bad) }, { sitemap: '1' }]) {
-    const { status, body } = get(q, [e]);
+  const e = { ...berlin, title: bad, host: bad, org: bad, organizer: bad, city: bad, cost: bad, time: bad, duration: bad, url: 'javascript:alert(1)' };
+  for (const q of [{ event: e.id }, { country: 'world' }, { country: 'germany' }, { country: 'germany', city: slug(bad) }, { org: slug(bad) }, { sitemap: '1' }]) {
+    const { status, body } = get(q, [e, { ...e, id: 'second' }]);
     assert.equal(status, 200);
     assert.ok(!/<script>alert|<img|javascript:/.test(body), JSON.stringify(q));
   }
   assert.ok(!get({ country: bad, city: bad }).body.includes('alert'));
+  assert.ok(!homePage([e, { ...e, id: 'second' }], NOW).includes('<script>alert'));
 });
 
 test('a place page lists only what is there, and stays between two events', () => {
@@ -175,14 +178,14 @@ test('every address in the sitemap opens, with the events in this repository', (
   assert.ok(paths.length > 60, String(paths.length));
   for (const p of paths.filter((x) => x !== '/')) {
     const [, kind, a, b] = p.replace(/&amp;/g, '&').split('/').map(decodeURIComponent);
-    const res = answer(kind === 'event' ? { event: a } : { country: a, city: b }, events, now);
+    const res = answer(kind === 'event' ? { event: a } : kind === 'by' ? { org: a } : { country: a, city: b }, events, now);
     assert.equal(res.status, 200, p);
     assert.ok(!/undefined|null|NaN|Invalid Date/.test(res.body), p);
   }
 });
 
 test('page addresses do not clash with the short links of organizations', () => {
-  assert.ok(!ORGS.some((o) => ['in', 'event'].includes(o.slug)));
+  assert.ok(!ORGS.some((o) => ['in', 'by', 'event'].includes(o.slug)));
   assert.equal(placePath('USA', 'Washington, DC'), '/in/usa/washington-dc');
   assert.equal(placePath('Sweden', 'Göteborg'), '/in/sweden/goteborg');
 });
@@ -192,4 +195,47 @@ test('USA is the first country on the page of places, even when another has more
   const events = [at('One', 'Germany'), at('Two', 'Germany'), at('Three', 'Austria'), at('Four', 'USA')];
   const { body } = get({ country: 'world' }, events);
   assert.deepEqual([...new Set(body.match(/\/in\/(?:usa|germany|austria)(?=")/g))], ['/in/usa', '/in/germany', '/in/austria']);
+});
+
+const group = (org, title, x = {}) => make({ title, org, host: org, organizer: org, start: '2027-03-14', city: 'Lyon', country: 'France', ...x });
+
+test('an organizer has a page with its events, its feed and its place in the data', () => {
+  const events = [group('Stop The AI Race', 'March', { host: 'STAIR Lyon' }), group('Stop The AI Race', 'Sign Making'), group('Stop The AI Race', 'Old March', { start: '2027-02-01', end: '2027-02-01' }), berlin];
+  assert.equal(orgPath('Stop The AI Race'), '/by/stair');
+  const { status, body } = get({ org: 'stair' }, events);
+  assert.equal(status, 200);
+  for (const x of ['<h1>Stop The AI Race events</h1>', '2 coming up.', 'href="/?org=stair"', 'webcal://aisafetyevents.com/api/events.ics?org=stair"', 'STAIR Lyon', 'rel="canonical" href="https://aisafetyevents.com/by/stair"']) assert.ok(body.includes(x), x);
+  assert.ok(!body.includes('Old March') && !body.includes('Reading Group'));
+  assert.deepEqual(dataIn(body)['@graph'][0].itemListElement.map((x) => x.name), ['AI safety events', 'Stop The AI Race']);
+  assert.equal(get({ org: 'nobody' }, events).status, 404);
+  assert.equal(get({ org: 'other' }, [call]).status, 404);
+  assert.deepEqual(vercel().filter((r) => r.source.startsWith('/by/')), [{ source: '/by/:org', destination: '/api/page?org=:org' }]);
+});
+
+test('the calendar and the feed understand the address an organizer page gives them', () => {
+  for (const name of ['PauseAI', 'AI Safety Montréal', 'Lisbon AI Safety Hub – LAISH', 'NYC AI Governance & Safety']) {
+    const events = [group(name, 'One'), group(name, 'Two')];
+    const { body } = get({ org: decodeURIComponent(orgPath(name).slice(4)) }, events);
+    const org = new URLSearchParams(body.match(/class="go" href="\/\?([^"]+)"/)[1].replace(/&amp;/g, '&')).get('org');
+    assert.equal(parseFilters({ org }, events).org, name);
+  }
+});
+
+test('an event leads to the other events of its organizer when there are any', () => {
+  const [one, two] = [group('Lyon Group', 'One'), group('Lyon Group', 'Two')];
+  assert.ok(get({ event: one.id }, [one, two]).body.includes('<a href="/by/lyon-group">More events by Lyon Group</a>'));
+  assert.ok(!get({ event: one.id }, [one, berlin]).body.includes('/by/'));
+  assert.ok(!get({ event: one.id }, [one, { ...two, start: '2027-02-01', end: '2027-02-01' }]).body.includes('/by/'));
+});
+
+test('only organizers with two upcoming events are in the sitemap, and posts and names of sources do not count', () => {
+  const events = [group('Two Events', 'A'), group('Two Events', 'B'), group('One Event', 'C'),
+    group('One Post', 'D'), group('One Post', 'E', { via: 'post' }), group('Only Posts', 'F', { via: 'post' }), group('Only Posts', 'G', { via: 'post' }),
+    group('A List', 'H', { organizer: '' }), group('A List', 'I', { organizer: '' })];
+  assert.deepEqual(organizersOf(events, NOW).map((o) => [o.name, o.live.length, o.linked]), [['One Post', 2, false], ['Two Events', 2, true], ['One Event', 1, false]]);
+  assert.deepEqual(get({ sitemap: '1' }, events).body.match(/\/by\/[a-z-]+/g), ['/by/two-events']);
+  assert.ok(get({ org: 'one-post' }, events).body.includes('noindex') && !get({ org: 'two-events' }, events).body.includes('noindex'));
+  for (const org of ['only-posts', 'a-list']) assert.equal(get({ org }, events).status, 404);
+  const spelled = organizersOf([group('SAIN Utrecht', 'A'), group('Sain Utrecht', 'B')], NOW);
+  assert.deepEqual(spelled.map((o) => o.live.length), [2]); // one address, so one page
 });
