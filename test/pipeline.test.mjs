@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, findDuplicate, freeId, sameCity, cleanUrl, corrections, eventPage } from '../lib/normalize.js';
+import { normalize, findDuplicate, checkedTwin, freeId, sameCity, cleanUrl, corrections, eventPage } from '../lib/normalize.js';
 import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, LINES_PER_CALL } from '../pipeline/extract.mjs';
 import { accepts, screen } from '../lib/llm.js';
 import { skippedRows, urlKey } from '../lib/dedupe.js';
@@ -476,4 +476,16 @@ test('an answer that is not valid JSON is asked for once more, a refusal is not'
   calls = 0;
   await assert.rejects(extract({}, 'PAGE TEXT: ...', '2026-12-22', async () => { calls++; throw new Error('LLM request failed with HTTP 401'); }), /401/);
   assert.equal(calls, 1);
+});
+
+test('a source that is a day off does not list a hand-checked event again', () => {
+  const url = 'https://www.aialign.net/en/symposium/intellisym-2027';
+  const row = normalize({ title: 'IntelliSym 2027: Intelligence Symbiosis Workshop at AAAI-27', start: '2027-02-23', city: 'Montreal', country: 'Canada', type: 'Workshop', url });
+  const read = (x) => normalize({ title: 'AAAI-27 Workshop: IntelliSym 2027 (Montréal)', start: '2027-02-22', city: 'Montréal', country: 'Canada', type: 'Workshop', url, ...x });
+  assert.equal(checkedTwin(read(), [row]), row, '"February 22 or 23" read as the 22nd');
+  assert.equal(checkedTwin(read({ start: '2027-02-21' }), [row]), null, 'more than a day off');
+  assert.equal(checkedTwin(read({ url: 'https://www.aialign.net/en/events' }), [row]), null, 'another address');
+  assert.equal(checkedTwin(read({ title: 'ALIGN dinner in Montréal' }), [row]), null, 'another event on the page');
+  assert.equal(checkedTwin(read({ city: 'Tokyo', country: 'Japan' }), [row]), null, 'another city');
+  assert.equal(checkedTwin(read(), [row, { ...row, start: '2027-02-21' }]), null, 'not clear which one');
 });
