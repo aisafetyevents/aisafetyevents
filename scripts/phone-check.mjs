@@ -317,15 +317,15 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('h1', { hasText: 'Not listed' }).waitFor();
     await fits();
   });
-  await step('places on the homepage', async () => {
+  await step('end of the homepage', async () => {
     await open('/');
     must(await page.locator('h1:visible').count() === 1, 'the calendar does not have one heading');
-    await page.locator('.by-place summary').tap();
-    must(await page.locator('.by-place li').count() === ROWS.length, 'the plain list does not have the next events');
-    await page.locator('.by-place').scrollIntoViewIfNeeded();
+    await page.locator('#next-events summary').tap();
+    must(await page.locator('#next-events li').count() === ROWS.length, 'the plain list does not have the next events');
+    await page.locator('#next-events').scrollIntoViewIfNeeded();
     await fits();
-    await page.locator('.by-place a', { hasText: 'Germany' }).first().tap();
-    await page.locator('h1', { hasText: 'in Germany' }).waitFor();
+    await page.locator('footer a', { hasText: 'Events by place' }).tap();
+    await page.locator('h1', { hasText: 'worldwide' }).waitFor();
     await open('/');
   });
   await step('post an event', async () => {
