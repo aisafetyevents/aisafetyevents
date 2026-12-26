@@ -169,7 +169,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .today.sel .n,.today.sel .day:hover .n{background:var(--blue);color:var(--on-blue);box-shadow:0 0 0 3px var(--pick)}
 .dots{display:flex;gap:3px;height:5px;margin-top:2px}
 .dots i{width:5px;height:5px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--muted)}
-.dots i.irl{background:var(--blue);box-shadow:none}
+.dots .in{background:var(--blue);box-shadow:none}
 .past .dots{opacity:.45}
 .legend{display:flex;align-items:center;gap:1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
@@ -190,6 +190,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .date.now-day h3 b{background:var(--blue);color:var(--on-blue)}
 .month-head{margin:2rem 0 .6rem;font-size:1.125rem;font-weight:400}
 #list>.month-head:first-child{margin-top:.25rem}
+.part{margin:2rem 0 .6rem;font-size:1rem;font-weight:500}
+#list>.part:first-child{margin-top:.25rem}
+.month-head+.part{margin-top:.75rem}
 .ev{position:relative}
 .row{display:grid;grid-template-columns:8px 5rem minmax(0,1fr) .7rem;gap:0 .75rem;width:100%;padding:.6rem .5rem;border-radius:4px;text-align:left}
 @media (hover:hover){.row:hover{background:var(--fill)}}
@@ -198,11 +201,17 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .when b{display:block;font-weight:400}
 .row .at .t{display:none}
 .dot{width:8px;height:8px;margin-top:.5rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted)}
-.dot.irl{background:var(--blue);box-shadow:none}
+/* In person has the advantage: a soft blue block, as an event in a calendar has, and its place in full ink. */
+.irl{border-radius:4px;background:color-mix(in srgb,var(--pick) 45%,transparent)}
+@media (hover:hover){.irl .row:hover{background:color-mix(in srgb,var(--pick) 60%,transparent)}}
+.irl+.ev{margin-top:4px}
+.irl .dot{background:var(--blue);box-shadow:none}
+.irl .name{font-weight:500}
 .ev h4{font:inherit}
 .row span{display:block}
-.name{font-size:1rem;line-height:1.5rem;font-weight:500;overflow-wrap:anywhere;text-wrap:pretty}
+.name{font-size:1rem;line-height:1.5rem;overflow-wrap:anywhere;text-wrap:pretty}
 .ev .at{color:var(--muted);font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+.irl .where{color:var(--ink)}
 .row>svg{width:.7rem;height:.45rem;margin-top:.55rem;color:var(--muted);opacity:.7;transition:transform .25s}
 .open .row>svg{transform:rotate(180deg)}
 .detail{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.3,.7,.2,1),visibility .28s}
@@ -279,7 +288,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .day{height:3.1rem}
   .n{width:2.25rem;height:2.25rem;font-size:.9375rem}
   /* The time moves under the title, in front of the place. */
-  .row{grid-template-columns:8px minmax(0,1fr) .7rem;gap:0 .7rem;padding:.6rem 0 .6rem .25rem}
+  .row{grid-template-columns:8px minmax(0,1fr) .7rem;gap:0 .7rem;padding:.6rem .5rem .6rem .25rem}
   .row .when{display:none}
   .row .at .t{display:inline}
   .facts{padding:.35rem 0 0 calc(.95rem + 8px)}
@@ -323,7 +332,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       </div>
       <table class="cal" id="cal" aria-label="Month calendar"></table>
       <div class="legend">
-        <span class="dots-key"><span class="dots"><i class="irl"></i></span>In person</span>
+        <span class="dots-key"><span class="dots"><i class="in"></i></span>In person</span>
         <span class="dots-key"><span class="dots"><i></i></span>Online</span>
       </div>
     </section>
@@ -539,7 +548,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),save:str(x.save),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
     if(state.tz)localize(e,state.tz,zoneName(state.tz));else localize(e);
-    e.at=Array.isArray(x.at)?x.at:[];
+    e.at=Array.isArray(x.at)?x.at:[];e.from=Array.isArray(x.from)?x.from:[];
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
     return e;
   }
@@ -562,6 +571,22 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // In person where the visitor is looking. With New York chosen, a hybrid event in Utrecht is one to join online.
   function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&isAt(e,p))}
+  // An online event of the chosen place: the group behind it (groupPlaces in lib/geo.js) is there, or is for a whole state or
+  // country that the place lies in. Of a group whose place is not known, nothing is assumed.
+  function isLocal(e){
+    var p=state.place,near=nearOf(p);
+    if(!p||p==='@online'||isHere(e))return false;
+    var name=near?near.name.split(', '):p.slice(2).split('|'),country=near?name[name.length-1]:name[0],first=p.charAt(0);
+    return e.from.some(function(f){
+      if(f.country!==country)return false;
+      if(first==='c')return true;
+      if(f.city)return near?f.at.some(function(x){return distance(near.lat,near.lon,x[0],x[1])<=near.km}):first==='s'?f.state===name[1]:f.city===name[1];
+      if(!f.state)return true;
+      return near?f.code===name[1]:first==='s'?f.state===name[1]:state.events.some(function(x){return isAt(x,p)&&x.state===f.state});
+    });
+  }
+  // In person first, then online from the chosen place, then online from anywhere.
+  function rank(e){return isHere(e)?0:isLocal(e)?1:2}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
   function place(e){
     var p=[e.city,e.country].filter(Boolean).join(', ');
@@ -580,16 +605,22 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // Some long events give a length such as "5 weeks" and no end date.
   function isLong(e){return e.span>0||/\b(?!1[\s-]*day)\d+[\s-]*(day|week|month|year)/i.test(e.duration)}
-  // Within a day: by time, then those without a time, then events lasting several days.
+  // Within a day: in person first, then by time, then those without a time, then events lasting several days.
   function byStart(a,b){
     if(a.start!==b.start)return a.start<b.start?-1:1;
+    var by=rank(a)-rank(b);
+    if(by)return by;
     if(isLong(a)!==isLong(b))return isLong(a)?1:-1;
     var at=a.clock||'99',bt=b.clock||'99';
     if(at!==bt&&!isLong(a))return at<bt?-1:1;
-    var ai=isHere(a),bi=isHere(b);
-    if(ai!==bi)return ai?-1:1;
     return a.title.localeCompare(b.title);
   }
+  // The same for events that do not start on one day. What began before the given day comes after what starts on it.
+  function hereFirst(day){
+    return function(a,b){return rank(a)-rank(b)||(a.start<day)-(b.start<day)||byStart(a,b)};
+  }
+  // A conference in its second day is on that day, as its dot in the calendar says. A course of months is not.
+  function isOnNow(e){return isHere(e)&&e.span<=7}
   function upcoming(){var t=todayKey();return state.events.filter(function(e){return e.end>=t}).sort(byStart)}
   function bounds(y,m){return {first:y+'-'+pad(m+1)+'-01',last:y+'-'+pad(m+1)+'-'+pad(new Date(y,m+1,0).getDate())}}
   function inMonth(y,m){var b=bounds(y,m);return state.events.filter(function(e){return pass(e)&&e.start<=b.last&&e.end>=b.first}).sort(byStart)}
@@ -1021,7 +1052,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       b.appendChild(el('span','n',String(d)));
       var dots=el('span','dots'),irl=0,on=0,shown=0;
       evs.forEach(function(ev){if(isHere(ev))irl++;else on++});
-      for(var k=0;k<Math.min(irl,on?2:3);k++){dots.appendChild(el('i','irl'));shown++}
+      for(var k=0;k<Math.min(irl,on?2:3);k++){dots.appendChild(el('i','in'));shown++}
       for(k=0;k<Math.min(on,3-shown);k++)dots.appendChild(el('i'));
       if(!evs.length)td.classList.add('quiet');
       b.appendChild(dots);
@@ -1037,7 +1068,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
 
   function row(e,today,dated){
-    var open=state.open===e.id,li=el('li','ev'+(e.end<today?' ended':'')+(open?' open':''));
+    var open=state.open===e.id,li=el('li','ev'+(isHere(e)?' irl':'')+(e.end<today?' ended':'')+(open?' open':''));
     var btn=el('button','row');btn.type='button';btn.setAttribute('aria-expanded',String(open));
     var when=el('span','when');
     if(dated==='until'||dated&&e.start<today&&e.end>today){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
@@ -1045,11 +1076,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     else if(e.clock)when.appendChild(el('b',null,clockText(e)));
     else if(e.span){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
     else if(isLong(e))when.appendChild(el('b',null,e.duration));
-    btn.appendChild(el('span','dot'+(isHere(e)?' irl':'')));
+    btn.appendChild(el('span','dot'));
     btn.appendChild(when);
     var what=el('span');
     what.appendChild(el('span','name',e.title));
-    var at=el('span','at',placeHere(e)),short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
+    var at=el('span','at where',placeHere(e)),short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
     if(short)at.prepend(el('span','t',short+' · '));   // for a phone, where the column of times is hidden
     what.appendChild(at);
     if(e.host)what.appendChild(el('span','at',e.host));
@@ -1110,12 +1141,21 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   function filterOrg(name){state.org=name;$('missing').hidden=true;state.sel='';state.open='';render()}
 
+  // With a place chosen the list has three parts. In one part alone, everything in person, the look of the rows says enough.
+  function partsOf(events){
+    if(!state.place||state.place==='@online')return [{label:'',events:events}];
+    var parts=['In person','Online, in this region','Online, worldwide'].map(function(label,i){return {label:label,events:events.filter(function(e){return rank(e)===i})}})
+      .filter(function(p){return p.events.length});
+    if(parts.length===1&&isHere(parts[0].events[0]))parts[0].label='';
+    return parts;
+  }
+
   // One heading and its events. onHead makes the heading a button.
   function addGroup(head,sub,events,today,onHead,dated){
     var g=el('section'),top=el('div','grp'),h=el('h3');
     if(onHead){var b=el('button',null,head);b.type='button';b.addEventListener('click',onHead);h.appendChild(b)}else h.textContent=head;
     top.appendChild(h);if(sub)top.appendChild(el('span',null,sub));
-    var ul=el('ul','evs');events.forEach(function(e){ul.appendChild(row(e,today,dated))});
+    var ul=el('ul','evs');events.forEach(function(e){ul.appendChild(row(e,today,state.sel&&e.start<state.sel?'until':dated))});
     g.appendChild(top);g.appendChild(ul);$('list').appendChild(g);
     return top;
   }
@@ -1125,7 +1165,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var g=el('section','date'+(key===today?' now-day':'')),h=el('h3'),name=dayName(key,today),d=toDate(key);
     h.appendChild(el('span','sr',name[0]+', '+name[1]));
     var seen=el('span',null,fmt(d,{weekday:'short'}));seen.setAttribute('aria-hidden','true');seen.appendChild(el('b',null,String(d.getDate())));h.appendChild(seen);
-    var ul=el('ul','evs');events.forEach(function(e){ul.appendChild(row(e,today))});
+    var ul=el('ul','evs');events.forEach(function(e){ul.appendChild(row(e,today,e.start<key?'until':''))});
     g.appendChild(h);g.appendChild(ul);$('list').appendChild(g);
   }
 
@@ -1152,12 +1192,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(mode==='day'){
       var name=dayName(state.sel,today);
       if(shown.length){
-        // What is on this day only comes first. Courses and the like that began earlier are the same on every day.
-        var own=shown.filter(function(e){return e.start===state.sel}),going=shown.filter(function(e){return e.start<state.sel});
-        var top=addGroup(name[0],name[1],own,today),all=el('button','link','Show all');
+        // What is on this day comes first. Courses and the like that began earlier are the same on every day.
+        var isOwn=function(e){return e.start===state.sel||isOnNow(e)};
+        shown.sort(hereFirst(state.sel));
+        var own=shown.filter(isOwn),going=shown.filter(function(e){return !isOwn(e)});
+        var parts=partsOf(own),whole=!parts.length||!parts[0].label;
+        var top=addGroup(name[0],name[1],whole?own:[],today),all=el('button','link','Show all');
         all.type='button';all.addEventListener('click',function(){state.sel='';render()});top.appendChild(all);
         if(!own.length)$('list').lastChild.lastChild.replaceWith(el('p','status','Nothing starts on this day.'));
-        if(going.length)addGroup('Already under way','',going,today,null,'until');
+        if(!whole){
+          $('list').lastChild.lastChild.remove();
+          parts.forEach(function(p){addGroup(p.label,'',p.events,today)});
+        }
+        if(going.length)addGroup('Already under way','',going,today);
       }
     }else if(state.sort==='org'){
       var groups={};
@@ -1166,22 +1213,31 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         if(a==='Other')return 1; if(b==='Other')return -1;
         return groups[b].length-groups[a].length||a.localeCompare(b);
       }).forEach(function(n){
-        addGroup(n==='Other'?'Other organizers':n,plural(groups[n].length),groups[n].sort(byStart),today,function(){filterOrg(n);window.scrollTo(0,0)},true);
+        addGroup(n==='Other'?'Other organizers':n,plural(groups[n].length),groups[n].sort(hereFirst('')),today,function(){filterOrg(n);window.scrollTo(0,0)},true);
       });
     }else{
-      var days={},order=[],running=[];
+      var days={},months=[],running=[];
       shown.forEach(function(e){
-        if(e.end>=today&&e.start<today||mode==='month'&&e.start<month.first){running.push(e);return}
-        if(!days[e.start]){days[e.start]=[];order.push(e.start)}
-        days[e.start].push(e);
+        var day=e.start;
+        if(e.end>=today&&day<today)day=today;
+        if(mode==='month'&&day<month.first)day=month.first;
+        if(day>e.start&&!isOnNow(e)){running.push(e);return}
+        days[e.id]=day;
+        var key=mode==='month'?'':day.slice(0,7),last=months[months.length-1];
+        if(!last||last.key!==key)months.push(last={key:key,events:[]});
+        last.events.push(e);
       });
-      var head='';
-      order.forEach(function(d){
-        // The calendar already names its month. The list runs through many.
-        if(mode==='list'&&d.slice(0,7)!==head){head=d.slice(0,7);$('list').appendChild(el('h2','month-head',monthLabel(+head.slice(0,4),+head.slice(5)-1)))}
-        addDate(d,days[d],today);
+      // The calendar already names its month. The list runs through many, and each has its parts.
+      months.forEach(function(m){
+        if(m.key)$('list').appendChild(el('h2','month-head',monthLabel(+m.key.slice(0,4),+m.key.slice(5)-1)));
+        partsOf(m.events).forEach(function(part){
+          if(part.label)$('list').appendChild(el('h2','part',part.label));
+          var by={};
+          part.events.forEach(function(e){(by[days[e.id]]=by[days[e.id]]||[]).push(e)});
+          Object.keys(by).sort().forEach(function(d){addDate(d,by[d].sort(hereFirst(d)),today)});
+        });
       });
-      if(running.length)addGroup('Already under way','',running,today,null,true);
+      if(running.length)addGroup('Already under way','',running.sort(hereFirst('')),today,null,true);
     }
 
     var s=$('status'),msg='';

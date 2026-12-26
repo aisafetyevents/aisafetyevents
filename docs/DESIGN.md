@@ -10,7 +10,8 @@
 4. **Few controls in view.** Location, Filters, and Calendar or List. The location list opens as countries, USA first and the others by name. A country with several places opens in place when it is tapped, the USA into its states and a state into its cities, and each level can be chosen whole. The time zone is part of the line about online events. Anything else goes inside one of those. Before adding a button, look for one to take away. Subscribe has one place, at the bottom, so that nothing stands between the calendar and the events.
 5. **Events read as a schedule.** The weekday and date stand in a narrow column on the left, the events of that day beside them. Today is a filled blue circle, a chosen day a light blue one, in the calendar and in the schedule alike. The list names each month as it starts.
 6. **Details on demand.** A row shows time, name, place and host. The rest appears when it is opened.
-7. **In person and online are easy to tell apart.** A solid dot is in person where the visitor is looking, a hollow dot is online, in the calendar and beside each event.
+7. **In person comes first.** Within a day, events in person always stand above online ones, whatever the time, and they look the stronger of the two: a soft blue block, a solid dot, a medium title and the place in full ink. Online is a plain row with a hollow dot (Michael, 26 December 2026). "In person" means where the visitor is looking.
+   With a place chosen, the month and each month of the list have three parts: in person, online from groups in this region, and online worldwide. The region of an online event is that of the group behind it, read from the group's name (`groupPlaces` in `lib/geo.js`). Where that is not known, the event is worldwide.
 8. **Plain words.** Short labels, sentence case, no slogans and no filler. An empty or failed page says what happened and what to do.
 9. **Every view is a link.** Location, filters and view are in the address, and each event and place has a page, so that people can share what they see.
 
@@ -20,10 +21,10 @@
 - Use the width there is. On a phone the controls and the rows reach from edge to edge; on a wide screen the calendar stands beside the events. Headings, rows and controls share the same left edge. Nothing huddles in the middle, and there is air between the parts.
 - The page opens with its heading, "AI safety events", on one line with "Post an event", and one grey sentence that says what the site is, because search engines and first-time visitors need both. They stay small: no logo, no picture, no second sentence. The controls and the calendar follow at once. The address, aisafetyevents.com, is small and grey at the very bottom.
 - Links that are mostly there for search engines, such as the places and the next events as a plain list, stand below everything else and are real pages a visitor can use.
-- Plain surfaces. The month and the events lie on the page and are parted by thin lines. Only something that opens over the page, such as a sheet, is a card. No pills, no icon that only repeats its label, no coloured stripes. Corners are small: 4 pixels on controls, 8 on a sheet.
+- Plain surfaces. The month and the events lie on the page and are parted by thin lines. Only something that opens over the page, such as a sheet, is a card. The one fill in the schedule is the soft blue of an event in person. No pills, no icon that only repeats its label, no coloured stripes. Corners are small: 4 pixels on controls, 8 on a sheet.
 - Controls have a thin outline and no fill. Only the one main button of a view is filled. The chosen half of a switch such as Calendar or List has the light blue of a chosen day.
 - Text starts at the left edge, also at the bottom of the page. Headings are regular or medium weight and only a little larger than the text; size and space do the work, not bold.
-- One accent, blue, for links, today, the main button, a switch that is on and the dot of an in-person event. There is no second color, and no meaning depends on color alone.
+- One accent, blue, for links, today, the main button, a switch that is on and an in-person event. There is no second color, and no meaning depends on color alone.
 - Light and dark both have to look finished.
 - System fonts, no frameworks, no build step, and no scripts from other sites.
 - Everything works with a keyboard and has a name a screen reader can say. Motion stops for people who turned it off.
