@@ -230,25 +230,16 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .more button{min-height:2.75rem;padding:0 1.25rem;border:1px solid var(--line);border-radius:4px;font-weight:500}
 .more button:hover{background:var(--fill)}
 
-/* Written on the server (homePage in lib/pages.js): one line for each country, then the countries without a line. */
-.by-place{margin:3.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
-.by-place h2{margin:0 0 .35rem;font-size:1.125rem;font-weight:500}
-.by-place p{display:flex;flex-wrap:wrap;gap:0 1.1rem;font-size:.9375rem}
-.by-place a{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--muted)}
-.by-place .top{color:var(--ink);font-weight:500}
-.by-place a:hover{text-decoration:underline;text-underline-offset:.18em}
-.by-place summary{display:inline-flex;align-items:center;min-height:2.75rem;cursor:pointer;color:var(--blue);font-size:.9375rem;list-style:none}
-.by-place summary::-webkit-details-marker{display:none}
-.by-place li{border-top:1px solid var(--line)}
-.by-place li a{display:block;padding:.75rem 0;overflow-wrap:anywhere}
-.by-place li b{display:block;color:var(--ink);font-weight:500}
-@media (min-width:900px){.by-place .lines{columns:2;column-gap:4rem}.by-place .lines p{break-inside:avoid}}
-
 .plain{margin:3rem 0 0;padding:1.5rem 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .plain summary{display:inline-block;padding:.5rem 0;cursor:pointer;color:var(--blue);list-style:none}
 .plain summary::-webkit-details-marker{display:none}
 .plain ul{display:flex;flex-wrap:wrap;gap:.2rem 1.5rem;max-width:46rem;margin:.2rem 0 1rem}
 .plain li a{display:inline-block;padding:.35rem 0;color:var(--ink)}
+/* Written on the server (homePage in lib/pages.js). */
+.plain .next{display:block;max-width:none}
+.plain .next li{border-top:1px solid var(--line)}
+.plain .next li a{display:block;padding:.75rem 0;color:var(--muted);overflow-wrap:anywhere}
+.plain .next b{display:block;color:var(--ink);font-weight:500}
 .plain p{margin:.35rem 0 0}
 .plain button{padding:.5rem 0;text-align:left}
 .plain .ask{max-width:40rem;margin:0 0 .75rem;font-size:1rem}
@@ -361,7 +352,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <p class="mail-msg" role="status" aria-live="polite">Your address only tells us which calendar to open. We do not store it or send email.</p>
       <button class="link" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Choose a calendar app instead</button>
     </section>
-<!-- places -->
   </div>
 
   <div class="sheet-back" id="sheet-back" hidden></div>
@@ -476,6 +466,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <li><a href="https://www.far.ai/events" target="_blank" rel="noopener noreferrer">FAR.AI</a></li>
       </ul>
     </details>
+<!-- next -->
     <p>Confirm dates and venues on the organizer’s page.</p>
     <p>City locations: <a class="link" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
     <p><a class="link" href="/in/world">Events by place</a></p>
