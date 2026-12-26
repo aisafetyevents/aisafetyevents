@@ -489,3 +489,11 @@ test('a source that is a day off does not list a hand-checked event again', () =
   assert.equal(checkedTwin(read({ city: 'Tokyo', country: 'Japan' }), [row]), null, 'another city');
   assert.equal(checkedTwin(read(), [row, { ...row, start: '2027-02-21' }]), null, 'not clear which one');
 });
+
+test('an event in two countries is one with its listing under one of them', () => {
+  const at = (city, country, start = '2027-01-04') => normalize({ title: 'Iliad Fellowship: January 2027', start, end: '2027-03-26', city, country, type: 'Fellowship', url: 'https://www.iliad.ac/calendar' });
+  const row = at('Bay Area', 'USA');
+  assert.equal(findDuplicate(at('Bay Area; London', 'USA; UK'), [row]), row);
+  assert.equal(findDuplicate(at('London', 'UK'), [row]), null, 'another place');
+  assert.equal(findDuplicate(at('Paris; London', 'France; UK'), [row]), null, 'two other places');
+});
