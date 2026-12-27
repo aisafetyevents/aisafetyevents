@@ -172,7 +172,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   });
   await step('shared online event', async () => {
     await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
-    await page.locator('#your-time', { hasText: '22:00' }).waitFor(); // 19:00 PT in New York
+    await page.locator('#your-time', { hasText: '10:00 PM' }).waitFor(); // 19:00 PT in New York
     const google = await page.locator('.save a', { hasText: 'Google' }).getAttribute('href');
     must(google.includes('dates=20270314T030000Z%2F'), 'the event is not saved at its time'); // before the clocks change that night
     await fits();
@@ -180,6 +180,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('place', async () => {
     await page.goto(`${SITE}/in/world`);
     must(await page.locator('li').count() === ROWS.length, 'not every event is listed');
+    must(await page.locator('h2').first().innerText() === 'Friday, March 12, 2027' && /^6:30 PM CET · Berlin/.test((await page.locator('li a > span').first().innerText()).replace(/\s/g, ' ')), 'dates and times are not in the style of the homepage');
     await fits();
     await page.locator('.places a', { hasText: 'Germany' }).tap();
     await page.locator('h1', { hasText: 'in Germany' }).waitFor();
@@ -392,8 +393,14 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await open('/');
   });
   await step('take action', async () => {
+    // The page keeps the look chosen on the homepage, whatever the device says.
+    await page.locator('#theme').tap();
+    const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const chosen = await paper();
     await page.locator('footer a', { hasText: 'Take action' }).tap();
     await page.locator('h1', { hasText: 'Take action' }).waitFor();
+    must(await paper() === chosen, 'light or dark, as chosen on the homepage, is lost on another page');
+    await page.evaluate(() => { localStorage.removeItem('aise-theme'); delete document.documentElement.dataset.theme; });
     must(await page.locator('h2').first().innerText() === 'USA', 'USA is not the first country');
     await fits();
     await page.screenshot({ path: `${OUT}/${label}-take-action-full.png`, fullPage: true });
@@ -475,6 +482,27 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     must(await page.locator('#list .ev.open .go').isVisible(), 'the opened event has no link');
     await day(17).locator('.n').click();
     must(await page.locator('#list .part, #list .grp').count() === 0, 'a second click on the day does not show the month again');
+    // The schedule stands on the lines of the month, and the weeks are full.
+    const [grid, side] = [await page.locator('#cal').boundingBox(), await page.locator('#agenda').boundingBox()];
+    must(Math.abs(grid.y - side.y) < 2 && Math.abs(grid.y + grid.height - side.y - side.height) < 6, `the schedule (${side.y} to ${side.y + side.height}) does not stand on the lines of the month (${grid.y} to ${grid.y + grid.height})`);
+    must(await page.locator('#cal td.empty').count() === 0 && await page.locator('#cal td.other').count() > 0, 'the first or last week has empty days');
+    await page.locator('.other .day').last().click();
+    must(await page.locator('#month-label').innerText() === 'April 2027', 'a day of the next month does not lead there');
+    await page.locator('#today').click();
+    must(await page.locator('#month-label').innerText() === 'March 2027', 'Today does not lead back');
+    // Menus open under their button, and give the focus back.
+    await page.goto(`${SITE}/?place=c:Germany`);
+    for (const [button, menu] of [['#place-btn', '#place-sheet'], ['#filters', '#panel']]) {
+      await page.locator(button).click();
+      const [b, m] = [await page.locator(button).boundingBox(), await page.locator(menu).boundingBox()];
+      must(Math.abs(b.x - m.x) < 2 && m.y >= b.y + b.height && m.y - b.y - b.height < 12, `${menu} does not open under its button`);
+      must(m.y + m.height <= height, `${menu} is cut off`);
+      await page.screenshot({ path: `${OUT}/${label}${menu.replace('#', '-')}.png` });
+      await page.keyboard.press('Escape');
+      must(await page.evaluate((id) => document.activeElement === document.querySelector(id), button), `closing ${menu} loses the focus`);
+    }
+    await page.goto(`${SITE}/?place=`);
+    await page.locator('#status').waitFor({ state: 'hidden' });
     await page.locator('#view-list').click();
     must(await page.locator('#list .ev').first().isVisible(), 'the list is empty');
     const bare = await page.locator('#list .when').evaluateAll((all) => all.filter((w) => /\d:\d\d/.test(w.textContent) && !w.querySelector('.tz')?.textContent).length);
