@@ -22,3 +22,8 @@ jobs:
       - run: node pipeline/discover.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - name: Open the links of the Take action page
+        if: ${{ !cancelled() }}
+        run: node pipeline/check-actions.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
