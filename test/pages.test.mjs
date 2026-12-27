@@ -174,7 +174,7 @@ test('every address in the sitemap opens, with the events in this repository', (
   const paths = [...answer({ sitemap: '1' }, events, now).body.matchAll(/<loc>https:\/\/aisafetyevents\.com([^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.ok(paths.length > 60, String(paths.length));
   assert.ok(paths.includes('/action'));
-  for (const p of paths.filter((x) => !['/', '/action'].includes(x))) {
+  for (const p of paths.filter((x) => !['/', '/action', '/developers'].includes(x))) {
     const [, kind, a, b] = p.replace(/&amp;/g, '&').split('/').map(decodeURIComponent);
     const res = answer(kind === 'event' ? { event: a } : { country: a, city: b }, events, now);
     assert.equal(res.status, 200, p);

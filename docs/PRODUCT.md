@@ -41,3 +41,8 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 - The page of an event always leads to the organizer's own page first. It is there to be found and shared, not to replace theirs.
 - An organization endorses its own events and what it asked to endorse. Nobody adds an endorsement on its behalf.
 - Posting one event is free and needs no account.
+
+## Promises to sites that use the list
+
+- LessWrong and others may build the list into their sites. Under `/api/v1` nothing that is there goes away, changes its name or gets another meaning. What has to change gets a new address, `/api/v2`, and the old one goes on.
+- `/developers` says plainly how the list is made, how old the site is and where it can be wrong.
