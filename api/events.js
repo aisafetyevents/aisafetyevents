@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     res.setHeader('cache-control', 'public, s-maxage=120, stale-while-revalidate=600');
     res.status(200).json({
       // org: the organization running the event; host: the chapter or name to show; endorsedBy: slugs from orgs.js
-      events: listedEvents(rows).map(({ updatedAt, ...e }) => e),
+      events: listedEvents(rows).map(({ updatedAt, about, ...e }) => e),
       placeNames: PLACE_NAMES,
       orgs: ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue })),
     });

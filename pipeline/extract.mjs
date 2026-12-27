@@ -168,7 +168,7 @@ export function icsFeed(ics, { today = utcToday(), tz = '', home = '', url = '' 
   for (const { ev, times } of groups.slice(0, MAX_LINES)) {
     const ref = lines.length + 1;
     lines.push(formatIcsEvent(ev, times, ref, tz));
-    refs.set(ref, { title: ev.SUMMARY, times, url: eventLink(ev), idUrl: idLink(ev), knownTz: times[0].start?.tz || tz, homeTz: home || (isUtc(calendarTz) ? '' : calendarTz) });
+    refs.set(ref, { title: ev.SUMMARY, text: ev.DESCRIPTION, times, url: eventLink(ev), idUrl: idLink(ev), knownTz: times[0].start?.tz || tz, homeTz: home || (isUtc(calendarTz) ? '' : calendarTz) });
   }
   if (groups.length > MAX_LINES) problems.push(`${groups.length - MAX_LINES} later events were not read`);
   return { header: 'CALENDAR FEED:', lines, refs, problems, note: `feed has ${total} events${repeating ? `, ${repeating} repeating` : ''}, ${groups.reduce((n, g) => n + g.times.length, 0)} upcoming` };
@@ -312,7 +312,7 @@ async function get(url, { headers, ...options } = {}) {
   if (!res.ok) throw new Error(refusal(res));
   return res;
 }
-const getText = async (url) => (await get(url)).text();
+export const getText = async (url) => (await get(url)).text();
 
 export async function loadSource(src) {
   const tz = validZone(src.tz);
@@ -354,7 +354,7 @@ function applyFeedTimes(r, refs) {
   if (!ref) return []; // cannot be traced to a line in the feed
   ref.answered = true;
   return ref.times.map((t) => {
-    const out = { ...r, url: ref.url || t.link || r.url, idUrl: ref.idUrl, ...(ref.format && { format: ref.format }) };
+    const out = { ...r, text: ref.text, url: ref.url || t.link || r.url, idUrl: ref.idUrl, ...(ref.format && { format: ref.format }) };
     if (t.cancelled && !/^cancell?ed/i.test(String(r.title))) out.title = 'Cancelled: ' + r.title;
     if (!t.start) return out;
     if (t.start.ms == null) {

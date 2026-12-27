@@ -27,7 +27,7 @@ const event = (e) => ({
   status: 'published', url: `https://example.org/${encodeURIComponent(e.title)}`, ...e,
 });
 const ROWS = [
-  event({ title: 'Berlin Reading Group', start: '2027-03-12', city: 'Berlin', country: 'Germany', time: '18:30 CET', organizer: 'AI Safety Berlin' }),
+  event({ title: 'Berlin Reading Group', start: '2027-03-12', city: 'Berlin', country: 'Germany', time: '18:30 CET', organizer: 'AI Safety Berlin', about: 'An open evening to read and discuss a recent paper on AI control. Newcomers are welcome, and no preparation is needed.' }),
   event({ title: 'New York Social', start: '2027-03-13', city: 'New York', country: 'USA', time: '19:00 ET', organizer: 'PauseAI NYC', cost: 'Free' }),
   event({ title: 'Weekly Online Call', start: '2027-03-13', online: true, time: '19:00 PT', organizer: 'Stop The AI Race' }),
   event({ title: 'Evening Talk', start: '2027-03-17', city: 'Paris', country: 'France', time: '19:00 CET', type: 'Talk' }),
@@ -61,6 +61,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ events: listedEvents(ROWS), placeNames: PLACE_NAMES, orgs }));
   }
+  if (pathname === '/api/about') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Object.fromEntries(ROWS.filter((e) => e.about).map((e) => [e.id, e.about]))));
   const own = /^\/(event|in)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
@@ -368,6 +369,18 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#chips button').tap();
     await count(ROWS.length);
     must(!/type=/.test(page.url()), 'the types stay in the link');
+  });
+  await step('description', async () => {
+    await open('/?place=');
+    await page.locator('.row', { hasText: 'Berlin Reading Group' }).tap();
+    await page.locator('.open .about', { hasText: 'a recent paper on AI control' }).waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-description-whole.png`, fullPage: true });
+    await page.locator('.row', { hasText: 'New York Social' }).tap();
+    must(await page.locator('.open .about').isHidden(), 'an event without a description has room for one');
+    await page.goto(`${SITE}/event/2027-03-12-berlin-reading-group`);
+    await page.locator('.about', { hasText: 'a recent paper on AI control' }).waitFor();
+    await fits();
   });
   await step('developers', async () => {
     await page.goto(`${SITE}/developers`);

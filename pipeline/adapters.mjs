@@ -58,7 +58,7 @@ function feedOf(header, events, { today, tz = '', home = '', note }) {
     const show = (t) => (!t ? '' : t.clock ? `${t.day} ${t.clock} (local time)` : t.day || new Date(t.ms).toISOString().slice(0, 16).replace('T', ' ') + ' (UTC)');
     lines.push([`REF: ${ref}`, `EVENT: ${clean(e.title, 200)}`, `START: ${show(e.start)}`, `END: ${show(e.end)}`, `LOCATION: ${clean(e.location, 200)}`,
       `FORMAT: ${e.format || ''}`, `HOST: ${clean(e.host, 100)}`, `URL: ${e.url}`, `ABOUT: ${clean(e.about, 300)}`].join(' | '));
-    refs.set(ref, { title: e.title, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: e.start.tz || tz, homeTz: home, format: e.format });
+    refs.set(ref, { title: e.title, text: e.about, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: e.start.tz || tz, homeTz: home, format: e.format });
   }
   return { header, lines, refs, problems: [], note: note || `${events.length} events, ${lines.length} upcoming` };
 }

@@ -31,7 +31,7 @@ test('the API gives events that are not over, soonest first, and says when the s
 test('the fields of the API stay: other sites are built on them', () => {
   assert.deepEqual(Object.keys(ask({}).body), ['sourcesReadAt', 'count', 'documentation', 'events']);
   assert.deepEqual(ask({ type: 'talk' }).body.events[0], {
-    id: '2027-03-12-berlin-talk', title: 'Berlin Talk', status: 'scheduled', type: 'Talk', startDate: '2027-03-12', endDate: '2027-03-12',
+    id: '2027-03-12-berlin-talk', title: 'Berlin Talk', status: 'scheduled', type: 'Talk', description: null, startDate: '2027-03-12', endDate: '2027-03-12',
     startsAt: '2027-03-12T17:30:00Z', endsAt: '2027-03-12T19:00:00Z', timeZone: 'Europe/Berlin', timeText: '18:30–20:00 CET', format: 'in-person',
     city: 'Berlin', state: null, country: 'Germany', latitude: 52.52, longitude: 13.41, organizer: null, cost: null, applyBy: null,
     url: 'https://example.org/Berlin%20Talk', page: 'https://aisafetyevents.com/event/2027-03-12-berlin-talk', source: 'check',

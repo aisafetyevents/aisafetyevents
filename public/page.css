@@ -21,6 +21,7 @@ h2{margin:1.75rem 0 .5rem;font-size:1rem;font-weight:500}
 .card{border:solid var(--line);border-width:1px 0}
 .event{margin-top:.5rem;padding:1.5rem 0}
 .event h1{margin:0 0 1rem}
+.about{margin:0 0 1.1rem;text-wrap:pretty}
 .note{margin:0 0 .5rem;color:var(--muted);font-weight:500}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem 1.1rem}
 dt{color:var(--muted)}
