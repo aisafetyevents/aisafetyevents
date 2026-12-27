@@ -42,6 +42,9 @@ li span{display:block;color:var(--muted);font-size:.875rem}
 footer{padding-top:3rem;padding-bottom:3.5rem;font-size:.875rem}
 footer p{margin:.35rem 0 0}
 footer a{display:inline-block;padding:.5rem 0}
+footer .ways{display:flex;flex-wrap:wrap;gap:0 2rem;margin:0 0 .75rem;font-size:1.25rem;font-weight:500}
+footer .ways a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0}
+footer .ways a:hover{text-decoration:underline;text-underline-offset:.18em}
 footer .ask{max-width:40rem;margin:0 0 .75rem;font-size:1rem}
 footer .ask a:hover{text-decoration:underline;text-underline-offset:.18em}
 footer .mark{color:var(--muted);font-size:.8125rem}

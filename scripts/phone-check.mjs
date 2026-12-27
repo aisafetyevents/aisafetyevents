@@ -358,6 +358,11 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     must(await page.locator('#next-events li').count() === ROWS.length, 'the plain list does not have the next events');
     await page.locator('#next-events').scrollIntoViewIfNeeded();
     await fits();
+    const sizes = await page.locator('footer').evaluate((f) => [...f.querySelectorAll('a, p, button, summary')].map((n) => [n.closest('.ways') ? 'ways' : 'rest', parseFloat(getComputedStyle(n).fontSize)]));
+    const of = (kind) => sizes.filter(([k]) => k === kind).map(([, size]) => size);
+    must(Math.min(...of('ways')) > Math.max(...of('rest')), 'the two main links of the footer are not its largest text');
+    await page.locator('footer .ways').scrollIntoViewIfNeeded();
+    await page.locator('footer').screenshot({ path: `${OUT}/${label}-footer.png` });
     await page.locator('footer a', { hasText: 'Events by place' }).tap();
     await page.locator('h1', { hasText: 'worldwide' }).waitFor();
     await open('/');
