@@ -5,6 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { askJson, POLICY, STRICT } from '../lib/llm.js';
 import { isUtc, localTimes, parseIcsTime, validZone, wallClock } from '../lib/time.js';
+import { TYPE_MEANING } from '../lib/type.js';
 import { dayOf, endOf, occurrences } from '../lib/recur.js';
 import { blockedPage, catalogFeed, entriesFeed, feedAddress, forumFeed, refusal, structuredFeed } from './adapters.mjs';
 
@@ -463,8 +464,8 @@ time (local, with zone, such as "18:30-20:30 PT"; empty if unknown); tz (IANA ti
 only take part remotely, such as a call, a webinar, or a Zoom or Discord meeting; "in person" when they have to come;
 "hybrid" when the page offers both); city and country where people meet (common English names, such as New York and USA, or
 London and UK; both empty for an online event, even when the group that runs it belongs to a place); type (one of
-Conference, Workshop, Talk, Meetup, Course, Fellowship, Competition, Protest, Action, Other; Action means canvassing,
-flyering or call-in days); organizer; cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine; never
+these words, by what people do there and not by who runs it:
+${Object.entries(TYPE_MEANING).map(([t, what]) => `${t} = ${what}`).join(';\n')}); organizer; cost; applyBy (YYYY-MM-DD or empty); url (the event's own page; a path is fine; never
 a feed or calendar file); relevant (true or false by the policy above; ${src.strict ? 'false' : 'true'} when in doubt); confidence
 (0-1, how sure you are of that answer); reason (one short clause).${refs ? `
 Give ref: the REF number of the line the event came from. Give one event for every line, also when it is not relevant, and

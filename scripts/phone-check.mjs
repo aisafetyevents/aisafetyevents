@@ -67,8 +67,8 @@ const server = createServer(async (req, res) => {
     const { status, type, body } = answer(own[1] === 'event' ? { event: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
-  if (pathname === '/action') {
-    const { status, type, body } = answer({ action: '1' }, []);
+  if (pathname === '/action' || pathname === '/developers') {
+    const { status, type, body } = answer({ [pathname.slice(1)]: '1' }, []);
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
   const link = SHORT.exec(pathname);
@@ -346,6 +346,34 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('label[for="inc-online"]').tap();
     await count(ROWS.length - 1); // only the online call goes; the hybrid conference stays
     await page.keyboard.press('Escape');
+  });
+  await step('filter by type', async () => {
+    await page.evaluate(() => localStorage.removeItem('aise-place')); // the step before turned online events off
+    await open('/?place=');
+    await page.locator('#filters').tap();
+    await fits('#panel');
+    await page.locator('#types button', { hasText: 'Conference' }).tap();
+    await count(1);
+    await shows('Three Day Conference');
+    await page.locator('#types button', { hasText: 'Talk' }).tap();
+    await count(2);
+    await page.screenshot({ path: `${OUT}/${label}-types.png` });
+    must(/type=conference%2Ctalk/.test(page.url()), 'the types are not in the link');
+    must((await page.locator('#sub-url').textContent()).includes('type=conference%2Ctalk'), 'the calendar feed does not follow the types');
+    must(await page.locator('#filters').innerText() === 'Filters (1)', 'the button does not say that a filter is on');
+    await page.reload();
+    await page.locator('#status').waitFor({ state: 'hidden' });
+    await count(2);
+    await fits();
+    await page.locator('#chips button').tap();
+    await count(ROWS.length);
+    must(!/type=/.test(page.url()), 'the types stay in the link');
+  });
+  await step('developers', async () => {
+    await page.goto(`${SITE}/developers`);
+    await page.getByRole('heading', { name: 'AI safety events for your site' }).waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-developers-whole.png`, fullPage: true });
   });
   await step('list', async () => {
     await open('/?view=list&place=');

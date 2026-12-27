@@ -13,6 +13,7 @@
     { "source": "/in/:country", "destination": "/api/page?country=:country" },
     { "source": "/in/:country/:city", "destination": "/api/page?country=:country&city=:city" },
     { "source": "/action", "destination": "/api/page?action=1" },
+    { "source": "/developers", "destination": "/api/page?developers=1" },
     { "source": "/sitemap.xml", "destination": "/api/page?sitemap=1" },
     { "source": "/(.*)", "destination": "/api/page?missing=1" }
   ]
