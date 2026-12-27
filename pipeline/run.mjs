@@ -124,11 +124,12 @@ for (const [i, src] of cfg.sources.entries()) {
       if (!isCancelled(e.title)) claims.push(...own.filter((x) => own.length === 1 || r.utcDay || x.start === e.start).map((x) => claim(x, e, r, src.name)));
       if (!relevant) { stats.filtered++; continue; }
       if (!isCancelled(e.title)) listed.push(e);
-      let dup = rowFor(uncancelled(e), existing, own, r.idUrl);
+      // Only a feed is certain which address belongs to which event. On a page the model pairs them, and can be one off.
+      let dup = rowFor(uncancelled(e), existing, r.utcDay ? own : [], r.idUrl);
       if (!dup && !r.checked && !r.utcDay) dup = checkedTwin(uncancelled(e), checked); // no exact date against a checked one
       if (dup && !own.includes(dup)) claims.push(claim(dup, e, r, src.name));
       // Several rows for one page are the dates of a series, and a list may name the next one.
-      if (!dup && own.length && r.utcDay) dup = own[0];
+      if (!dup && (own.length === 1 || (own.length && r.utcDay))) dup = own[0];
       const otherDate = dup && !rangesOverlap(dup, e);
       if (otherDate) console.log(`  date ${dup.id} is on ${dup.start} ${dup.time || ''}, ${src.name} says ${e.start} ${e.time}`);
       if (!dup && findDuplicate(e, rejected, r.idUrl)) {
