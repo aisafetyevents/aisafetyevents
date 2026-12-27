@@ -3,12 +3,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, checkedTwin, isCancelled, uncancelled } from '../lib/normalize.js';
 import { collapseDuplicates, rangesOverlap, rowFor, skippedRows, urlKey } from '../lib/dedupe.js';
-import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
-import { accepts } from '../lib/llm.js';
+import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth, addAboutColumn, saveAbout } from '../lib/db.js';
+import { accepts, askJson } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
 import { oneAtATime, readAhead } from './ahead.mjs';
-import { loadSource, extract, closeBrowser, feedPages, fromSource } from './extract.mjs';
+import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
+import { describe } from './about.mjs';
 
 const dry = process.argv.includes('--dry');
 const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto = publish, review = pending queue
@@ -52,6 +53,7 @@ if (dry) {
 const before = await lastHealth().catch((err) => { console.log('Could not read the last source check:', err.message); return {}; });
 const health = {};
 const claims = []; // which date each source gives for a row on the site
+const texts = new Map(); // what an organizer wrote about a row, for its description
 const checked = []; // the rows of the events in data/found.json, which is read first
 
 // Read one after another, the sources would soon need more than the 40 minutes a run has.
@@ -144,8 +146,10 @@ for (const [i, src] of cfg.sources.entries()) {
         if (x !== dup && x.status === 'published') console.log(`  look ${x.id} (${x.start} ${x.time || 'no time'}, ${x.source}, ${x.url}) may also be ${e.start} ${e.title}`);
       }
       if (dup && r.checked) checked.push(dup);
+      const tell = (row) => { if (String(r.text || '').length > (texts.get(row) || '').length) texts.set(row, r.text); };
       if (dup) {
         stats.duplicates++;
+        tell(dup);
         if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} (${r.format || 'no format'}) = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
         // The same page read as online only: the place on the row is that of the group, from before this was told apart.
         if (r.format === 'online' && page && page === eventPage(dup.url) && dup.online && (dup.city || dup.country) && dup.via === 'auto' && dup.id) {
@@ -169,6 +173,7 @@ for (const [i, src] of cfg.sources.entries()) {
       const added = { ...e, status };
       existing.push(added);
       if (r.checked) checked.push(added);
+      tell(added);
       claims.push(claim(added, e, r, src.name));
       kept++;
       console.log(`  new  ${e.start} ${e.time || 'no time'} | ${e.title} | ${[e.city, e.country].filter(Boolean).join(', ') || 'online'} | ${e.url}`);
@@ -191,6 +196,20 @@ stats.health = health;
 stats.dates = openDates(claims, existing);
 
 await closeBrowser();
+
+// Descriptions for the events that have none yet. Posted events are left out: the reader opens only pages that a source led to.
+try {
+  if (!dry) await addAboutColumn();
+  const bare = existing.filter((x) => x.about == null && x.via === 'auto' && x.id && x.status !== 'rejected' && !isCancelled(x.title));
+  stats.described = await describe(bare, texts, {
+    ask: askJson, load: getText, log: console.log,
+    // A type that was set by hand stays.
+    save: async (row, about, type) => { row.about = about; if (!dry) await saveAbout(row.id, about, row.source === 'Checked by hand' ? '' : type); },
+  });
+} catch (err) {
+  console.log('Could not write descriptions:', err.message);
+  stats.described = { error: String(err.message).slice(0, 200) };
+}
 
 // Review mode: one digest email with an Approve and a Reject link for each held event.
 const held = existing.filter((e) => e.status === 'pending' && e.via === 'auto' && e.id && stats.addedTitles.includes(`${e.start} ${e.title}`));

@@ -35,6 +35,10 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 7. **Two events are not one.** The same title in two cities is two events. Two listings of one event are one.
 8. **Fix the cause.** When a listing is wrong, correct what made it wrong, not only that row.
 
+## Descriptions
+
+An event has one or two plain sentences on what happens there, made only from the organizer's own words, without praise. They name no day, time, place or price: those have fields of their own that are kept right. An event whose organizer says nothing has no description, because an invented one would be worse.
+
 ## Promises to organizers
 
 - A short link such as `/stair` never changes once it is in use. It is printed on flyers.

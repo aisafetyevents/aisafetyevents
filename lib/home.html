@@ -238,6 +238,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .detail{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.3,.7,.2,1),visibility .28s}
 .open .detail{grid-template-rows:1fr;visibility:visible}
 .detail>div{overflow:hidden}
+.about{max-width:46rem;padding:.35rem .75rem .35rem calc(7.25rem + 8px);font-size:.9375rem;line-height:1.45;text-wrap:pretty}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3rem 1.1rem;margin:0;padding:.35rem .75rem 0 calc(7.25rem + 8px);font-size:.875rem}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0;overflow-wrap:anywhere}
@@ -312,6 +313,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .row{grid-template-columns:8px minmax(0,1fr) .7rem;gap:0 .7rem}
   .row .when{display:none}
   .row .at .t{display:inline}
+  .about{padding-left:calc(1.45rem + 8px)}
   .facts{padding:.35rem .75rem 0 calc(1.45rem + 8px)}
   .acts{padding:.9rem .75rem 1rem calc(1.45rem + 8px)}
 }
@@ -580,7 +582,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
-  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'',types:[]};
+  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'',types:[],about:{}};
   var TYPES=['Conference','Workshop','Talk','Meetup','Course','Fellowship','Competition','Protest','Action','Other'];   // as in lib/type.js
   // Online events are shown in the time of the visitor's device, and every time names its zone: "ET", "CET" or "GMT+9".
   // A device that does not tell its zone gets UTC, and says so.
@@ -1209,6 +1211,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       fact('Organizer',org);
     }
     fact('Endorsed by',state.orgs.filter(function(o){return o.name!==e.org&&e.endorsedBy.indexOf(o.slug)>=0}).map(function(o){return o.name}).join(', '));
+    var about=el('p','about',state.about[e.id]||'');about.dataset.about=e.id;about.hidden=!about.textContent;inner.appendChild(about);
     inner.appendChild(facts);
 
     var acts=el('div','acts');
@@ -1387,6 +1390,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     }
   }
 
+  // The descriptions come after the events are on the screen (api/about.js). Without them the page is as good as before.
+  function loadAbout(){
+    fetch('/api/about').then(function(r){return r.ok?r.json():{}}).then(function(all){
+      state.about=all;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-about]'),function(p){p.textContent=str(all[p.dataset.about]);p.hidden=!p.textContent});
+    }).catch(function(){});
+  }
   function load(){
     return fetch('/api/events').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
       .then(function(data){
@@ -1408,6 +1418,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         var next=!state.got&&untouched&&(state.endorser||state.org)&&upcoming().filter(function(e){return pass(e)})[0];
         if(next&&next.start>todayKey()){var d=toDate(next.start);state.y=d.getFullYear();state.m=d.getMonth()}
         state.got=true;state.failed=false;render();
+        loadAbout();
       })
       .catch(function(){state.failed=true;render()});
   }

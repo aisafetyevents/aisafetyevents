@@ -11,6 +11,7 @@ create table if not exists events (
   organizer text not null default '',
   cost text not null default '',
   apply_by date,
+  about text,                                  -- one or two sentences on what it is; '' = nothing to say, null = not looked at yet
   url text not null,                           -- source link, https only
   time_text text not null default '',          -- local time with zone, as text
   source text not null default '',
@@ -21,6 +22,7 @@ create table if not exists events (
   added_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table events add column if not exists about text;
 create index if not exists events_status_start on events (status, start_date);
 create index if not exists events_dedupe on events (dedupe_key);
 create index if not exists events_ip on events (ip_hash, added_at);
