@@ -242,7 +242,11 @@
     { "name": "AI Safety Australia and New Zealand (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-S1Til3B4MOEPyED", "kind": "ics", "home": "Australia/Sydney", "all": true },
     { "name": "AI Welfare Seminars, Horizon Omega (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-24hpO8WrxR0dyFA", "kind": "ics", "home": "America/Toronto", "strict": true },
     { "name": "Institute for Ethics in AI, Oxford", "url": "https://www.oxford-aiethics.ox.ac.uk/institute-events", "kind": "html", "tz": "Europe/London", "city": "Oxford", "country": "UK", "strict": true },
-    { "name": "PauseAI Danmark", "url": "https://luma.com/rpnn6exp", "kind": "luma", "home": "Europe/Copenhagen", "all": true }
+    { "name": "PauseAI Danmark", "url": "https://luma.com/rpnn6exp", "kind": "luma", "home": "Europe/Copenhagen", "all": true },
+    { "name": "Meridian Cambridge (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-9g3XobYvEuNb133", "kind": "ics", "home": "Europe/London" },
+    { "name": "Cleveland AI Safety Initiative (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-f316fDPbfJcpAok", "kind": "ics", "home": "America/New_York", "all": true },
+    { "name": "CSER screening (trial)", "url": "https://www.cser.ac.uk/work/8-february-2027-screening-of-intelligence-rising/", "kind": "html", "tz": "Europe/London" },
+    { "name": "AI Safety Readings, University of Southern Denmark", "url": "https://aisilab.github.io/ai-safety-readings/", "kind": "html", "tz": "Europe/Copenhagen", "city": "Odense", "country": "Denmark" }
   ],
   "skip": [
     { "url": "https://docs.google.com/forms/d/e/1FAIpQLSfS3pqan0ppbe-OS3OY4PzyRKkv5rxv6_xX_QS7C3xDAJ-Mvw/viewform", "why": "AI, Power and Cooperation, a winter residency at Hostačov: the organizer said 4 January to 7 February 2027, AISafety.com says 31 January since 26 December. Take this line out once the date is confirmed, see #143" },
