@@ -244,7 +244,6 @@
     { "name": "Institute for Ethics in AI, Oxford", "url": "https://www.oxford-aiethics.ox.ac.uk/institute-events", "kind": "html", "tz": "Europe/London", "city": "Oxford", "country": "UK", "strict": true },
     { "name": "PauseAI Danmark", "url": "https://luma.com/rpnn6exp", "kind": "luma", "home": "Europe/Copenhagen", "all": true },
     { "name": "Meridian Cambridge (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-9g3XobYvEuNb133", "kind": "ics", "home": "Europe/London" },
-    { "name": "Cleveland AI Safety Initiative (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-f316fDPbfJcpAok", "kind": "ics", "home": "America/New_York", "all": true },
     { "name": "AI Safety Readings, University of Southern Denmark", "url": "https://aisilab.github.io/ai-safety-readings/", "kind": "html", "tz": "Europe/Copenhagen" },
     { "name": "HPI AI Safety Initiative, Potsdam (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-I13utRBWkGlBmV4", "kind": "ics", "home": "Europe/Berlin", "all": true }
   ],
