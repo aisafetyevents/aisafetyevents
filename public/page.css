@@ -58,3 +58,11 @@ footer .ask{max-width:40rem;margin:0 0 1rem;font-size:1rem}
 footer .ask a:hover{text-decoration:underline;text-underline-offset:.18em}
 footer .mark{color:var(--muted);font-size:.8125rem}
 @media (max-width:520px){header,main,footer{padding-left:1rem;padding-right:1rem}}
+/* /developers: text, code and pairs of a name and its meaning. */
+.text p+p,.text dl+p,.text p+dl{margin-top:.75rem}
+.text a:hover{text-decoration:underline;text-underline-offset:.18em}
+.text a{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.18em}
+code{font:.875em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{margin:0 0 .75rem;padding:.75rem .9rem;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.defs{display:block}
+.defs div{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:0 1rem;padding:.5rem 0;border-top:1px solid var(--line)}

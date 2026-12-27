@@ -83,8 +83,10 @@ export function entriesFeed(body, { tz = '', home = '', today = utcToday() } = {
   const page = (url) => { try { return new URL(url, 'https://lu.ma/').href; } catch { return ''; } }; // some are only the name of a Luma page
   // A Google Calendar entry for a whole day comes as midnight UTC.
   const start = (e) => (/calendar\.google\.com/.test(e.url) && /T00:00:00(\.0+)?Z$/.test(e.start_at) ? { day: e.start_at.slice(0, 10) } : { ...moment(e.start_at), tz: validZone(e.timezone) });
+  // Such an entry ends at midnight after its last day.
+  const end = (e) => (start(e).day && moment(e.end_at)?.ms > Date.parse(e.start_at) ? { day: new Date(Date.parse(e.end_at) - 1).toISOString().slice(0, 10) } : moment(e.end_at));
   return feedOf('EVENTS:', events.filter((e) => times.get(e.name) < 3 || Date.parse(e.start_at) < until).map((e) => ({
-    title: e.name, start: start(e), end: moment(e.end_at), location: e.place, url: page(e.url || ''), about: e.description,
+    title: e.name, start: start(e), end: end(e), location: e.place, url: page(e.url || ''), about: e.description,
   })), { today, tz: validZone(tz), home: validZone(home) });
 }
 

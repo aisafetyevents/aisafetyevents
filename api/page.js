@@ -2,11 +2,11 @@ import { listPublished } from '../lib/db.js';
 import { listedEvents } from '../lib/listed.js';
 import { answer } from '../lib/pages.js';
 
-// /event/<id>, /in/<place>, /by/<organizer>, /action and /sitemap.xml, and every address that does not exist. vercel.json sends them here.
+// /event/<id>, /in/<place>, /by/<organizer>, /action, /developers and /sitemap.xml, and every address that does not exist. vercel.json sends them here.
 export default async function handler(req, res) {
   try {
     const query = req.query || {};
-    const { status, type, body } = answer(query, query.missing || query.action ? [] : listedEvents(await listPublished()));
+    const { status, type, body } = answer(query, query.missing || query.action || query.developers ? [] : listedEvents(await listPublished()));
     res.setHeader('content-type', type);
     res.setHeader('cache-control', 'public, s-maxage=600, stale-while-revalidate=3600');
     res.status(status).send(body);

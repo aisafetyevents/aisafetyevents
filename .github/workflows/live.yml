@@ -1,0 +1,30 @@
+name: Check the live site
+
+on:
+  schedule:
+    - cron: '41 * * * *'   # GitHub leaves out many scheduled runs, so this is less often than every hour
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # After a merge, the new version has to be up first.
+      - if: github.event_name == 'push'
+        run: sleep 150
+      # It only reads public pages and uses no secrets. A failed run sends GitHub's usual email.
+      - run: node scripts/check-live.mjs
