@@ -38,6 +38,14 @@ test('without a text in the feed the page of the event is read, and one out of r
   assert.deepEqual((await run([row('a'), row('b', { title: 'X' })], [], says(GOOD), { load: async () => page, pages: 1 })).count, { written: 1, none: 0, later: 1 });
 });
 
+test('a site that says it is asked too much is left alone until the next run', async () => {
+  let asked = 0;
+  const rows = [...'abcdefgh'].map((id) => row(id, { title: id, url: `https://${id > 'd' ? 'lu.ma' : 'luma.com'}/${id}` }));
+  const { count } = await run(rows, [], says(GOOD), { load: async () => { asked++; throw new Error('HTTP 429'); } });
+  assert.equal(count.later, 8);
+  assert.ok(asked <= 5, `${asked} requests`); // three, and what was already on its way
+});
+
 test('dates with a topic of their own get a text of their own', async () => {
   const rows = [row('a'), row('b')];
   const topic = async (_, u) => ({ events: u.split(/^EVENT /m).slice(1).map((x) => ({ n: Number(x[0]), about: `${GOOD} Topic: ${/paper on (\w+)/.exec(x)[1]}.` })) });

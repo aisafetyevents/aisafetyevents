@@ -73,14 +73,17 @@ export async function describe(rows, texts, { ask, load, save, pages = 200, log 
   const count = { written: 0, none: 0, later: 0 };
   const late = () => Date.now() > deadline;
   const items = [];
+  const busy = new Map(); // how often a site said that it was asked too much: after three times it is left alone until the next run
   const fetchPage = async (group) => {
     const url = group.find((x) => /^https:\/\/(?!calendar\.google\.com)/.test(x.url))?.url;
     if (!url) return '';
-    if (pages-- <= 0 || late()) return null;
+    const site = new URL(url).hostname.replace(/^(www\.)?lu\.ma$/, 'luma.com');
+    if (busy.get(site) >= 3 || pages-- <= 0 || late()) return null;
     try {
       return pageText(await load(url));
     } catch (err) {
       log(`  page ${url}: ${err.message}`);
+      if (/HTTP 429/.test(err.message)) busy.set(site, (busy.get(site) || 0) + 1);
       return /HTTP (4(?!29)\d\d)/.test(err.message) ? '' : null; // gone or closed to readers, or only out of reach for now
     }
   };
