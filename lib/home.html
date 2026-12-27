@@ -247,6 +247,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .plain .next b{display:block;color:var(--ink);font-weight:500}
 .plain p{margin:.35rem 0 0}
 .plain button{padding:.5rem 0;text-align:left}
+.plain .ways{display:flex;flex-wrap:wrap;gap:0 2rem;margin:0 0 .75rem;font-size:1.25rem;font-weight:500}
+.plain .ways a{display:inline-flex;align-items:center;min-height:2.75rem}
 .plain .ask{max-width:40rem;margin:0 0 .75rem;font-size:1rem}
 .mark{display:inline-block;padding:.5rem 0;color:var(--muted);font-size:.8125rem}
 
@@ -495,6 +497,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
 
   <footer class="plain">
+    <p class="ways"><a class="link" href="/action">Take action</a><a class="link" href="/in/world">Events by place</a></p>
     <p class="ask"><button class="link" id="feedback" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb-panel">Do you notice some events are missing or is there a way you think the site can be improved upon? Please leave feedback!</button></p>
     <details id="orgcals">
       <summary>More AI safety calendars</summary>
@@ -518,8 +521,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 <!-- next -->
     <p>Confirm dates and venues on the organizer’s page.</p>
     <p>City locations: <a class="link" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
-    <p><a class="link" href="/in/world">Events by place</a></p>
-    <p><a class="link" href="/action">Take action</a></p>
     <noscript><p>The calendar needs JavaScript. <a href="/in/world">All events as a plain list</a>.</p></noscript>
     <p><button class="link" id="theme" type="button">Dark appearance</button></p>
     <p><a class="mark" href="/">aisafetyevents.com</a></p>
