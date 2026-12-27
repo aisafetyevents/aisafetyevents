@@ -150,6 +150,14 @@ test('titles that are merely alike do not match across countries', () => {
   assert.ok(findDuplicate(talk('Is AI Safety Solvable? A Talk', 'United Kingdom'), [talk('Is AI Safety Solvable', 'UK')]));
 });
 
+test('the sign-up page of an event is not a second event', () => {
+  const con = (title, url, over = {}) => normalize({ title, start: '2027-02-27', city: 'London', country: 'UK', type: 'Conference', url, ...over });
+  const listed = con('PauseCon UK 2027', 'https://pauseai.uk/pausecon-uk-2027/sign-up');
+  assert.equal(findDuplicate(con('PauseCon 2027: training, talks, panel and lobby day in Parliament', 'https://pauseai.uk/pausecon-uk-2027'), [listed]), listed);
+  assert.equal(findDuplicate(con('Flyering in Camden', 'https://pauseai.uk/camden', { type: 'Action' }), [listed]), null, 'another page');
+  assert.equal(findDuplicate(con('Flyering in Camden', 'https://pauseai.uk/', { type: 'Action' }), [con('PauseCon UK 2027', 'https://pauseai.uk/sign-up')]), null, 'the front page is not one event');
+});
+
 test('marches with one name in several cities keep their own rows and links', () => {
   const march = (title, city, country, url) => normalize({ title, start: '2027-03-13', city, country, url, type: 'Protest', time: '12:00–15:00', source: 'PauseAI Global' });
   const london = { ...march('March to Freeze AI', 'London', 'UK', 'https://luma.com/pauseai-march-27'), via: 'auto', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-E' };
@@ -435,6 +443,24 @@ test('a moved event is followed when the zone is known, and a UTC clock on the r
   const read = { utcDay: '2026-12-21', utcClock: '15:00', tz: 'Europe/Madrid' };
   assert.deepEqual(corrections(madrid, read, [rally]).fixes[0].set, { time: '16:00–18:00 CET' }, 'in person but shown in UTC');
   assert.deepEqual(corrections({ ...madrid, online: true }, read, [rally]).fixes, [], 'UTC is a fair way to show an online call');
+});
+
+test("the organizer's calendar corrects the last day", async () => {
+  const url = 'https://luma.com/9tperzmd';
+  const read = async (start, end) => {
+    const [raw] = await extract(source, icsFeed(feed(['SUMMARY:Iberia Hackathon', `DTSTART${start}`, `DTEND${end}`, `URL:${url}`]), { today: '2026-12-21', tz: 'Europe/Lisbon' }), '2026-12-21', answer({ ref: 1, title: 'Iberia Hackathon', start: '2027-01-29' }));
+    return [normalize(raw), raw];
+  };
+  const listed = (end) => row({ title: 'Iberia Hackathon', start: '2027-01-29', end, time: '', url });
+  const sets = async (days, end, raw = {}) => { const [e, r] = await read(...days); return corrections(e, { ...r, ...raw }, [listed(end)]).fixes.map((f) => f.set); };
+  const whole = [';VALUE=DATE:20270129', ';VALUE=DATE:20270201'];
+  assert.deepEqual(await sets(whole, '2027-02-01'), [{ end: '2027-01-31' }], 'whole days');
+  assert.deepEqual(await sets(whole, '2027-01-31'), [], 'already right');
+  assert.deepEqual(await sets(whole, '2027-02-01', { feedEnd: false }), [], 'not from the organizer');
+  assert.deepEqual(await sets([':20270129T100000Z', ':20270131T180000Z'], '2027-02-01'), [{ end: '2027-01-31' }], 'with hours');
+  const evening = [':20270129T180000Z', ':20270129T200000Z'];
+  assert.deepEqual(await sets(evening, '2027-01-30'), [{ end: '2027-01-29' }], 'one day too long');
+  assert.deepEqual(await sets(evening, '2027-03-05'), [], 'the first meeting of a course');
 });
 
 test('checked events correct the time, cancel a listed one and replace a feed link', () => {

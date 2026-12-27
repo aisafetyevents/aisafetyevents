@@ -17,6 +17,7 @@ const EVENTS = 'https://aisafetyevents.com/api/events';
 const LISTS = [
   { url: 'https://act.controlai.org/actions/join-a-local-group', follow: /act\.controlai\.org\/groups\/[\w-]+$/ },
   { url: 'https://pauseai.uk/events', follow: /pauseai\.uk\/(cambridge|leicester|london|manchester|oxford|scotland|west-of-england)$/ },
+  { url: 'https://safeaigermany.org/programmes/local-groups/', follow: /^https:\/\/(?!safeaigermany)[^/]*(ai-?safety|safe-?ai|hertie|ais-)[^/]*(\/en)?$/ },
   { url: 'https://pauseai.info/communities' },
   { url: 'https://www.aisafety.com/communities' },
 ];

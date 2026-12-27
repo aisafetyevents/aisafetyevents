@@ -74,8 +74,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filters-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{border-color:var(--blue)}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.25rem}
-.chips button{display:inline-flex;align-items:center;gap:.45rem;min-height:2.2rem;padding:0 .75rem;border-radius:var(--round);background:var(--fill);font-size:.875rem}
-.chips svg{width:.6rem;height:.6rem;color:var(--muted)}
+.chips button{display:inline-flex;align-items:center;gap:.45rem;min-width:0;min-height:2.2rem;padding:.3rem .75rem;border-radius:var(--round);background:var(--fill);font-size:.875rem;overflow-wrap:anywhere;text-align:left}
+.chips svg{flex:none;width:.6rem;height:.6rem;color:var(--muted)}
 .seg{display:flex;margin-left:auto}
 .seg button{display:flex;align-items:center;justify-content:center;min-height:var(--h);padding:0 1.1rem;border:1px solid var(--line);color:var(--ink);font-weight:500;font-size:.875rem}
 .seg button:first-child{border-radius:var(--round) 0 0 4px}
@@ -93,7 +93,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 @media (hover:hover){.sub-btn:hover,.mail button:hover,#p-send:hover,#c-send:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
 .join{margin:3.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
 .join h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
-.join p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45}
+.join p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
 .join .link{min-height:var(--h);font-size:.9375rem}
 .mail{display:flex;gap:.5rem;margin:1rem 0 0;max-width:27rem}
 .mail input{flex:1;min-width:0;min-height:var(--h);padding:0 .9rem;border:1px solid var(--line);border-radius:var(--round);background:var(--bg);font-size:1rem}
@@ -135,7 +135,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-list [aria-expanded="true"]{font-weight:500}
 .place-list [aria-expanded="true"] .chev{transform:rotate(180deg)}
 .place-list .sub{padding-left:1.85rem}
-.sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45}
+.sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
 .sub-panel .sub-cover{margin:0 0 .45rem;color:var(--ink);font-size:1.02rem;font-weight:500}
 .sub-panel #sub-note{margin:0 0 .9rem}
 .sub-acts{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .9rem}
@@ -146,6 +146,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .card{background:var(--card)}
 .sheet.panel{padding-bottom:.6rem}
 .sheet.panel h2{margin-bottom:.25rem}
+.types{display:flex;flex-wrap:wrap;gap:.5rem;padding:.35rem 0 .75rem}
+.types button{min-height:var(--h);padding:0 .8rem;border:1px solid var(--line);border-radius:var(--round);font-size:.875rem;font-weight:500}
+@media (hover:hover){.types button:hover{background:var(--fill)}}
+.types button[aria-pressed="true"]{border-color:transparent;background:var(--pick);color:var(--on-pick)}
 .opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.25rem;font-size:.9375rem}
 .opt>span:first-child,.opt>label:first-child{flex:none}
 .opt select{appearance:none;-webkit-appearance:none;min-width:0;max-width:62%;border:0;background:none;color:var(--muted);text-align:right;text-align-last:right;text-overflow:ellipsis;min-height:var(--h);padding:0 1.35rem 0 0;border-radius:4px;cursor:pointer}
@@ -457,6 +461,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
   <div class="card sheet menu panel" id="panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="filters-title">
     <h2 id="filters-title">Filters</h2>
+    <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
     <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
     <label class="opt switch" for="inc-online"><span>Online events</span><input id="inc-online" type="checkbox" checked><i aria-hidden="true"></i></label>
@@ -539,6 +544,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     </details>
 <!-- next -->
     <p>Confirm dates and venues on the organizer’s page.</p>
+    <p><a class="link" href="/developers">For developers</a></p>
     <p>City locations: <a class="link" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
     <noscript><p>The calendar needs JavaScript. <a href="/in/world">All events as a plain list</a>.</p></noscript>
     <p><button class="link" id="theme" type="button">Dark appearance</button></p>
@@ -574,7 +580,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
-  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:''};
+  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'',types:[]};
+  var TYPES=['Conference','Workshop','Talk','Meetup','Course','Fellowship','Competition','Protest','Action','Other'];   // as in lib/type.js
   // Online events are shown in the time of the visitor's device, and every time names its zone: "ET", "CET" or "GMT+9".
   // A device that does not tell its zone gets UTC, and says so.
   var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
@@ -662,6 +669,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(!state.incOnline&&isOnlineOnly(e))return false;
     if(!skipOrg&&state.org&&e.org!==state.org)return false;
     if(state.endorser&&e.endorsedBy.indexOf(state.endorser)<0)return false;
+    if(state.types.length&&state.types.indexOf(e.type)<0)return false;
     var p=state.place;
     if(!p)return true;
     if(p==='@online')return e.online;
@@ -723,6 +731,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(q.has('org'))state.org=q.get('org')||'';
     if(q.has('endorsedBy'))state.endorser=(q.get('endorsedBy')||'').trim().toLowerCase();
     if(q.has('online'))setOnline(q.get('online'));
+    if(q.has('type')){var want=q.get('type').toLowerCase().split(',');state.types=TYPES.filter(function(t){return want.indexOf(t.toLowerCase())>=0})}
     if(q.get('view')==='list')state.view='list';
     if(q.get('sort')==='org')state.sort='org';
     if(state.place==='@online')state.incOnline=true;
@@ -736,6 +745,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.org)q.set('org',orgSlug(state.org));
     if(state.endorser)q.set('endorsedBy',state.endorser);
     if(onlineMode())q.set('online',onlineMode());
+    if(state.types.length)q.set('type',state.types.join(',').toLowerCase());
     if(state.view==='list')q.set('view','list');
     if(state.sort==='org')q.set('sort','org');
     var s=q.toString();
@@ -895,6 +905,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(!p)return state.incOnline?'everywhere':'everywhere, in person';
     return inPlace(p)+online;
   }
+  function typeText(){return state.types.join(', ')}
   function renderHead(){
     $('where').textContent=placePillText();
     $('place-btn').setAttribute('aria-label','Location: '+placePillText()+'. Choose a location');
@@ -904,12 +915,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       b.appendChild(icon('M1 1l8 8M9 1 1 9','0 0 10 10'));b.addEventListener('click',clear);chips.appendChild(b);
     };
     var by=state.orgs.filter(function(o){return o.slug===state.endorser})[0];
+    if(state.types.length)add(typeText(),function(){state.types=[];state.sel='';state.open='';render()});
     if(state.org)add('Run by '+(state.orgs.length?state.org:'…'),function(){filterOrg('')});
     if(state.endorser)add('Endorsed by '+(by?by.name:'…'),function(){state.endorser='';renderEndorsers();state.sel='';state.open='';render()});
     chips.hidden=!chips.children.length;
-    var n=(state.org?1:0)+(state.endorser?1:0)+(onlineMode()?1:0)+(state.sort==='org'?1:0);
+    var n=(state.types.length?1:0)+(state.org?1:0)+(state.endorser?1:0)+(onlineMode()?1:0)+(state.sort==='org'?1:0);
     $('filters').textContent=n?'Filters ('+n+')':'Filters';
     $('by-org').checked=state.sort==='org';
+    Array.prototype.forEach.call($('types').children,function(b){b.setAttribute('aria-pressed',String(state.types.indexOf(b.textContent)>=0))});
     renderSubscribe();
   }
   function feedUrl(){
@@ -918,6 +931,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.org)q.set('org',orgSlug(state.org));
     if(state.endorser)q.set('endorsedBy',state.endorser);
     if(onlineMode())q.set('online',onlineMode());
+    if(state.types.length)q.set('type',state.types.join(',').toLowerCase());
     var s=q.toString();
     return location.origin+'/api/events.ics'+(s?'?'+s:'');
   }
@@ -927,6 +941,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     else if(nearOf(p))bits.push('Near '+nearOf(p).name);
     else if(/^[csp]:/.test(p))bits.push(placeName(p));
     else if(!state.incOnline)bits.push('In person');
+    if(state.types.length)bits.push(typeText());
     if(state.org)bits.push(state.org);
     if(state.endorser){
       var o=state.orgs.filter(function(x){return x.slug===state.endorser})[0];
@@ -948,6 +963,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function renderSubscribe(){
     var url=feedUrl(),name=calendarTitle(),links=subscribeLinks(url,name);
     var cover=whereText();
+    if(state.types.length)cover+=' · '+typeText();
     if(state.org)cover+=' · run by '+state.org;
     if(state.endorser){
       var o=state.orgs.filter(function(x){return x.slug===state.endorser})[0];
@@ -1453,6 +1469,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('cal-panel').hidden=state.view!=='cal';
   function savePlace(){if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline,m:state.part}))}catch(_){}}
   $('place').addEventListener('change',function(e){choosePlace(e.target.value)});
+  TYPES.forEach(function(t){
+    var b=el('button',null,t);b.type='button';
+    b.addEventListener('click',function(){
+      state.types=TYPES.filter(function(x){return (state.types.indexOf(x)>=0)!==(x===t)});
+      state.sel='';state.open='';render();
+    });
+    $('types').appendChild(b);
+  });
   $('org').addEventListener('change',function(e){filterOrg(e.target.value)});
   $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){

@@ -34,6 +34,7 @@ const ROWS = [
   event({ title: 'Three Day Conference', start: '2027-03-16', end: '2027-03-18', city: 'London', country: 'UK', online: true, type: 'Conference', organizer: 'IASEAI' }),
   // Long names and words without a space are what usually pushes a phone page sideways.
   event({ title: 'International Workshop on Interpretability, Evaluations, Control and Governance of Advanced Artificial Intelligence Systems', start: '2027-03-20', city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch', country: 'UK', time: '09:00-17:30 GMT', type: 'Workshop', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', cost: 'Sliding scale, 10 to 150 GBP', applyBy: '2027-03-15' }),
+  event({ title: 'Follow-up Evening', start: '2027-03-25', city: 'Paris', country: 'France', time: '19:00 CET', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft' }),
 ];
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon' };
@@ -61,14 +62,14 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ events: listedEvents(ROWS), placeNames: PLACE_NAMES, orgs }));
   }
-  const own = /^\/(event|in)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
+  const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
-    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
+    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
-  if (pathname === '/action') {
-    const { status, type, body } = answer({ action: '1' }, []);
+  if (pathname === '/action' || pathname === '/developers') {
+    const { status, type, body } = answer({ [pathname.slice(1)]: '1' }, []);
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
   const link = SHORT.exec(pathname);
@@ -167,6 +168,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('shared event', async () => {
     const res = await page.goto(shared);
     must(res.status() === 200, `the page of the event answers ${res.status()}`);
+    must(/ · \d{1,2} [A-Z][a-z]+ 2027/.test(await page.title()), `the title of the event has no date: ${await page.title()}`);
     must((await page.locator('.go').getAttribute('href')).startsWith('https://example.org/'), 'no link to the organizer');
     await fits();
   });
@@ -186,6 +188,24 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('h1', { hasText: 'in Germany' }).waitFor();
     await page.locator('li a').tap();
     await page.locator('h1', { hasText: 'Berlin Reading Group' }).waitFor();
+    await fits();
+    await open('/');
+  });
+  await step('organizer', async () => {
+    await page.goto(new URL('/event/2027-03-25-follow-up-evening', shared).href);
+    await page.locator('.acts a', { hasText: 'More events by' }).tap(); // the only organizer with two events
+    await page.locator('h1', { hasText: 'Donaudampfschifffahrts' }).waitFor();
+    must(await page.locator('li').count() === 2, 'the page of the organizer does not have its two events');
+    await fits();
+    await page.locator('li a', { hasText: 'Follow-up Evening' }).tap();
+    await page.locator('h1', { hasText: 'Follow-up Evening' }).waitFor();
+    await fits();
+  });
+  await step('organizer page', async () => {
+    await page.locator('.acts a', { hasText: 'More events by' }).tap();
+    await page.locator('.acts .go', { hasText: 'Open in the calendar' }).tap();
+    await page.locator('#status').waitFor({ state: 'hidden' });
+    await count(2);
     await fits();
     await open('/');
   });
@@ -383,6 +403,34 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('label[for="inc-online"]').tap();
     await count(ROWS.length - 1); // only the online call goes; the hybrid conference stays
     await page.keyboard.press('Escape');
+  });
+  await step('filter by type', async () => {
+    await page.evaluate(() => localStorage.removeItem('aise-place')); // the step before turned online events off
+    await open('/?place=');
+    await page.locator('#filters').tap();
+    await fits('#panel');
+    await page.locator('#types button', { hasText: 'Conference' }).tap();
+    await count(1);
+    await shows('Three Day Conference');
+    await page.locator('#types button', { hasText: 'Talk' }).tap();
+    await count(2);
+    await page.screenshot({ path: `${OUT}/${label}-types.png` });
+    must(/type=conference%2Ctalk/.test(page.url()), 'the types are not in the link');
+    must((await page.locator('#sub-url').textContent()).includes('type=conference%2Ctalk'), 'the calendar feed does not follow the types');
+    must(await page.locator('#filters').innerText() === 'Filters (1)', 'the button does not say that a filter is on');
+    await page.reload();
+    await page.locator('#status').waitFor({ state: 'hidden' });
+    await count(2);
+    await fits();
+    await page.locator('#chips button').tap();
+    await count(ROWS.length);
+    must(!/type=/.test(page.url()), 'the types stay in the link');
+  });
+  await step('developers', async () => {
+    await page.goto(`${SITE}/developers`);
+    await page.getByRole('heading', { name: 'AI safety events for your site' }).waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-developers-whole.png`, fullPage: true });
   });
   await step('list', async () => {
     await open('/?view=list&place=');
