@@ -5,7 +5,7 @@
   if(typeof localize!=='function')return;
   var LANG=/^en\b/i.test(navigator.language||'')?navigator.language:'en-GB';
   var date=function(day){var p=day.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
-  var clocks=function(t){return t.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]\.?m)/gi,function(_,h,m){return new Intl.DateTimeFormat(LANG,{hour:'numeric',minute:'2-digit'}).format(new Date(2000,0,1,h,m))})};
+  var clocks=function(t){return clockStyle(t,LANG)};
   var each=function(what,run){Array.prototype.forEach.call(document.querySelectorAll(what),run)};
 
   each('[data-day]',function(n){
