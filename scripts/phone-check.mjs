@@ -172,7 +172,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   });
   await step('shared online event', async () => {
     await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
-    await page.locator('#your-time', { hasText: '22:00' }).waitFor(); // 19:00 PT in New York
+    await page.locator('#your-time', { hasText: '10:00 PM' }).waitFor(); // 19:00 PT in New York
     const google = await page.locator('.save a', { hasText: 'Google' }).getAttribute('href');
     must(google.includes('dates=20270314T030000Z%2F'), 'the event is not saved at its time'); // before the clocks change that night
     await fits();
@@ -180,6 +180,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('place', async () => {
     await page.goto(`${SITE}/in/world`);
     must(await page.locator('li').count() === ROWS.length, 'not every event is listed');
+    must(await page.locator('h2').first().innerText() === 'Friday, March 12, 2027' && /^6:30 PM CET · Berlin/.test((await page.locator('li a > span').first().innerText()).replace(/\s/g, ' ')), 'dates and times are not in the style of the homepage');
     await fits();
     await page.locator('.places a', { hasText: 'Germany' }).tap();
     await page.locator('h1', { hasText: 'in Germany' }).waitFor();
