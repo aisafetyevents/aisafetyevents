@@ -203,7 +203,8 @@ try {
   const bare = existing.filter((x) => x.about == null && x.via === 'auto' && x.id && x.status !== 'rejected' && !isCancelled(x.title));
   stats.described = await describe(bare, texts, {
     ask: askJson, load: getText, log: console.log,
-    save: async (row, about) => { row.about = about; if (!dry) await saveAbout(row.id, about); },
+    // A type that was set by hand stays.
+    save: async (row, about, type) => { row.about = about; if (!dry) await saveAbout(row.id, about, row.source === 'Checked by hand' ? '' : type); },
   });
 } catch (err) {
   console.log('Could not write descriptions:', err.message);

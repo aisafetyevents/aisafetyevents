@@ -20,6 +20,7 @@ A calendar of AI safety events worldwide. One page, a few small API routes, a Po
 - `api/feedback.js`: the feedback link at the bottom of every page. It emails the message to the owner and stores only a hash and a time, for its limits.
 - `api/review.js`: the page those links open. It asks for confirmation before changing anything.
 - `pipeline/run.mjs`: the ingestion run. For each source in `sources.json` it loads the page or feed (rendering it in a browser where needed), works out the dates of repeating events, has the model extract events and judge relevance, normalizes them, removes duplicates, writes new ones, and logs the counts to the `runs` table and the Actions run summary. A failing source is recorded and skipped.
+- `pipeline/about.mjs`: after the sources are read, a small model writes one or two sentences about each event that has none (`about`), once, from the text in the feed or else from the event's page. Code turns down a sentence with a date, time, price or link in it, because those can change. With the full text in front of it, the model also checks the type. `''` means that the organizer says nothing about the event. `api/about.js` gives the texts to the homepage after the events are on the screen.
 - `sources.json`: the list of calendars. Add a line to add a source.
 - `orgs.js`: organizations with their own link, and what each one endorses.
 - `schema.sql`, `scripts/setup.mjs`, `data/seed.json`: tables and starter events.

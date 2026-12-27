@@ -8,15 +8,15 @@ const GOOD = 'A group reads and discusses a recent paper on AI control. Newcomer
 const row = (id, more) => ({ id, title: 'Reading Group', organizer: 'AIS', type: 'Meetup', url: `https://luma.com/${id}`, ...more });
 const run = async (rows, texts, ask, more = {}) => {
   const saved = {};
-  const count = await describe(rows, new Map(texts), { ask, load: async () => { throw new Error('HTTP 429'); }, save: (r, about) => { saved[r.id] = about; }, ...more });
+  const count = await describe(rows, new Map(texts), { ask, load: async () => { throw new Error('HTTP 429'); }, save: (r, about, type) => { saved[r.id] = type ? [about, type] : about; }, ...more });
   return { saved, count };
 };
-const says = (about) => async (_, user) => ({ events: [...user.matchAll(/^EVENT (\d+)$/gm)].map((m) => ({ n: Number(m[1]), about })) });
+const says = (about, type = 'Meetup') => async (_, user) => ({ events: [...user.matchAll(/^EVENT (\d+)$/gm)].map((m) => ({ n: Number(m[1]), about, type })) });
 
 test('a description may not say when, where to click, or what it costs, and makes up no numbers', () => {
   assert.equal(usable(GOOD, LONG), GOOD);
   for (const bad of ['Join us on 12 January for a talk about alignment.', 'A talk about alignment on January 12 with experts.', 'A talk about alignment at 7pm, open to all.', 'Read more at www.example.org about alignment.',
-    'A meeting every Tuesday about AI policy work.', 'A talk about alignment, entry is $5 for all.', 'Discuss 3 papers on AI control in a group.', '<b>A talk</b> about alignment for everybody', 'Short.', null, 7]) assert.equal(usable(bad, LONG), '', String(bad));
+    'A meeting every Tuesday about AI policy work.', 'A talk about alignment, entry is $5 for all.', 'Discuss 3 papers on AI control in a group.', 'A weekly call of the group; no agenda is given.', 'The text on the page is mostly website navigation.', '<b>A talk</b> about alignment for everybody', 'Short.', null, 7]) assert.equal(usable(bad, LONG), '', String(bad));
   assert.equal(usable('Bring 2 questions and discuss a paper on control.', LONG), 'Bring 2 questions and discuss a paper on control.');
   assert.equal(usable(`${GOOD} ${'And so on and on. '.repeat(30)}`, LONG).length <= 320, true);
 });
@@ -24,7 +24,7 @@ test('a description may not say when, where to click, or what it costs, and make
 test('the dates of a series are asked about once, and all get the text', async () => {
   let calls = 0;
   const rows = [row('a'), row('b'), row('c', { title: 'Other Group' })];
-  const { saved, count } = await run(rows, [[rows[0], LONG], [rows[2], LONG]], (s, u) => { calls++; return says(GOOD)(s, u); });
+  const { saved, count } = await run(rows, [[rows[0], LONG], [rows[1], LONG], [rows[2], LONG]], (s, u) => { calls++; return says(GOOD)(s, u); });
   assert.deepEqual(saved, { a: GOOD, b: GOOD, c: GOOD });
   assert.equal(calls, 1);
   assert.deepEqual(count, { written: 3, none: 0, later: 0 });
@@ -36,6 +36,22 @@ test('without a text in the feed the page of the event is read, and one out of r
   assert.deepEqual((await run([row('a')], [], says(GOOD))), { saved: {}, count: { written: 0, none: 0, later: 1 } });
   assert.deepEqual((await run([row('a')], [], says(GOOD), { load: async () => { throw new Error('HTTP 404'); } })).saved, { a: '' });
   assert.deepEqual((await run([row('a'), row('b', { title: 'X' })], [], says(GOOD), { load: async () => page, pages: 1 })).count, { written: 1, none: 0, later: 1 });
+});
+
+test('dates with a topic of their own get a text of their own', async () => {
+  const rows = [row('a'), row('b')];
+  const topic = async (_, u) => ({ events: u.split(/^EVENT /m).slice(1).map((x) => ({ n: Number(x[0]), about: `${GOOD} Topic: ${/paper on (\w+)/.exec(x)[1]}.` })) });
+  const { saved } = await run(rows, [[rows[0], LONG], [rows[1], LONG.replace('AI control', 'evals')]], topic);
+  assert.match(saved.a, /Topic: AI/);
+  assert.match(saved.b, /Topic: evals/);
+});
+
+test('a feed with nothing but an address leads to the page, and the full text can correct the type', async () => {
+  const r = row('a');
+  const address = '380 Military Rd, exact spot will be shared a few days before the event. Cremorne, NSW, Australia';
+  const ask = async (s, u) => says(u.includes('Military') ? '' : GOOD, 'Workshop')(s, u);
+  assert.deepEqual((await run([r], [[r, address]], ask, { load: async () => `<p>${LONG}</p>` })).saved, { a: [GOOD, 'Workshop'] });
+  assert.deepEqual((await run([r], [[r, LONG]], says(GOOD, 'Party'))).saved, { a: GOOD });
 });
 
 test('a bad answer is asked for once more, a failing model costs nothing but this run', async () => {
