@@ -7,7 +7,7 @@
 // Usage: node pipeline/discover.mjs (without GITHUB_TOKEN, or on a branch, it only prints the list)
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { blockedPage } from './adapters.mjs';
+import { blockedPage, feedAddress } from './adapters.mjs';
 import { calendarLinks, each, eventPages, kindOf, likely, resolveAll, sourceKey, weigh } from './leads.mjs';
 import { findIssue, saveIssue } from './github.mjs';
 
@@ -69,6 +69,12 @@ export async function discover({ communities, events, sources, declined = [], li
     if (/\/(event\/evt-|events\/)/.test(url) || kindOf(url)) leads.push(...(/luma\.com|lu\.ma|meetup\.com/.test(url) ? [{ url, via: `event "${e.title}"`, single: true }] : []));
     else if (/eventbrite\.[a-z.]+\/e\//.test(url)) leads.push(...calendarLinks(await load(url).catch(() => '')).filter((u) => /\/o\//.test(u)).map((u) => ({ url: u, via: `event "${e.title}"`, single: true })));
   }
+
+  // A source under the address people know (luma.com/some-group) is also read when a lead names the feed behind it.
+  await each(sources.filter((s) => ['luma', 'google'].includes(s.kind)), 2, async (s) => {
+    // A source that cannot be opened shows in "Source health". Here it only means that its feed stays unknown.
+    try { known.add(sourceKey(await feedAddress(s, load))); } catch { /* see above */ }
+  });
 
   const { open, read, lost: unresolved } = await resolveAll(leads, known, load);
   lost.push(...unresolved);

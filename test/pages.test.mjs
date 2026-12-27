@@ -176,7 +176,8 @@ test('every address in the sitemap opens, with the events in this repository', (
   const now = Date.parse('2026-12-24T03:00:00Z');
   const paths = [...answer({ sitemap: '1' }, events, now).body.matchAll(/<loc>https:\/\/aisafetyevents\.com([^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.ok(paths.length > 60, String(paths.length));
-  for (const p of paths.filter((x) => x !== '/')) {
+  assert.ok(paths.includes('/action'));
+  for (const p of paths.filter((x) => !['/', '/action'].includes(x))) {
     const [, kind, a, b] = p.replace(/&amp;/g, '&').split('/').map(decodeURIComponent);
     const res = answer(kind === 'event' ? { event: a } : kind === 'by' ? { org: a } : { country: a, city: b }, events, now);
     assert.equal(res.status, 200, p);
@@ -185,7 +186,7 @@ test('every address in the sitemap opens, with the events in this repository', (
 });
 
 test('page addresses do not clash with the short links of organizations', () => {
-  assert.ok(!ORGS.some((o) => ['in', 'by', 'event'].includes(o.slug)));
+  assert.ok(!ORGS.some((o) => ['in', 'by', 'event', 'action'].includes(o.slug)));
   assert.equal(placePath('USA', 'Washington, DC'), '/in/usa/washington-dc');
   assert.equal(placePath('Sweden', 'Göteborg'), '/in/sweden/goteborg');
 });

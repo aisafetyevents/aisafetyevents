@@ -2,7 +2,7 @@
 // One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
 import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, checkedTwin, isCancelled, uncancelled } from '../lib/normalize.js';
-import { collapseDuplicates, findShiftedDuplicate, rangesOverlap, skippedRows, urlKey } from '../lib/dedupe.js';
+import { collapseDuplicates, rangesOverlap, rowFor, skippedRows, urlKey } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth } from '../lib/db.js';
 import { accepts } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
@@ -124,7 +124,8 @@ for (const [i, src] of cfg.sources.entries()) {
       if (!isCancelled(e.title)) claims.push(...own.filter((x) => own.length === 1 || r.utcDay || x.start === e.start).map((x) => claim(x, e, r, src.name)));
       if (!relevant) { stats.filtered++; continue; }
       if (!isCancelled(e.title)) listed.push(e);
-      let dup = findDuplicate(uncancelled(e), existing, r.idUrl) || findShiftedDuplicate(uncancelled(e), existing);
+      // Only a feed is certain which address belongs to which event. On a page the model pairs them, and can be one off.
+      let dup = rowFor(uncancelled(e), existing, r.utcDay ? own : [], r.idUrl);
       if (!dup && !r.checked && !r.utcDay) dup = checkedTwin(uncancelled(e), checked); // no exact date against a checked one
       if (dup && !own.includes(dup)) claims.push(claim(dup, e, r, src.name));
       // Several rows for one page are the dates of a series, and a list may name the next one.
@@ -172,7 +173,7 @@ for (const [i, src] of cfg.sources.entries()) {
       if (status === 'pending') stats.pending++; else stats.added++;
       if (stats.addedTitles.length < 100) stats.addedTitles.push(`${e.start} ${e.title}`);
     }
-    claims.push(...leftBehind(listed, existing));
+    claims.push(...leftBehind(listed, existing, cfg.sources.map((x) => x.name)));
     // A list that people keep by hand: whatever it has and the site does not is a gap that someone has to look at.
     if (src.kind === 'catalog' && missed.length) seen.problems.push(`${missed.length} on the list but taken off the site: ${missed.slice(0, 5).join('; ')}`);
     if (unusable) seen.problems.push(`${unusable} could not be listed (see "lost" in the log)`);
