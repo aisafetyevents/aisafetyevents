@@ -66,6 +66,24 @@ test('query params follow the page URLs, including org slugs', () => {
   assert.equal(parseFilters({ endorsedBy: 'no-such-org' }, events, orgs).endorser, '');
 });
 
+test('with a place chosen, a feed can have only the online events of that region, or only the others', () => {
+  const call = (id, organizer) => ({ ...ev({ id, title: `Call ${id}`, organizer, source: 'x', city: '', country: '' }), online: true });
+  const events = publishedEvents([ev({ id: 'berlin', city: 'Berlin', country: 'Germany' }), call('de', 'PauseAI Deutschland'), call('muc', 'PauseAI München'),
+    call('wi', 'ControlAI Wisconsin'), call('any', 'BlueDot Impact')], orgs);
+  const ids = (place, online) => { const f = parseFilters({ place, online }, events, orgs); return events.filter((e) => eventPasses(e, f)).map((e) => e.id).join(); };
+  assert.equal(ids('c:Germany'), 'berlin,de,muc,wi,any');
+  assert.equal(ids('c:Germany', 'region'), 'berlin,de,muc');
+  assert.equal(ids('c:Germany', 'worldwide'), 'berlin,wi,any');
+  assert.equal(ids('c:Germany', '0'), 'berlin');
+  assert.equal(ids('p:Germany|Berlin', 'region'), 'berlin,de', 'a group in Munich is not one of Berlin');
+  assert.equal(ids('p:USA|Milwaukee', 'region'), 'wi', 'a group for the state is one of its city');
+  assert.equal(ids('n:43.07,-89.40,40|Madison, WI, USA', 'region'), 'wi');
+  assert.equal(ids('', 'region'), 'berlin,de,muc,wi,any', 'without a place there is no region');
+  const f = parseFilters({ place: 'c:Germany', online: 'region' }, events, orgs);
+  assert.equal(feedQuery(f, orgs), 'place=c%3AGermany&online=region');
+  assert.equal(calendarName(f, orgs), 'AI Safety Events — Germany · Online in this region');
+});
+
 test('calendar names say which region and filters the feed covers', () => {
   assert.equal(calendarName({ place: '', org: '', endorser: '', incOnline: true }, orgs), 'AI Safety Events');
   assert.equal(calendarName({ place: 'p:USA|San Francisco', org: '', endorser: '', incOnline: true }, orgs), 'AI Safety Events — San Francisco');

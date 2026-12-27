@@ -443,6 +443,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
     <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
     <label class="opt switch" for="inc-online"><span>Online events</span><input id="inc-online" type="checkbox" checked><i aria-hidden="true"></i></label>
+    <label class="opt switch" for="inc-region" hidden><span>Online, in this region</span><input id="inc-region" type="checkbox" checked><i aria-hidden="true"></i></label>
+    <label class="opt switch" for="inc-world" hidden><span>Online, worldwide</span><input id="inc-world" type="checkbox" checked><i aria-hidden="true"></i></label>
     <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
   </div>
 
@@ -555,7 +557,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
-  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
+  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:''};
   // The zone online events are shown in: the one of the visitor's device, or the one they chose.
   var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
   function knownZone(z){try{new Intl.DateTimeFormat('en',{timeZone:z});return !!z}catch(_){return false}}
@@ -630,6 +632,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // In person first, then online from the chosen place, then online from anywhere.
   function rank(e){return isHere(e)?0:isLocal(e)?1:2}
+  // Which online events are wanted, as in the address and the calendar feed: '' for all, '0' for none, and with a place chosen
+  // also 'region' or 'worldwide' alone. state.part keeps that choice while no place is chosen, when it means nothing.
+  function hasRegion(){return !!state.place&&state.place!=='@online'}
+  function onlineMode(){return !state.incOnline?'0':hasRegion()&&state.part||''}
+  function setOnline(mode){state.incOnline=mode!=='0';state.part=mode==='region'||mode==='worldwide'?mode:''}
+  function isWanted(e){var m=onlineMode();return e.online&&m!=='0'&&(!m||isLocal(e)===(m==='region'))}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
   function place(e){
     var p=[e.city,e.country].filter(Boolean).join(', ');
@@ -644,7 +652,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var p=state.place;
     if(!p)return true;
     if(p==='@online')return e.online;
-    return isAt(e,p)||(state.incOnline&&e.online);
+    return isAt(e,p)||isWanted(e);
   }
   // Some long events give a length such as "5 weeks" and no end date.
   function isLong(e){return e.span>0||/\b(?!1[\s-]*day)\d+[\s-]*(day|week|month|year)/i.test(e.duration)}
@@ -703,7 +711,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(q.has('place'))state.place=q.get('place')||'';
     if(q.has('org'))state.org=q.get('org')||'';
     if(q.has('endorsedBy'))state.endorser=(q.get('endorsedBy')||'').trim().toLowerCase();
-    if(q.has('online'))state.incOnline=q.get('online')!=='0';
+    if(q.has('online'))setOnline(q.get('online'));
     if(q.get('view')==='list')state.view='list';
     if(q.get('sort')==='org')state.sort='org';
     if(state.place==='@online')state.incOnline=true;
@@ -716,7 +724,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.place)q.set('place',state.place);
     if(state.org)q.set('org',orgSlug(state.org));
     if(state.endorser)q.set('endorsedBy',state.endorser);
-    if(!state.incOnline)q.set('online','0');
+    if(onlineMode())q.set('online',onlineMode());
     if(state.view==='list')q.set('view','list');
     if(state.sort==='org')q.set('sort','org');
     var s=q.toString();
@@ -747,6 +755,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var tree=placeTree(up),key=JSON.stringify(tree);
     $('inc-online').checked=state.incOnline;
     $('inc-online').disabled=state.place==='@online';
+    // With a place chosen, one switch becomes two: the parts of the list.
+    var region=hasRegion(),mode=onlineMode();
+    $('inc-online').parentNode.hidden=region;
+    [['inc-region','region'],['inc-world','worldwide']].forEach(function(s){
+      $(s[0]).parentNode.hidden=!region;$(s[0]).checked=!mode||mode===s[1];
+    });
     if(key===state.placeKey){$('place').value=state.place;if(!$('place-sheet').hidden)listPlaces();return}
     state.placeKey=key;state.tree=tree;
     state.places=[{value:'',label:'All locations'},{value:'@online',label:'Online only'}];
@@ -859,13 +873,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // The subscribe panel still says what the feed covers: "in Berlin and online".
   function whereText(){
-    var p=state.place;
+    var p=state.place,online={'':' and online',region:' and online in this region',worldwide:' and online worldwide'}[onlineMode()]||'';
     if(p==='@online')return 'online';
     if(!p)return state.incOnline?'everywhere':'everywhere, in person';
-    var near=nearOf(p);if(near)return 'within '+farText(near.km)+' of '+near.name.split(',')[0]+(state.incOnline?' and online':'');
+    var near=nearOf(p);if(near)return 'within '+farText(near.km)+' of '+near.name.split(',')[0]+online;
     var name=placeName(p);
     if(/^(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(name)&&p.charAt(0)==='c')name='the '+name;
-    return 'in '+name+(state.incOnline?' and online':'');
+    return 'in '+name+online;
   }
   function renderHead(){
     $('where').textContent=placePillText();
@@ -879,7 +893,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.org)add('Run by '+(state.orgs.length?state.org:'…'),function(){filterOrg('')});
     if(state.endorser)add('Endorsed by '+(by?by.name:'…'),function(){state.endorser='';renderEndorsers();state.sel='';state.open='';render()});
     chips.hidden=!chips.children.length;
-    var n=(state.org?1:0)+(state.endorser?1:0)+(state.incOnline?0:1)+(state.sort==='org'?1:0);
+    var n=(state.org?1:0)+(state.endorser?1:0)+(onlineMode()?1:0)+(state.sort==='org'?1:0);
     $('filters').textContent=n?'Filters ('+n+')':'Filters';
     $('by-org').checked=state.sort==='org';
     renderSubscribe();
@@ -889,7 +903,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.place)q.set('place',state.place);
     if(state.org)q.set('org',orgSlug(state.org));
     if(state.endorser)q.set('endorsedBy',state.endorser);
-    if(!state.incOnline)q.set('online','0');
+    if(onlineMode())q.set('online',onlineMode());
     var s=q.toString();
     return location.origin+'/api/events.ics'+(s?'?'+s:'');
   }
@@ -904,7 +918,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var o=state.orgs.filter(function(x){return x.slug===state.endorser})[0];
       bits.push('Endorsed by '+(o?(o.short||o.name):state.endorser));
     }
-    if(!state.incOnline&&p&&p!=='@online')bits.push('In person');
+    if(hasRegion()&&onlineMode())bits.push({0:'In person',region:'Online in this region',worldwide:'Online worldwide'}[onlineMode()]);
     return bits.length?'AI Safety Events — '+bits.join(' · '):'AI Safety Events';
   }
   function subscribeLinks(httpsUrl,name){
@@ -1398,20 +1412,25 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('view-cal').addEventListener('click',function(){setView('cal')});
   $('by-org').addEventListener('change',function(e){state.sort=e.target.checked?'org':'date';render()});
   // An org's link must show all of its events, so a location saved on an earlier visit does not apply to it.
-  try{var sv=JSON.parse(localStorage.getItem('aise-place')||'null');if(sv&&!/[?&](org|endorsedBy)=/.test(location.search)&&typeof sv.p==='string'){state.place=sv.p;state.incOnline=sv.o!==false;$('inc-online').checked=state.incOnline}}catch(_){}
+  try{var sv=JSON.parse(localStorage.getItem('aise-place')||'null');if(sv&&!/[?&](org|endorsedBy)=/.test(location.search)&&typeof sv.p==='string'){state.place=sv.p;setOnline(sv.o===false?'0':sv.m)}}catch(_){}
   readQuery();
   $('view-list').setAttribute('aria-pressed',String(state.view==='list'));
   $('view-cal').setAttribute('aria-pressed',String(state.view==='cal'));
   $('cal-panel').hidden=state.view!=='cal';
-  function savePlace(){if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline}))}catch(_){}}
+  function savePlace(){if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline,m:state.part}))}catch(_){}}
   $('place').addEventListener('change',function(e){choosePlace(e.target.value)});
   $('org').addEventListener('change',function(e){filterOrg(e.target.value)});
   $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){
-    state.incOnline=e.target.checked;
+    setOnline(e.target.checked?'':'0');
     if(!state.incOnline&&state.place==='@online')state.place='';
     savePlace();render();
   });
+  ['inc-region','inc-world'].forEach(function(id){$(id).addEventListener('change',function(){
+    var region=$('inc-region').checked,world=$('inc-world').checked;
+    setOnline(region&&world?'':region?'region':world?'worldwide':'0');
+    savePlace();render();
+  })});
 
   function pick(cal){
     $('pick-event').setAttribute('aria-pressed',String(!cal));$('pick-cal').setAttribute('aria-pressed',String(cal));
