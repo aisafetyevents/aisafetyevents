@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collapseDuplicates, findShiftedDuplicate, sameListing } from '../lib/dedupe.js';
+import { collapseDuplicates, findShiftedDuplicate, rowFor, sameListing } from '../lib/dedupe.js';
 import { listedEvents } from '../lib/listed.js';
 import { buildCalendar } from '../lib/calendar.js';
 import { extract, localizeUtcEvent } from '../pipeline/extract.mjs';
@@ -174,4 +174,15 @@ test('one campaign page with a like-named march in several countries keeps every
 test('one page a day apart is one event, also with the words of its title in another order', () => {
   const at = (title, start, city) => ({ title, start, end: start, city, country: 'Canada', time: '', url: 'https://www.aialign.net/en/symposium/intellisym-2027' });
   assert.ok(sameListing(at('IntelliSym 2027: AAAI-27 Workshop on Intelligence Symbiosis', '2027-02-22', 'Montréal'), at('IntelliSym 2027: Intelligence Symbiosis Workshop at AAAI-27', '2027-02-23', 'Montreal')));
+});
+
+test("the row with the event's own page comes before a like title on the day the feed gives in UTC", () => {
+  const canada = { id: 'canada', title: 'Canada AI Safety: January Meetup', start: '2027-01-06', end: '2027-01-06', time: '16:00–18:00 PT', online: true, url: 'https://luma.com/ehxg74ha' };
+  const canberra = { id: 'canberra', title: "January '27 meetup: AI Safety Canberra", start: '2027-01-07', end: '2027-01-07', time: '16:30', online: false, city: 'Canberra', country: 'Australia', url: 'https://www.facebook.com/share/1FBmopKTmN/' };
+  const fed = { title: 'Canada AI Safety - January Meetup!', start: '2027-01-07', end: '2027-01-07', time: '00:00–02:00 UTC', online: true, city: '', country: '', url: 'https://luma.com/ehxg74ha', dedupeKey: '' };
+  assert.equal(rowFor(fed, [canberra, canada], [canada]).id, 'canada');
+  // Without a row of its own, or with the several dates of a series, the title and the day still decide.
+  assert.equal(rowFor({ ...canada, id: '', url: 'https://allai.events/event/canada' }, [canberra, canada]).id, 'canada');
+  assert.equal(rowFor({ ...canada, start: '2027-01-13', end: '2027-01-13' }, [canberra, canada, { ...canada, id: 'next', start: '2027-01-13', end: '2027-01-13' }], [canada, { ...canada, id: 'next' }]).id, 'next');
+  assert.equal(rowFor({ ...fed, title: 'Something else', url: 'https://luma.com/x' }, [canberra, canada]), null);
 });
