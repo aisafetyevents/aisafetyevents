@@ -548,3 +548,11 @@ test('an event in two countries is one with its listing under one of them', () =
   assert.equal(findDuplicate(at('London', 'UK'), [row]), null, 'another place');
   assert.equal(findDuplicate(at('Paris; London', 'France; UK'), [row]), null, 'two other places');
 });
+
+test('the model is told that an address in a page stands before the words of its link', async () => {
+  const text = htmlToText('<a href="/a">Film screening, 28 December</a><a href="/b">Talk, 31 December</a>');
+  assert.match(text, /\[\/a\] Film screening, 28 December\s+\[\/b\] Talk/);
+  let asked = '';
+  await extract({ name: 'A page', url: 'https://a.example/' }, text, '2026-12-27', async (system) => { asked = system; return { events: [] }; });
+  assert.match(asked, /stands before the words that carry the link/);
+});

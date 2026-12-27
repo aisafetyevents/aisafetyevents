@@ -470,7 +470,8 @@ Give ref: the REF number of the line the event came from. Give one event for eve
 only one when the line says REPEATS. When a line gives an address, the city is the one in that address, also when the name
 of the group or calendar has another city in it. When a line gives no address, go by its title and text: calls, member meetings and
 introductions of a national or global group are online, and so is anything with a video link. A rally, flyering, a dinner or
-a meetup of a city group is in person.` : ''}
+a meetup of a city group is in person.` : `
+In PAGE TEXT an address in [brackets] stands before the words that carry the link, not after them.`}
 Skip anything without a definite day, such as "early 2027", "date to be confirmed" or a placeholder. Do not invent details. Answer with only this JSON: {"events":[...]}`;
   const intro = `SOURCE: ${src.name} (${src.url})\n\n`;
   const found = [];
