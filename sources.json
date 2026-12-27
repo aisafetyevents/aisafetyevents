@@ -1,280 +1,173 @@
 {
-  "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed, luma / meetup / google = the public address of a Luma calendar, a Meetup group or a Google calendar (its feed is found on each run), forum = LessWrong or EA Forum (read through its API), jsonld = page with event data for search engines, such as an Eventbrite organizer page (https://www.eventbrite.com/o/...), json = JSON API, catalog = a list from AISafety.com's API (every entry with a day goes on the site, and one that was taken off shows in \"Source health\"), file = data/found.json (single events checked by hand). tz = IANA zone, only when every event of the source is in one place; a render source is also read in that zone. home = IANA zone of the organizer, for online events whose place is not clear. RSS feeds work as html. JSON responses are also detected automatically. Under declined: calendars that were looked at and do not belong here, so that \"Find new communities\" does not propose them again.",
-  "sources": [
-    { "name": "Checked by hand", "url": "https://github.com/aisafetyevents/aisafetyevents/blob/main/data/found.json", "path": "data/found.json", "kind": "file" },
-    { "name": "Firebell", "url": "https://firebell.ai/#calendar", "kind": "render", "tz": "America/Los_Angeles" },
-    { "name": "PauseAI Global", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-E1qhLPs5IvlQr8S", "kind": "ics", "all": true },
-    { "name": "PauseAI UK", "url": "https://pauseai.uk/", "kind": "html" },
-    { "name": "PauseAI UK (Luma)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Z327EhtiFdHuVie", "kind": "ics", "home": "Europe/London", "all": true },
-    { "name": "PauseAI US", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-EvzL9fKA3SCSrOq", "kind": "ics", "all": true },
-    { "name": "PauseAI Australia", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-gnpo62PdSdau7KQ", "kind": "ics", "home": "Australia/Sydney", "all": true },
-    { "name": "PauseAI Netherlands", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-0dMbO8NmMCgRASa", "kind": "ics", "home": "Europe/Amsterdam", "all": true },
-    { "name": "AI Safety San Francisco", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-D5yWBPY7IroUiUX", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "Mox", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-nfkEvDFat3zN1fe", "kind": "ics", "home": "America/Los_Angeles" },
-    { "name": "BlueDot Impact", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-4g8MKXGW8nmoHby", "kind": "ics", "all": true },
-    { "name": "AI Safety Awareness Project", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-wh9UuDcw3cszNr8", "kind": "ics", "all": true },
-    { "name": "Trajectory Labs Toronto", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Kl3Rp17RAiMPSC5", "kind": "ics", "home": "America/Toronto", "all": true },
-    { "name": "AISafety.com events", "url": "https://aisafety.com/api/v1/events", "kind": "catalog", "all": true },
-    { "name": "AISafety.com training", "url": "https://aisafety.com/api/v1/training", "kind": "catalog", "all": true },
-    { "name": "LessWrong events", "url": "https://www.lesswrong.com/upcomingEvents", "kind": "forum", "strict": true },
-    { "name": "EA Forum events", "url": "https://forum.effectivealtruism.org/events", "kind": "forum", "strict": true },
-    { "name": "AI Safety Aachen (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/dae098c2b2bee1021376a1b31b0f124af5e74a6e00d3b23a61deaa744f71e0f3%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "Europe/Berlin" },
-    { "name": "SAIN Groningen (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-jjqTmBdWcqoyEUF", "kind": "ics", "home": "Europe/Amsterdam" },
-    { "name": "PauseAI München (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-guhvtAZrbuJZ71H", "kind": "ics", "home": "Europe/Berlin" },
-    { "name": "PauseAI Berlin (Luma ICS)", "url": "https://lu.ma/1k7hxuae", "kind": "luma", "home": "Europe/Berlin" },
-    { "name": "Tufts AI Safety Student Association – TASSA (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-iMnMvzn4WFspSbO", "kind": "ics", "home": "America/New_York" },
-    { "name": "AI Alignment at Illinois (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/c_1850c22d1fac8b08b5847a3d41089f2046c946c21e562b63efb5fb085e10c3e9%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "America/Chicago" },
-    { "name": "Hertie AI Policy Initiative (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-jGey6LjZTTHCLpj", "kind": "ics", "home": "Europe/Berlin" },
-    { "name": "Munich AI Safety Student Initiative – MAISSI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-CJBJyoa9DMwgyxQ", "kind": "ics", "home": "Europe/Berlin" },
-    { "name": "Berkeley AI Risk Speaker Series (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/c_992469c1c480dfe373c829ec7ee02fda1c89c676f3162cf672d5d7a8292f9690%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "America/Los_Angeles" },
-    { "name": "Coalition for an AI Treaty (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-QR0jYnWqTQRpugk", "kind": "ics" },
-    { "name": "AI Safety Collective at UC Irvine (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/486927752eaec279ce49734cb5a35dda803140e25ab0aebd3a214ee2bfab158e%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "America/Los_Angeles" },
-    { "name": "Safe AI at Penn (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/96e81bf31c8fc3eb617f1cfc9f5db3adaf7519d5362868f8b339b0a1bcd49ba2%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "America/New_York" },
-    { "name": "AI Safety Gothenburg (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-gothenburg/events/ical/", "kind": "ics", "tz": "Europe/Stockholm" },
-    { "name": "Ottawa AI Safety", "url": "https://ottawaaisafety.org/events", "kind": "render", "tz": "America/Toronto" },
-    { "name": "Wisconsin AI Safety Initiative – WAISI", "url": "https://waisi.org/events", "kind": "render", "tz": "America/Chicago" },
-    { "name": "AI Safety Hannover", "url": "https://ai-safety-hannover.de/meetups", "kind": "render", "tz": "Europe/Berlin" },
-    { "name": "Nottingham AI Safety Initiative – NAISI", "url": "https://naisi.uk/events", "kind": "render", "tz": "Europe/London" },
-    { "name": "Boston University AI Safety & Alignment", "url": "https://buaisa.org/events", "kind": "render", "tz": "America/New_York" },
-    { "name": "Columbia AI Alignment Club", "url": "https://www.cualignment.org/events", "kind": "render", "tz": "America/New_York" },
-    { "name": "Masyarakat AI Indonesia", "url": "https://masyarakat.ai/acara/", "kind": "render", "tz": "Asia/Jakarta", "strict": true },
-    { "name": "Stanford AI Governance & Alignment – SAGA", "url": "https://saga.stanford.edu/events", "kind": "render", "tz": "America/Los_Angeles" },
-    { "name": "Secure AI Futures Lab, all hubs", "url": "https://www.secureaifutureslab.com/events", "kind": "render", "tz": "Asia/Kolkata" },
-    { "name": "AI SGE Sri Lanka", "url": "https://www.aisgechaptersrilanka.org/events.html", "kind": "render", "tz": "Asia/Colombo" },
-    { "name": "Kurdistan AI Safety Hub", "url": "https://www.kaish.academy/news.html", "kind": "render", "tz": "Asia/Baghdad" },
-    { "name": "Successif Workshops (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-9uLXnFDIoTf9HfF", "kind": "ics" },
-    { "name": "SUMMIT 333 (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WlV4k451u5fOctM", "kind": "ics" },
-    { "name": "Brussels AGI Collective (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DBgU652LVvJdZ2Z", "kind": "ics", "home": "Europe/Brussels" },
-    { "name": "AI Safety Zambia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Q9aEp2MIBC9RZBH", "kind": "ics", "home": "Africa/Lusaka" },
-    { "name": "Encode International (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-cxCpcu0cAj37pLb", "kind": "ics" },
-    { "name": "AI Safety for Italy, Milan (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-HbDjJUFYeUjVFCx", "kind": "ics", "home": "Europe/Rome" },
-    { "name": "Safety and Alignment Group Ahmedabad – SAGA (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-6FIO5QJmpTzxiMG", "kind": "ics", "home": "Asia/Kolkata" },
-    { "name": "Women in Safety and Ethics – WISE", "url": "https://luma.com/wisecommunity", "kind": "luma" },
-    { "name": "ControlAI New Hampshire", "url": "https://luma.com/ControlAINewHampshire", "kind": "luma", "home": "America/New_York" },
-    { "name": "PauseAI Manchester", "url": "https://luma.com/pauseai.manchester", "kind": "luma", "home": "Europe/London" },
-    { "name": "BLISS, Berlin", "url": "https://luma.com/u07yyszx", "kind": "luma", "home": "Europe/Berlin", "strict": true },
-    { "name": "Massachusetts AI Action Network – MAIAN", "url": "https://luma.com/9cgvpi9j", "kind": "luma", "home": "America/New_York" },
-    { "name": "Safe AI Heidelberg", "url": "https://luma.com/ydmm1561", "kind": "luma", "home": "Europe/Berlin" },
-    { "name": "Think Tank Calendar, artificial intelligence", "url": "https://thinktankcalendar.com/topics/artificial-intelligence.ics", "kind": "ics", "strict": true },
-    { "name": "AI Safety Awareness Group Fresno (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-fresno/events/ical/", "kind": "ics", "tz": "America/Los_Angeles" },
-    { "name": "AI Safety Awareness Group Phoenix (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-phoenix/events/ical/", "kind": "ics", "tz": "America/Phoenix" },
-    { "name": "AI Safety Awareness Group Mesa (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-mesa/events/ical/", "kind": "ics", "tz": "America/Phoenix" },
-    { "name": "AI Safety Awareness Group Kennesaw (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-kennesaw/events/ical/", "kind": "ics", "tz": "America/New_York" },
-    { "name": "AI Safety London (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-london/events/ical/", "kind": "ics", "tz": "Europe/London" },
-    { "name": "ControlAI London Citizen Group (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-r7ffa296nxWvGkc", "kind": "ics", "home": "Europe/London" },
-    { "name": "ControlAI Oxfordshire (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-r0HRMawIZC8F5al", "kind": "ics", "home": "Europe/London" },
-    { "name": "PauseAI Oxford (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-yqpNgEJXvxq6mNr", "kind": "ics", "home": "Europe/London" },
-    { "name": "PauseAI UK, a local organizer (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-a8lE0l2uEDcJ8ol", "kind": "ics", "home": "Europe/London" },
-    { "name": "BLISS speaker series, Berlin (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-dPos4rACFgNimWb", "kind": "ics", "home": "Europe/Berlin", "strict": true },
-    { "name": "AI Safety Berlin", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-aF0EndfLzVcSK80", "kind": "ics", "home": "Europe/Berlin", "all": true },
-    { "name": "FAR.AI", "url": "https://www.far.ai/events", "kind": "html" },
-    { "name": "EA Global", "url": "https://www.effectivealtruism.org/ea-global", "kind": "html" },
-    { "name": "Zurich AI Safety", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-jsHCkgSvHjHTPe9", "kind": "ics", "home": "Europe/Zurich", "all": true },
-    { "name": "allai.events AI safety", "url": "https://allai.events/ai-safety-events", "kind": "render" },
-    { "name": "AI Conference Finder", "url": "https://aiconferencefinder.com/topics/ai-safety/", "kind": "html", "strict": true },
-    { "name": "AI Conference Finder, ethics and policy", "url": "https://aiconferencefinder.com/topics/ai-ethics-policy/", "kind": "html", "strict": true },
-    { "name": "ethics.ai", "url": "https://ethics.ai/events", "kind": "html", "strict": true },
-    { "name": "Indybay calendar", "url": "https://www.indybay.org/calendar", "kind": "html", "strict": true },
-    { "name": "Oxford AI Safety Initiative", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DHDqG0MO3oCfI6E", "kind": "ics", "home": "Europe/London", "all": true },
-    { "name": "Cambridge AI Safety Hub", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-4TNl4yi3sVEcAO5", "kind": "ics", "home": "Europe/London", "all": true },
-    { "name": "PauseAI Canada (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-tsYv79s4aTQC16Q", "kind": "ics", "all": true },
-    { "name": "PauseAI Montréal (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-BR40B7NsaOMrV40", "kind": "ics", "home": "America/Toronto", "all": true },
-    { "name": "PauseAI Deutschland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-B1ELepcLXLcAqMf", "kind": "ics", "home": "Europe/Berlin", "all": true },
-    { "name": "PauseAI Belgium (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-UGDktH7dp8kRqiv", "kind": "ics", "home": "Europe/Brussels", "all": true },
-    { "name": "PauseAI Switzerland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-lMws4StD94Vb02J", "kind": "ics", "home": "Europe/Zurich", "all": true },
-    { "name": "PauseAI Austria (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-t3JFYEmeG2XiDpp", "kind": "ics", "home": "Europe/Vienna", "all": true },
-    { "name": "PauseAI Sverige (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-uTqRuOkL7KPhEu7", "kind": "ics", "home": "Europe/Stockholm", "all": true },
-    { "name": "PauseAI en Español (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WkYLEl4u2moAjGV", "kind": "ics", "all": true },
-    { "name": "Pause IA France (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-PLtig5in051g5mM", "kind": "ics", "home": "Europe/Paris", "all": true },
-    { "name": "Stop The AI Race (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WNFStRRMsLxeEZv", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "DC AI Safety Collective (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-zborrJUKDQ82nF3", "kind": "ics", "home": "America/New_York", "all": true, "city": "Washington", "country": "USA" },
-    { "name": "Apart Research (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-gon769OBzMlcVCo", "kind": "ics", "all": true },
-    { "name": "LISA – London Initiative for Safe AI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-EIg2kZGmZGWkWcW", "kind": "ics", "home": "Europe/London", "all": true },
-    { "name": "Constellation (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-JlCHo35H2rXUzYN", "kind": "ics", "home": "America/Los_Angeles" },
-    { "name": "AI Safety Paris (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DJX8mCnTLSmdLPP", "kind": "ics", "home": "Europe/Paris", "all": true },
-    { "name": "Lisbon AI Safety Hub – LAISH (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-xlQPGRKfcKjmfrB", "kind": "ics", "home": "Europe/Lisbon", "all": true },
-    { "name": "Safe AI Lausanne (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-UkfZ6ju1mKE7Qic", "kind": "ics", "home": "Europe/Zurich", "all": true },
-    { "name": "Munich AI Safety (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-iQKye42k20Y8pAv", "kind": "ics", "home": "Europe/Berlin", "all": true },
-    { "name": "AI Safety Sweden (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-finBJrhLOfffXbS", "kind": "ics", "home": "Europe/Stockholm", "all": true },
-    { "name": "SAIN Amsterdam (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WD5xl5IYLpY7xNm", "kind": "ics", "home": "Europe/Amsterdam", "all": true },
-    { "name": "AI Safety Barcelona (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-dsuIFYHvZpbHDSF", "kind": "ics", "home": "Europe/Madrid", "all": true },
-    { "name": "AI Safety España – iaS (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-F2GQeMRijaLsJDp", "kind": "ics", "home": "Europe/Madrid", "all": true },
-    { "name": "AI Safety Tübingen (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-0kHYwsmTHS1ymml", "kind": "ics", "home": "Europe/Berlin", "all": true },
-    { "name": "Women4AISafety (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XhJ7azfTJM4lIWV", "kind": "ics", "all": true },
-    { "name": "Safe & Ethical AI Vienna (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-nIC9RKial68Ea3S", "kind": "ics", "home": "Europe/Vienna", "all": true },
-    { "name": "AI Safety Montréal (ICS)", "url": "https://aisafetymontreal.org/events/calendar.ics", "kind": "ics", "all": true },
-    { "name": "Vancouver AI Safety Hub – VASH (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-EjFNZF4RWHWwDan", "kind": "ics", "tz": "America/Vancouver", "all": true },
-    { "name": "Vancouver ASI existential risk discussion (Meetup ICS)", "url": "https://www.meetup.com/vancouver-discussing-ai-safety-and-existential-risk/events/ical/", "kind": "ics", "all": true },
-    { "name": "UChicago AI Safety (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/c_71affa9d6e2baa9d301ea12f61df9c022a70abcd6d60f74327613c4145eb9d2f%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "America/Chicago", "all": true },
-    { "name": "CMU AI Safety (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/c_30fd9569f750ccfb1d8fcacd354e814213f016626f94a1848b8dee1a07e06513%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "MIT MAIA (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/e11a0576562133f0383f64cbca8dad84b0de285f16008b48eed6e80ea3d1f468%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "Boston AI Safety (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-1JltuG958xmwUgn", "kind": "ics", "home": "America/New_York", "all": true },
-    { "name": "Berkeley AI Safety Initiative – BASIS (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-EgbwUvxEVYkev9h", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "The Alignment Meetup Seattle (Meetup ICS)", "url": "https://www.meetup.com/alignment-problem/events/ical/", "kind": "ics", "all": true },
-    { "name": "Singapore AI Safety Hub – SASH (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-5te4xTySvQaS7mT", "kind": "ics", "home": "Asia/Singapore", "all": true },
-    { "name": "AI Safety Tokyo (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-pF23v6qCa46wAbo", "kind": "ics", "home": "Asia/Tokyo", "all": true },
-    { "name": "AI Safety India (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-gJQZf4urPPmwiJk", "kind": "ics", "home": "Asia/Kolkata", "all": true },
-    { "name": "HK AI Safety Speaker Events (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-6FD0cYDSvyh0MzG", "kind": "ics", "home": "Asia/Hong_Kong", "all": true },
-    { "name": "Sydney AI Safety Space (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-D8aO8zk0eilCwAc", "kind": "ics", "home": "Australia/Sydney", "all": true },
-    { "name": "AI Safety Brazil (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-W3FHExkrLt0zcYD", "kind": "ics", "home": "America/Sao_Paulo", "all": true },
-    { "name": "BAISH – Buenos Aires AI Safety Hub (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-0oFAsTn5vpwcAwb", "kind": "ics", "home": "America/Argentina/Buenos_Aires", "all": true },
-    { "name": "AI Safety Mexico (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WjnM2llUGXz17t5", "kind": "ics", "home": "America/Mexico_City", "all": true },
-    { "name": "GAIN Africa (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-GG8gDEEwUmQCOPj", "kind": "ics" },
-    { "name": "AI Safety UAE (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-H9hmjiGq8HlhL4J", "kind": "ics", "home": "Asia/Dubai", "all": true },
-    { "name": "ControlAI DC (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-tRJcAAgk1FCarRi", "kind": "ics", "home": "America/New_York", "all": true },
-    { "name": "ControlAI Boston (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-AaskvQXhKSsicBA", "kind": "ics", "home": "America/New_York", "all": true },
-    { "name": "IASEAI upcoming events", "url": "https://iaseai.org/upcoming-events", "kind": "render" },
-    { "name": "TAIS 2027 conference", "url": "https://www.tais2027.cc/", "kind": "html" },
-    { "name": "London Interface for AI Safety – LIaiSE (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-JiNHJ2Mv6I2eHzZ", "kind": "ics", "tz": "Europe/London", "all": true },
-    { "name": "AI Safety South Africa, Cape Town (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-p3BboQFpGbi3ioe", "kind": "ics", "tz": "Africa/Johannesburg", "all": true },
-    { "name": "AI Safety Hub Nigeria", "url": "https://aisafetyhubng.com/events", "kind": "html", "home": "Africa/Lagos" },
-    { "name": "Effective Altruism Netherlands", "url": "https://effectiefaltruisme.nl/en/events-page", "kind": "render", "tz": "Europe/Amsterdam", "strict": true },
-    { "name": "AI Safety at UCLA (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-at-ucla/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "Safe AI Germany – SAIGE (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-FrV5p0UXBw6OgsQ", "kind": "ics", "home": "Europe/Berlin", "all": true },
-    { "name": "AI Safety Bulgaria (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-k2bJxkeGfG9WEgm", "kind": "ics", "tz": "Europe/Sofia", "all": true },
-    { "name": "AI Safety Türkiye", "url": "https://aisafetyturkiye.org/en/events/", "kind": "html", "tz": "Europe/Istanbul" },
-    { "name": "ControlAI Austin (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-828fEG1Y4GwA2oh", "kind": "ics", "tz": "America/Chicago", "all": true },
-    { "name": "ControlAI Portland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2iHPnLXe4dRT9oE", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "ControlAI San Francisco (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-NGoxPNDSocVafpH", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "ControlAI Philadelphia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-OKHuPMnnrueabAc", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "AI Safety Colombia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-K1XAPsokjf8C20J", "kind": "ics", "home": "America/Bogota", "all": true },
-    { "name": "AI Safety Awareness Group Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-los-angeles/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "AI Safety Awareness Group Newark (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-newark/events/ical/", "kind": "ics", "home": "America/New_York", "all": true },
-    { "name": "PauseAI West of England (Meetup ICS)", "url": "https://www.meetup.com/pauseai-west-of-england/events/ical/", "kind": "ics", "home": "Europe/London", "all": true },
-    { "name": "AI Safety Awareness Group Houston (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-houston/events/ical/", "kind": "ics", "all": true },
-    { "name": "ControlAI Seattle (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-ODOE059G7wY5YHI", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "NTU AI Safety, Taiwan", "url": "https://ntuais.org/en/events/", "kind": "html", "tz": "Asia/Taipei" },
-    { "name": "Safe AI Philippines", "url": "https://safeai.ph/events", "kind": "html", "tz": "Asia/Manila" },
-    { "name": "AI Safety Asia", "url": "https://www.aisafety.asia/events", "kind": "html" },
-    { "name": "HK AI Safety Hub", "url": "https://www.hkaisafetyhub.org/programmes", "kind": "html", "tz": "Asia/Hong_Kong" },
-    { "name": "AI Alignment Network, Japan (ALIGN)", "url": "https://www.aialign.net/en/events", "kind": "html", "home": "Asia/Tokyo" },
-    { "name": "ControlAI Phoenix (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-k8iCV5vbSdv8OF4", "kind": "ics", "tz": "America/Phoenix", "all": true },
-    { "name": "ControlAI Orlando (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-GFktDzXljeBgm16", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "Seattle AI Safety Coworking (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-AZXn3tupTNnUHxr", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "AI Safety Initiative at Georgia Tech (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Z8TvOdkc3k3HAyN", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "NU AI Safety (ICS)", "url": "https://nuaisafety.com/events.ics", "kind": "ics", "all": true },
-    { "name": "AI Safety Awareness Group Boston (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-boston/events/ical/", "kind": "ics", "all": true },
-    { "name": "AI Safety Awareness Group Chicago (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-chicago/events/ical/", "kind": "ics", "all": true },
-    { "name": "AI Safety Awareness Group Philadelphia (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-philadelphia/events/ical/", "kind": "ics", "all": true },
-    { "name": "AI Safety Awareness Group Portland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-portland/events/ical/", "kind": "ics", "all": true },
-    { "name": "NYC AI Governance & Safety (Meetup ICS)", "url": "https://www.meetup.com/nyc-ai-governance-safety/events/ical/", "kind": "ics", "all": true },
-    { "name": "Toronto AI Safety (Meetup ICS)", "url": "https://www.meetup.com/toronto-ai-aligners/events/ical/", "kind": "ics", "all": true },
-    { "name": "AI Safety Poland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-NVnZuKq5mAMSq4Q", "kind": "ics", "tz": "Europe/Warsaw", "all": true },
-    { "name": "Secure AI Futures Lab – SAFL (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RYw9reHZET52UXd", "kind": "ics", "tz": "Asia/Kolkata", "all": true },
-    { "name": "SAIN Utrecht (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2gYun0D26BriJ5z", "kind": "ics", "tz": "Europe/Amsterdam", "all": true },
-    { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
-    { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" },
-    { "name": "People for a Pause (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XeW2m73s6p0QXko", "kind": "ics", "home": "America/New_York", "all": true },
-    { "name": "RESI Events", "url": "https://resi.org/events/", "kind": "html" },
-    { "name": "Centre pour la Sécurité de l'IA – CeSIA (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-GD8B0KY4sYo06SM", "kind": "ics", "tz": "Europe/Paris", "all": true },
-    { "name": "Nouvelle Machine Paris (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-gwYMy5LI7QXBjQt", "kind": "ics", "tz": "Europe/Paris" },
-    { "name": "Danish AI Safety Conference (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-7wlscCU55FR2ziP", "kind": "ics", "tz": "Europe/Copenhagen", "all": true },
-    { "name": "PEAKS Zurich (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XbfFC6HmrSKlbps", "kind": "ics", "tz": "Europe/Zurich" },
-    { "name": "Durham AI Safety Initiative – DAISI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-lvIwlKjJGAceOBN", "kind": "ics", "tz": "Europe/London", "all": true },
-    { "name": "AI Safety Hub Edinburgh – AISHED (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/618bbcf698f91585f2ddc6b63d0be8581ad29076729401bb8e87809a44d62164%40group.calendar.google.com/public/basic.ics", "kind": "ics", "tz": "Europe/London", "all": true },
-    { "name": "ControlAI London (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-U1O32tAjj4D265v", "kind": "ics", "tz": "Europe/London", "all": true },
-    { "name": "AI Safety for Italy (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Svu5jTTlIX8oRNl", "kind": "ics", "tz": "Europe/Rome", "all": true },
-    { "name": "AI Safety Kaiserslautern (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-K0DGd2MoDWvCsjf", "kind": "ics", "tz": "Europe/Berlin", "all": true },
-    { "name": "AI Safety Hamburg (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-c6ChHgVPe0FVxSI", "kind": "ics", "tz": "Europe/Berlin", "all": true },
-    { "name": "Safe AI Germany Frankfurt (Meetup ICS)", "url": "https://www.meetup.com/safe-ai-germany-saige-frankfurt/events/ical/", "kind": "ics", "tz": "Europe/Berlin", "all": true },
-    { "name": "Cornell AI Alignment – CAIA (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-NrH7EP037bvvQtm", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "Virginia AI Security Initiative – VAISI (Google Calendar ICS)", "url": "https://calendar.google.com/calendar/ical/vaisi.club%40gmail.com/public/basic.ics", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "CSET Georgetown Events", "url": "https://cset.georgetown.edu/events/", "kind": "html", "tz": "America/New_York" },
-    { "name": "Toronto AI Safety Initiative – TAISI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-HuTqV1xFYDLchnP", "kind": "ics", "tz": "America/Toronto", "all": true },
-    { "name": "Montreal AI Safety, Governance, and Ethics (Meetup ICS)", "url": "https://www.meetup.com/montreal-ai-governance-ethics-safety/events/ical/", "kind": "ics", "tz": "America/Toronto", "all": true },
-    { "name": "AI Safety Awareness Group Seattle (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-seattle/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "Christchurch AI Risk and Ethics Community (Meetup ICS)", "url": "https://www.meetup.com/christchurch-ai-risk-and-ethics-community/events/ical/", "kind": "ics", "tz": "Pacific/Auckland", "all": true },
-    { "name": "Responsible AI Melbourne (Meetup ICS)", "url": "https://www.meetup.com/responsible-ai-melbourne/events/ical/", "kind": "ics", "tz": "Australia/Melbourne" },
-    { "name": "TARA Program Australia", "url": "https://www.taraprogram.org/events", "kind": "html", "tz": "Australia/Melbourne" },
-    { "name": "AI Safety Kazakhstan (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-SGiyxmGSIwbZ8lI", "kind": "ics", "tz": "Asia/Almaty", "all": true },
-    { "name": "Responsible AI Africa Events", "url": "https://responsibleai.africa/events", "kind": "render", "strict": true },
-    { "name": "AI Plans", "url": "https://ai-plans.com/events", "kind": "render" },
-    { "name": "ControlAI Wisconsin (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-eEcd4m44HkEZZly", "kind": "ics", "home": "America/Chicago", "all": true },
-    { "name": "Denver ControlAI Citizen Group (Meetup ICS)", "url": "https://www.meetup.com/denver-controlai-action-group/events/ical/", "kind": "ics", "tz": "America/Denver", "all": true },
-    { "name": "AI Safety Awareness Group New York City (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-new-york-city/events/ical/", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "AI Safety Awareness Group Dallas/Fort Worth (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-dallas-forth-worth/events/ical/", "kind": "ics", "tz": "America/Chicago", "all": true },
-    { "name": "AI Safety Awareness Group Denver (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-denver/events/ical/", "kind": "ics", "tz": "America/Denver", "all": true },
-    { "name": "AI Safety Awareness Group San Diego (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-san-diego/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "AI Safety Awareness Group D.C. (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-d-c/events/ical/", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "PhillyPause", "url": "https://phillypause.org/", "kind": "render", "tz": "America/New_York" },
-    { "name": "Stop AI .live events", "url": "https://stopai.live/events/", "kind": "render", "tz": "America/Los_Angeles" },
-    { "name": "Stop AI .live public comment", "url": "https://stopai.live/sfpubliccomment", "kind": "render", "tz": "America/Los_Angeles" },
-    { "name": "Stop AI Bay Area (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-etx1KaSdFFK2SXw", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "March to Freeze AI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-HSxItimki6EN3KQ", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "March to Freeze AI website", "url": "https://marchtofreeze.ai/", "kind": "render" },
-    { "name": "PauseAI events, all countries", "url": "https://pauseai.info/api/calendar", "kind": "entries", "all": true },
-    { "name": "PauseAI Phoenix (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XwigU1D6wwHPSJa", "kind": "ics", "tz": "America/Phoenix", "all": true },
-    { "name": "PauseAI NYC (Meetup ICS)", "url": "https://www.meetup.com/pauseainyc/events/ical/", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "PauseAI Freiburg (Meetup ICS)", "url": "https://www.meetup.com/pauseai-freiburg/events/ical/", "kind": "ics", "tz": "Europe/Berlin", "all": true },
-    { "name": "PauseAI Czech Republic", "url": "https://www.pauseai.cz/udalosti", "kind": "render", "tz": "Europe/Prague" },
-    { "name": "PauseAI România", "url": "https://pauseai.ro/evenimente", "kind": "render", "tz": "Europe/Bucharest" },
-    { "name": "AI Safety Discussion Group Auckland (Meetup ICS)", "url": "https://www.meetup.com/auckland-ai-i-society-discussion-group/events/ical/", "kind": "ics", "tz": "Pacific/Auckland" },
-    { "name": "AI Safety España, Madrid", "url": "https://www.aisafety.es/en/delegaciones/madrid", "kind": "render", "tz": "Europe/Madrid" },
-    { "name": "Apart Research sprints", "url": "https://apartresearch.com/sprints/all", "kind": "render" },
-    { "name": "Irreplaceable National Walkout", "url": "https://irreplaceable.org/national-walkout", "kind": "render" },
-    { "name": "Ark of Humanity", "url": "https://arkofhumanity.org/events", "kind": "html" },
-    { "name": "Guaranteed Safe AI Seminars (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-ZFqR3D71Jj2MX8h", "kind": "ics", "home": "America/Toronto", "all": true },
-    { "name": "AI Evaluation Programme open seminars", "url": "https://ai-evaluation.org/open-seminars", "kind": "html" },
-    { "name": "Perth AI Safety Meetup (Meetup ICS)", "url": "https://www.meetup.com/perth-ai-safety-meetup/events/ical/", "kind": "ics", "tz": "Australia/Perth", "all": true },
-    { "name": "HK AI Safety Socials (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-5DkGqDj8Pl7e6yC", "kind": "ics", "home": "Asia/Hong_Kong", "all": true },
-    { "name": "AI Safety Awareness Indonesia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-FPRmQMx9mRGGmrv", "kind": "ics", "home": "Asia/Jakarta" },
-    { "name": "AI Safety Professional Training Indonesia (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-Jk1YjV9hb9Iqkt1", "kind": "ics", "home": "Asia/Jakarta" },
-    { "name": "Centre for Responsible AI, IIT Madras", "url": "https://cerai.iitm.ac.in/events", "kind": "html", "tz": "Asia/Kolkata" },
-    { "name": "Institute for the AI Century (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-KNLTaHHLneSqcTw", "kind": "ics", "home": "America/New_York", "all": true },
-    { "name": "ControlAI NYC (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-YqgEQuSWxaamBAM", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "ControlAI Raleigh Citizen Group (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-seeZxFyhioBwFBZ", "kind": "ics", "tz": "America/New_York", "all": true },
-    { "name": "ControlAI Chicago", "url": "https://luma.com/Chicago-ControlAI", "kind": "luma", "tz": "America/Chicago", "all": true },
-    { "name": "ControlAI Wilmington, North Carolina", "url": "https://luma.com/controlaiwilmington", "kind": "luma", "tz": "America/New_York", "all": true },
-    { "name": "Cambridge ControlAI Citizen Group (Meetup ICS)", "url": "https://www.meetup.com/cambridge-control-ai-citizen-group/events/ical/", "kind": "ics", "tz": "Europe/London", "all": true },
-    { "name": "Humans in Control - Los Angeles (Meetup ICS)", "url": "https://www.meetup.com/humans-in-control-los-angeles/events/ical/", "kind": "ics", "tz": "America/Los_Angeles", "all": true },
-    { "name": "AI Safety Nigeria", "url": "https://aisafetynigeria.com/new-events/", "kind": "html", "tz": "Africa/Lagos" },
-    { "name": "AI Safety Saarland, bootcamp", "url": "https://ais-saarland.org/bootcamp/", "kind": "html", "tz": "Europe/Berlin", "city": "Saarbrücken", "country": "Germany" },
-    { "name": "AI Safety Nepal (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-IXGPhFXYHvVDMQ5", "kind": "ics", "tz": "Asia/Kathmandu", "all": true },
-    { "name": "AnToàn.AI (AI Safety Vietnam) (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-f2TRibQNkmiV80i", "kind": "ics", "tz": "Asia/Ho_Chi_Minh", "all": true },
-    { "name": "AI Safety Aotearoa Wellington (Meetup ICS)", "url": "https://www.meetup.com/wellington-ai-risk-and-ethics-meetup/events/ical/", "kind": "ics", "home": "Pacific/Auckland", "all": true },
-    { "name": "AI Safety Awareness Group Detroit (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-detroit/events/ical/", "kind": "ics", "home": "America/Detroit", "all": true },
-    { "name": "AI Safety Awareness Group Irvine (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-irvine/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "AI Safety Awareness Group Oakland (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-oakland/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
-    { "name": "AI Safety Awareness Group Omaha (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-omaha/events/ical/", "kind": "ics", "home": "America/Chicago", "all": true },
-    { "name": "Tutke – Finnish Center for Safe AI (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-FiCjLoDmp7qSXwR", "kind": "ics", "home": "Europe/Helsinki", "all": true },
-    { "name": "PauseAI Bonn", "url": "https://pause-ai-bonn.de/", "kind": "html", "tz": "Europe/Berlin", "city": "Bonn", "country": "Germany" }
-  ],
-  "skip": [
-    { "url": "https://docs.google.com/forms/d/e/1FAIpQLSfS3pqan0ppbe-OS3OY4PzyRKkv5rxv6_xX_QS7C3xDAJ-Mvw/viewform", "why": "AI, Power and Cooperation, a winter residency at Hostačov: the organizer said 4 January to 7 February 2027, AISafety.com says 31 January since 26 December. Take this line out once the date is confirmed, see #143" },
-    { "url": "https://resi-ai-safety.github.io/reading-group/", "why": "RESI Reading Group, 30 December 2026: a date worked out from \"Wednesdays\", not confirmed on the page. Its line under sources is out until the page was checked, see #141" },
-    { "url": "https://calendar.google.com/calendar/event?eid=MjFscGRmNDdhNWIwdDRjcmZrbmIwaDkzOW0gZGFlMDk4YzJiMmJlZTEwMjEzNzZhMWIzMWIwZjEyNGFmNWU3NGE2ZTAwZDNiMjNhNjFkZWFhNzQ0ZjcxZTBmM0Bn", "why": "Catalyst Hackathon (placeholder), Aachen: its own title says that it is not settled" },
-    { "url": "https://lu.ma/pauseai-achieved", "why": "Global Pause Achieved Party: a joke on 1 January, not an event" },
-    { "url": "https://calendar.google.com/event?eid=YzhwamNjOWhjbGdqYWJiNWM1aTZjYjlrNnBoMzJiOW82NHBqMGI5aDZoajNjZDlpNnNzM2VwMWk2cyAyNGRiNmU0Zjc1YTNmNDFjNzBhNTAwMWUxZWM5ZWIyNzg3MDVhMDM0OTFkYjJiNGM0MzZlMjFiYjk1ZTU3OGVkQGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20", "why": "PauseCon UK 2027 again, as a note in the Czech calendar" },
-    { "url": "https://africai.co/", "why": "AfricAI 2027: a retreat for founders and creators, nothing on AI safety" },
-    { "url": "https://www.africagrowth.com/AFJ%20Conference/emailer_BigData_27.html", "why": "Big Data, Statistics & AI Conference: a general conference" },
-    { "url": "https://ijcnn.org/2027", "why": "IJCNN 2027: a general conference on neural networks" },
-    { "url": "https://bigdataafricasymposium.org/symposium-2026/", "why": "ASBAMI 2027: a general symposium on big data" },
-    { "url": "https://2027.africhi.africa/", "why": "AfriCHI 2027: a general conference on human-computer interaction" },
-    { "url": "https://www.capsi.wits.ac.za/7th-annual-african-philanthropy-conference/", "why": "7th African Philanthropy Conference: about philanthropy and digital sovereignty" },
-    { "url": "https://aiconferencefinder.com/conferences/the-ai-summit-at-black-hat-usa/", "why": "The AI Summit at Black Hat USA: commercial AI and cybersecurity for companies" },
-    { "url": "https://aisnet.org/conferences/the-international-conference-on-information-systems/", "why": "ICIS 2028: a general conference on information systems" },
-    { "url": "https://www.lesswrong.com/events/Cw5CCz2JgHCqRK5bH/vibecoding-schelling-meetup-1", "why": "Vibecoding Schelling Meetup: building software with AI, nothing on AI safety" },
-    { "url": "https://www.lesswrong.com/events/qeBpLH2wdAtpS7ddx/january-thought-gym-noon-3pm", "why": "January Thought Gym: short talks of a rationality group, nothing on AI safety" },
-    { "url": "https://www.lesswrong.com/events/S5EwkcYnnoib73aDD/december-29-meetup-estimation-game-pause-talking-about-ai", "why": "December 29 meetup, Riga: the title means a break from talking about AI; the page says the topics are non-AI" },
-    { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
-    { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
-    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
-  ],
-  "declined": [
-    { "url": "https://pivotal-conference-tracker.vercel.app/", "why": "Pivotal's conference tracker: mostly general machine learning conferences, with dates that an AI collected and the page calls not fully verified" },
-    { "url": "https://aifirstsummits.com/topics/ai-safety-policy", "why": "AI First Summits: business summits; its AI safety events are all read from their organizers, and it would list one of them twice" },
-    { "url": "https://aipressroom.com/events-calendar/ai-safety/", "why": "AI Pressroom: business and vendor events, none on AI safety among the 30 ahead" },
-    { "url": "https://allai.events/ai-governance-events", "why": "allai.events, AI governance: 371 mostly commercial events, some with two different dates on one page. Its AI safety page is read" },
-    { "url": "https://www.ai-redteam.com/calendar/", "why": "AI Red Team: business and security conferences; the two on our subject (SaTML, FAccT) are read already" },
-    { "url": "https://aiworkshoptracker.com/", "why": "AI Workshop Tracker: gives submission deadlines, not the days of the workshops" },
-    { "url": "https://aisafetyeventsandtraining.substack.com/", "why": "AI Safety Events & Training: AISafety.com's newsletter, whose own list is read in full" },
-    { "url": "https://www.enais.co/events", "why": "European Network for AI Safety: its page only embeds an empty table and sends visitors to AISafety.com, which is read" },
-    { "url": "https://www.yaleaipolicy.org/events", "why": "Yale AI Policy Initiative: the page has not changed since 2025" },
-    { "url": "https://www.eatilburg.nl/calendar", "why": "Tilburg AI Safety Initiative: the page has not changed since 2023" },
-    { "url": "https://calendar.google.com/calendar/ical/294b84066c1aa0082f0c67eaa9d434344961b11b3c80a41b934f4453bc668e7b%40group.calendar.google.com/public/basic.ics", "why": "AISI at Georgia Tech: a weekly coworking that never ends, also in the holidays, and links to a past page. The group's Luma calendar is read" },
-    { "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-6mC5Rknn9qtVgom", "why": "AI Safety Montréal on Luma: the same events as aisafetymontreal.org, which is read" }
-  ],
-  "disputed": [
-    { "url": "https://luma.com/qagd17bp", "why": "Concentración contra la extinción por IA, Madrid: the feed says 13 March 2027, the text of the page says 17 April. Waiting for PauseAI en Español" }
-  ]
+ "_help": "Add a calendar here and the next run picks it up. kind: html = ordinary page, render = page that needs a browser (Firebell, JS-only calendars), ics = iCal feed, luma / meetup / google = the public address of a Luma calendar, a Meetup group or a Google calendar (its feed is found on each run), forum = LessWrong or EA Forum (read through its API), jsonld = page with event data for search engines, such as an Eventbrite organizer page (https://www.eventbrite.com/o/...), json = JSON API, catalog = a list from AISafety.com's API (every entry with a day goes on the site, and one that was taken off shows in \"Source health\"), file = data/found.json (single events checked by hand). tz = IANA zone, only when every event of the source is in one place; a render source is also read in that zone. home = IANA zone of the organizer, for online events whose place is not clear. RSS feeds work as html. JSON responses are also detected automatically. Under declined: calendars that were looked at and do not belong here, so that \"Find new communities\" does not propose them again.",
+ "sources": [
+  {
+   "name": "Good Ancestors",
+   "url": "https://luma.com/s81ywci0",
+   "kind": "luma",
+   "home": "Australia/Sydney"
+  },
+  {
+   "name": "AI Safety ANZ",
+   "url": "https://luma.com/ps70k9ap",
+   "kind": "luma",
+   "home": "Australia/Sydney"
+  },
+  {
+   "name": "Horizon Omega",
+   "url": "https://luma.com/eh2w3tk5",
+   "kind": "luma",
+   "home": "America/Toronto"
+  },
+  {
+   "name": "IDEALondon",
+   "url": "https://luma.com/hd8fnul3",
+   "kind": "luma",
+   "home": "Europe/London",
+   "strict": true
+  },
+  {
+   "name": "Institute for Ethics in AI, Oxford",
+   "url": "https://www.oxford-aiethics.ox.ac.uk/institute-events",
+   "kind": "html",
+   "tz": "Europe/London",
+   "city": "Oxford",
+   "country": "UK",
+   "strict": true
+  }
+ ],
+ "skip": [
+  {
+   "url": "https://docs.google.com/forms/d/e/1FAIpQLSfS3pqan0ppbe-OS3OY4PzyRKkv5rxv6_xX_QS7C3xDAJ-Mvw/viewform",
+   "why": "AI, Power and Cooperation, a winter residency at Hostačov: the organizer said 4 January to 7 February 2027, AISafety.com says 31 January since 26 December. Take this line out once the date is confirmed, see #143"
+  },
+  {
+   "url": "https://resi-ai-safety.github.io/reading-group/",
+   "why": "RESI Reading Group, 30 December 2026: a date worked out from \"Wednesdays\", not confirmed on the page. Its line under sources is out until the page was checked, see #141"
+  },
+  {
+   "url": "https://calendar.google.com/calendar/event?eid=MjFscGRmNDdhNWIwdDRjcmZrbmIwaDkzOW0gZGFlMDk4YzJiMmJlZTEwMjEzNzZhMWIzMWIwZjEyNGFmNWU3NGE2ZTAwZDNiMjNhNjFkZWFhNzQ0ZjcxZTBmM0Bn",
+   "why": "Catalyst Hackathon (placeholder), Aachen: its own title says that it is not settled"
+  },
+  {
+   "url": "https://lu.ma/pauseai-achieved",
+   "why": "Global Pause Achieved Party: a joke on 1 January, not an event"
+  },
+  {
+   "url": "https://calendar.google.com/event?eid=YzhwamNjOWhjbGdqYWJiNWM1aTZjYjlrNnBoMzJiOW82NHBqMGI5aDZoajNjZDlpNnNzM2VwMWk2cyAyNGRiNmU0Zjc1YTNmNDFjNzBhNTAwMWUxZWM5ZWIyNzg3MDVhMDM0OTFkYjJiNGM0MzZlMjFiYjk1ZTU3OGVkQGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20",
+   "why": "PauseCon UK 2027 again, as a note in the Czech calendar"
+  },
+  {
+   "url": "https://africai.co/",
+   "why": "AfricAI 2027: a retreat for founders and creators, nothing on AI safety"
+  },
+  {
+   "url": "https://www.africagrowth.com/AFJ%20Conference/emailer_BigData_27.html",
+   "why": "Big Data, Statistics & AI Conference: a general conference"
+  },
+  {
+   "url": "https://ijcnn.org/2027",
+   "why": "IJCNN 2027: a general conference on neural networks"
+  },
+  {
+   "url": "https://bigdataafricasymposium.org/symposium-2026/",
+   "why": "ASBAMI 2027: a general symposium on big data"
+  },
+  {
+   "url": "https://2027.africhi.africa/",
+   "why": "AfriCHI 2027: a general conference on human-computer interaction"
+  },
+  {
+   "url": "https://www.capsi.wits.ac.za/7th-annual-african-philanthropy-conference/",
+   "why": "7th African Philanthropy Conference: about philanthropy and digital sovereignty"
+  },
+  {
+   "url": "https://aiconferencefinder.com/conferences/the-ai-summit-at-black-hat-usa/",
+   "why": "The AI Summit at Black Hat USA: commercial AI and cybersecurity for companies"
+  },
+  {
+   "url": "https://aisnet.org/conferences/the-international-conference-on-information-systems/",
+   "why": "ICIS 2028: a general conference on information systems"
+  },
+  {
+   "url": "https://www.lesswrong.com/events/Cw5CCz2JgHCqRK5bH/vibecoding-schelling-meetup-1",
+   "why": "Vibecoding Schelling Meetup: building software with AI, nothing on AI safety"
+  },
+  {
+   "url": "https://www.lesswrong.com/events/qeBpLH2wdAtpS7ddx/january-thought-gym-noon-3pm",
+   "why": "January Thought Gym: short talks of a rationality group, nothing on AI safety"
+  },
+  {
+   "url": "https://www.lesswrong.com/events/S5EwkcYnnoib73aDD/december-29-meetup-estimation-game-pause-talking-about-ai",
+   "why": "December 29 meetup, Riga: the title means a break from talking about AI; the page says the topics are non-AI"
+  },
+  {
+   "url": "https://luma.com/pauw1asf",
+   "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event"
+  },
+  {
+   "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27",
+   "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI"
+  },
+  {
+   "url": "https://luma.com/pauseai-april-27",
+   "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI"
+  }
+ ],
+ "declined": [
+  {
+   "url": "https://pivotal-conference-tracker.vercel.app/",
+   "why": "Pivotal's conference tracker: mostly general machine learning conferences, with dates that an AI collected and the page calls not fully verified"
+  },
+  {
+   "url": "https://aifirstsummits.com/topics/ai-safety-policy",
+   "why": "AI First Summits: business summits; its AI safety events are all read from their organizers, and it would list one of them twice"
+  },
+  {
+   "url": "https://aipressroom.com/events-calendar/ai-safety/",
+   "why": "AI Pressroom: business and vendor events, none on AI safety among the 30 ahead"
+  },
+  {
+   "url": "https://allai.events/ai-governance-events",
+   "why": "allai.events, AI governance: 371 mostly commercial events, some with two different dates on one page. Its AI safety page is read"
+  },
+  {
+   "url": "https://www.ai-redteam.com/calendar/",
+   "why": "AI Red Team: business and security conferences; the two on our subject (SaTML, FAccT) are read already"
+  },
+  {
+   "url": "https://aiworkshoptracker.com/",
+   "why": "AI Workshop Tracker: gives submission deadlines, not the days of the workshops"
+  },
+  {
+   "url": "https://aisafetyeventsandtraining.substack.com/",
+   "why": "AI Safety Events & Training: AISafety.com's newsletter, whose own list is read in full"
+  },
+  {
+   "url": "https://www.enais.co/events",
+   "why": "European Network for AI Safety: its page only embeds an empty table and sends visitors to AISafety.com, which is read"
+  },
+  {
+   "url": "https://www.yaleaipolicy.org/events",
+   "why": "Yale AI Policy Initiative: the page has not changed since 2025"
+  },
+  {
+   "url": "https://www.eatilburg.nl/calendar",
+   "why": "Tilburg AI Safety Initiative: the page has not changed since 2023"
+  },
+  {
+   "url": "https://calendar.google.com/calendar/ical/294b84066c1aa0082f0c67eaa9d434344961b11b3c80a41b934f4453bc668e7b%40group.calendar.google.com/public/basic.ics",
+   "why": "AISI at Georgia Tech: a weekly coworking that never ends, also in the holidays, and links to a past page. The group's Luma calendar is read"
+  },
+  {
+   "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-6mC5Rknn9qtVgom",
+   "why": "AI Safety Montréal on Luma: the same events as aisafetymontreal.org, which is read"
+  }
+ ],
+ "disputed": [
+  {
+   "url": "https://luma.com/qagd17bp",
+   "why": "Concentración contra la extinción por IA, Madrid: the feed says 13 March 2027, the text of the page says 17 April. Waiting for PauseAI en Español"
+  }
+ ]
 }

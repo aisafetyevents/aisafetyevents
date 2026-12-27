@@ -325,6 +325,8 @@ export async function loadSource(src) {
   if (src.kind === 'jsonld') return structuredFeed(await getText(src.url), { tz, home, base: src.url });
   if (['luma', 'meetup', 'google'].includes(src.kind)) {
     const feed = await feedAddress(src, getText);
+    console.log('FEED', src.name, feed);
+    const dbg = await getText(feed); console.log(dbg.split(/\r?\n/).filter((l) => /^(X-WR-CALNAME|NAME|SUMMARY|DTSTART|LOCATION|URL)/.test(l)).join('\n'));
     try {
       return icsFeed(await getText(feed), { tz, home, url: feed });
     } catch (err) {
