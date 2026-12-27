@@ -437,6 +437,24 @@ test('a moved event is followed when the zone is known, and a UTC clock on the r
   assert.deepEqual(corrections({ ...madrid, online: true }, read, [rally]).fixes, [], 'UTC is a fair way to show an online call');
 });
 
+test("the organizer's calendar corrects the last day", async () => {
+  const url = 'https://luma.com/9tperzmd';
+  const read = async (start, end) => {
+    const [raw] = await extract(source, icsFeed(feed(['SUMMARY:Iberia Hackathon', `DTSTART${start}`, `DTEND${end}`, `URL:${url}`]), { today: '2026-12-21', tz: 'Europe/Lisbon' }), '2026-12-21', answer({ ref: 1, title: 'Iberia Hackathon', start: '2027-01-29' }));
+    return [normalize(raw), raw];
+  };
+  const listed = (end) => row({ title: 'Iberia Hackathon', start: '2027-01-29', end, time: '', url });
+  const sets = async (days, end, raw = {}) => { const [e, r] = await read(...days); return corrections(e, { ...r, ...raw }, [listed(end)]).fixes.map((f) => f.set); };
+  const whole = [';VALUE=DATE:20270129', ';VALUE=DATE:20270201'];
+  assert.deepEqual(await sets(whole, '2027-02-01'), [{ end: '2027-01-31' }], 'whole days');
+  assert.deepEqual(await sets(whole, '2027-01-31'), [], 'already right');
+  assert.deepEqual(await sets(whole, '2027-02-01', { feedEnd: false }), [], 'not from the organizer');
+  assert.deepEqual(await sets([':20270129T100000Z', ':20270131T180000Z'], '2027-02-01'), [{ end: '2027-01-31' }], 'with hours');
+  const evening = [':20270129T180000Z', ':20270129T200000Z'];
+  assert.deepEqual(await sets(evening, '2027-01-30'), [{ end: '2027-01-29' }], 'one day too long');
+  assert.deepEqual(await sets(evening, '2027-03-05'), [], 'the first meeting of a course');
+});
+
 test('checked events correct the time, cancel a listed one and replace a feed link', () => {
   assert.deepEqual(corrections(call, { checked: true }, [row({ start: '2026-12-21', time: '01:30 PT' })]).fixes[0].set, { time: '17:00–17:30 PT' });
   const { ready: [raw] } = foundEvents('{"events":[{"title":"Cancelled: The Trusted AI Social","start":"2027-01-06","url":"https://www.meetup.com/g/events/abc/"}]}');

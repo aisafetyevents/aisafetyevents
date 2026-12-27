@@ -18,6 +18,8 @@ test('a morning in Asia or Australia is already the next date', () => {
 
 test('events of several days keep their last day and show only the start time', () => {
   assert.deepEqual(localTimes(at('2027-01-29T09:00Z'), at('2027-01-31T17:00Z'), 'Europe/Lisbon'), { start: '2027-01-29', end: '2027-01-31', time: '09:00 Lisbon time' });
+  assert.equal(localTimes(at('2027-01-29T10:00Z'), at('2027-02-01T00:00Z'), 'Europe/Lisbon').end, '2027-01-31', 'until midnight');
+  assert.equal(localTimes(at('2027-01-28T23:00Z'), at('2027-01-29T23:00Z'), 'Europe/Berlin').end, '2027-01-29', 'one whole day');
 });
 
 test('Vancouver no longer changes its clocks (this fails if the time zone data of Node is out of date)', () => {
