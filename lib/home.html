@@ -158,6 +158,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .step svg{width:.5rem;height:.85rem}
 .cal{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
 .cal th{padding:.3rem 0 .45rem;color:var(--muted);font-size:.75rem;font-weight:500}
+.cal th .d3{display:none}
 .cal td{padding:0}
 .day{display:flex;flex-direction:column;align-items:center;width:100%;height:2.9rem;padding-top:.1rem;border-radius:4px}
 .n{display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;font-size:.875rem}
@@ -174,6 +175,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .legend{display:flex;align-items:center;gap:1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
 
+/* Its rows follow the width of the schedule and not that of the window. */
+.agenda{container-type:inline-size}
 .status{padding:1.6rem 1rem;text-align:center;color:var(--muted)}
 .grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;margin:1.75rem 0 .5rem}
 .grp h3,.grp h3 button{font-size:1rem;font-weight:500}
@@ -279,12 +282,55 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .day{height:3.1rem}
   .n{width:2.25rem;height:2.25rem;font-size:.9375rem}
   /* The time moves under the title, in front of the place. */
+}
+@container (max-width:488px){
   .row{grid-template-columns:8px minmax(0,1fr) .7rem;gap:0 .7rem;padding:.6rem .5rem .6rem .25rem}
   .row .when{display:none}
   .row .at .t{display:inline}
   .facts{padding:.35rem 0 0 calc(.95rem + 8px)}
   .acts{padding:.9rem 0 1.1rem calc(.95rem + 8px)}
 }
+/* On a computer the month is the page: it fills the window, its days name their events, and the schedule scrolls beside it.
+   WIDE in the script below is the same width. */
+@media (min-width:1100px){
+  header,main{max-width:none}
+  .cols{grid-template-columns:minmax(0,1fr) clamp(21rem,26vw,30rem);gap:0 2rem;align-items:stretch}
+  .agenda{position:relative;contain:size;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .cols.listed{grid-template-columns:19rem minmax(0,60rem);gap:0 3rem;align-items:start}
+  .listed .agenda{contain:none;overflow:visible}
+  .monthbar h2{font-size:1.375rem}
+  .cal th{padding:.3rem 0;border:1px solid var(--line);border-width:0 1px}
+  .cal th:first-child{border-left-color:transparent}
+  .cal th:last-child{border-right-color:transparent}
+  .cal th .d1{display:none}
+  .cal th .d3{display:inline}
+  .cal td{border:1px solid var(--line)}
+  .day{align-items:stretch;justify-content:flex-start;height:max(5.5rem,calc((100vh - 19.5rem)/var(--weeks,5)));padding:.2rem .25rem 0;overflow:hidden;border-radius:0;text-align:left}
+  .day:focus-visible{outline-offset:-3px}
+  .day .n{width:1.75rem;height:1.75rem;margin:0 auto .1rem;font-size:.8125rem}
+  .chip{flex:none;height:1.375rem;margin-bottom:.125rem;padding:0 .4rem;border-radius:4px;overflow:hidden;color:var(--ink);font-size:.75rem;line-height:1.375rem;text-overflow:ellipsis;white-space:nowrap}
+  .chip::before{content:"";display:inline-block;width:7px;height:7px;margin-right:.35rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted)}
+  .chip.in{background:var(--pick);color:var(--on-pick);font-weight:500}
+  .chip.in::before{display:none}
+  .chip.rest{color:var(--muted);font-weight:500}
+  .chip.rest::before{display:none}
+  .past .chip{opacity:.6}
+  .legend{min-height:2.75rem;margin:0}
+  .legend .dots{height:auto;margin:0}
+  .legend .dots i{width:7px;height:7px}
+  .legend .dots .in{width:1.1rem;height:.7rem;border-radius:3px;background:var(--pick)}
+  .month:not([hidden])+.zone{width:fit-content;margin:-2.75rem 0 0 auto;border:0;padding:0}
+  .sheet{top:9.5rem;max-height:min(34rem,calc(100vh - 11rem))}
+  /* These two open under their buttons, which stand at the left edge. */
+  #place-sheet,#panel{left:1.5rem;transform:none}
+}
+@media (min-width:1100px) and (hover:hover){
+  .chip:hover{background:var(--fill)}
+  .chip.in:hover{background:color-mix(in srgb,var(--pick) 88%,var(--ink))}
+}
+/* A very wide window is a large screen seen from further away. */
+@media (min-width:2200px){html{font-size:112.5%}body{font-size:1rem}}
+@media (min-width:2800px){html{font-size:125%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -312,7 +358,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
     <p class="status" id="missing" role="status" hidden>No organization has that link. Here are all events.</p>
 
-    <div class="cols">
+    <div class="cols" id="cols">
     <div>
     <section class="month" id="cal-panel" aria-label="Calendar">
       <div class="monthbar">
@@ -335,7 +381,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     </label></p>
 
     </div>
-    <div>
+    <div class="agenda" id="agenda">
     <p class="status" id="status">Loading events…</p>
     <div id="list"></div>
     <div class="more"><button id="earlier-btn" type="button" hidden></button><button id="more-btn" type="button" hidden></button></div>
@@ -502,6 +548,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   var plural=function(n){return n+(n===1?' event':' events')};
   var monthLabel=function(y,m){return MONTH[m]+' '+y};
 
+  var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
   var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
   // The zone online events are shown in: the one of the visitor's device, or the one they chose.
@@ -1028,9 +1075,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('today').hidden=prefix===today.slice(0,8);
     var cal=$('cal');cal.replaceChildren();
     var hr=el('tr');
-    for(var i=0;i<7;i++){var name=DOW[(weekStart+i)%7],th=el('th');th.scope='col';th.abbr=name;th.setAttribute('aria-label',name);th.textContent=name.charAt(0);hr.appendChild(th)}
+    for(var i=0;i<7;i++){var name=DOW[(weekStart+i)%7],th=el('th');th.scope='col';th.abbr=name;th.setAttribute('aria-label',name);th.appendChild(el('span','d1',name.charAt(0)));th.appendChild(el('span','d3',name));hr.appendChild(th)}
     cal.appendChild(hr);
     var offset=(new Date(y,m,1).getDay()-weekStart+7)%7,days=new Date(y,m+1,0).getDate();
+    cal.style.setProperty('--weeks',Math.ceil((offset+days)/7));
     var row=el('tr');
     for(i=0;i<offset;i++)row.appendChild(el('td','empty',''));
     for(var d=1;d<=days;d++){
@@ -1041,22 +1089,49 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       if(state.sel===key)td.classList.add('sel');
       var b=el('button','day');b.type='button';
       b.appendChild(el('span','n',String(d)));
+      if(WIDE.matches)evs.sort(hereFirst(key));
       var dots=el('span','dots'),irl=0,on=0,shown=0;
       evs.forEach(function(ev){if(isHere(ev))irl++;else on++});
       for(var k=0;k<Math.min(irl,on?2:3);k++){dots.appendChild(el('i','in'));shown++}
       for(k=0;k<Math.min(on,3-shown);k++)dots.appendChild(el('i'));
       if(!evs.length)td.classList.add('quiet');
-      b.appendChild(dots);
+      if(!WIDE.matches)b.appendChild(dots);
       b.dataset.day=key;
       b.setAttribute('aria-label',fmt(toDate(key),{weekday:'long',day:'numeric',month:'long'})+', '+plural(evs.length));
       b.setAttribute('aria-pressed',String(state.sel===key));
-      (function(key){b.addEventListener('click',function(){state.sel=state.sel===key?'':key;state.open='';render();var again=document.querySelector('[data-day="'+key+'"]');if(again)again.focus({preventScroll:true})})})(key);
+      (function(key){b.addEventListener('click',function(ev){
+        // A click on the name of an event opens that event, beside the month.
+        var chip=ev.target.closest('[data-event]');
+        state.open=chip?chip.dataset.event:'';state.sel=state.sel===key&&!chip?'':key;render();
+        var opened=chip&&document.querySelector('#list .ev.open');if(opened)$('agenda').scrollTop=opened.offsetTop-8;
+        var again=document.querySelector('[data-day="'+key+'"]');if(again)again.focus({preventScroll:true})})})(key);
       td.appendChild(b);
       row.appendChild(td);
     }
     while(row.children.length&&row.children.length<7)row.appendChild(el('td','empty',''));
     if(row.children.length)cal.appendChild(row);
+    if(WIDE.matches)nameDays(map);
   }
+  // The names of the events in the days of a wide month, as many as fit. The button of the day already says how many there are,
+  // and the schedule has them all, so a screen reader passes over these.
+  function nameDays(map){
+    var days=document.querySelectorAll('#cal .day'),rem=parseFloat(getComputedStyle(root).fontSize);
+    var room=Math.max(1,Math.floor((days[0].clientHeight-2.05*rem)/(1.5*rem)));
+    Array.prototype.forEach.call(days,function(b){
+      var evs=map[b.dataset.day]||[],some=evs.length>room?room-1:evs.length;
+      evs.slice(0,some).forEach(function(e){
+        var chip=el('span','chip'+(isHere(e)?' in':''),e.title);
+        chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' · ':'')+e.title+' · '+placeHere(e);
+        chip.setAttribute('aria-hidden','true');b.appendChild(chip);
+      });
+      if(some<evs.length){var rest=el('span','chip rest',some?'+'+(evs.length-some)+' more':plural(evs.length));rest.setAttribute('aria-hidden','true');b.appendChild(rest)}
+    });
+  }
+  // How many names fit changes with the window.
+  function refit(){if(state.view==='cal'&&!$('browse').hidden)renderCal(todayKey())}
+  var refitting=0;
+  window.addEventListener('resize',function(){if(!WIDE.matches)return;clearTimeout(refitting);refitting=setTimeout(refit,100)});
+  WIDE.addEventListener('change',refit);
 
   function row(e,today,dated){
     var open=state.open===e.id,li=el('li','ev'+(isHere(e)?' irl':'')+(e.end<today?' ended':'')+(open?' open':''));
@@ -1163,7 +1238,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function render(){
     var today=todayKey(),up=upcoming();
     renderPlaces(up);renderOrgs(up);renderHead();
-    $('cal-panel').hidden=state.view!=='cal';
+    $('cal-panel').hidden=state.view!=='cal';$('cols').classList.toggle('listed',state.view!=='cal');
     if(state.view==='cal')renderCal(today);
 
     var shown,mode,month=bounds(state.y,state.m),earlier=[];
@@ -1179,7 +1254,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       }
     }else{mode='list';shown=up.filter(function(e){return pass(e)})}
 
-    var list=$('list');list.replaceChildren();
+    var list=$('list');list.replaceChildren();$('agenda').scrollTop=0;
     if(mode==='day'){
       var name=dayName(state.sel,today);
       if(shown.length){
@@ -1360,7 +1435,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   });
 
   function openPost(){$('browse').hidden=true;$('post-sec').hidden=false;$('go-post').textContent='Back to events';$('post-msg').textContent='';window.scrollTo(0,0);$('p-title').focus({preventScroll:true})}
-  function closePost(){$('post-sec').hidden=true;$('browse').hidden=false;$('go-post').textContent='Post an event';$('post-msg').textContent='';window.scrollTo(0,0)}
+  function closePost(){$('post-sec').hidden=true;$('browse').hidden=false;$('go-post').textContent='Post an event';$('post-msg').textContent='';window.scrollTo(0,0);refit()}
   $('go-post').addEventListener('click',function(){if($('browse').hidden)closePost();else openPost()});
 
   var form=$('post'),msg=$('post-msg'),send=$('p-send');
