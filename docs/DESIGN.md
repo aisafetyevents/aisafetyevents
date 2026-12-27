@@ -1,6 +1,6 @@
 # Design principles
 
-**The feeling:** calm and minimal, like Google Calendar with less on it (Michael, 25 December 2026). The page should be comfortable to use and quiet to look at, and the events should be the loudest thing on it.
+**The feeling:** calm and minimal, like Google Calendar with less on it (Michael, 25 December 2026). The benchmark for every detail is 70 percent Google and 30 percent Apple (Michael, 26 December 2026): Google for how the calendar, menus and buttons are built, Apple for softness, motion and optical alignment. The page should be comfortable to use and quiet to look at, and the events should be the loudest thing on it.
 
 ## How to decide
 
@@ -21,10 +21,15 @@
 - Use the width there is. On a phone the controls and the rows reach from edge to edge; on a computer (from 1100 pixels) the month fills the window, its days name their events, and the schedule scrolls in a column beside it, so the month is never small (Michael, 26 December 2026). An event in person is a filled block there too, an online one a plain line with a hollow dot, and in person stays on top. Between 900 and 1100 pixels a small month with dots stands beside the events. Headings, rows and controls share the same left edge. Nothing huddles in the middle, and there is air between the parts.
 - The page opens with its heading, "AI safety events", on one line with "Post an event", and one grey sentence that says what the site is, because search engines and first-time visitors need both. They stay small: no logo, no picture, no second sentence. The controls and the calendar follow at once. The address, aisafetyevents.com, is small and grey at the very bottom.
 - The footer opens with "Take action", which leads to `/action`, and "Events by place", which leads to the page with every place. They stand side by side and are larger than all other text there (Michael, 26 December 2026). The next events as a plain list, mostly there for search engines, take one closed line. No list of places on the homepage: the location picker is that list (Michael, 26 December 2026).
-- Plain surfaces. The month and the events lie on the page and are parted by thin lines. Only something that opens over the page, such as a sheet, is a card. The one fill in the schedule is the soft blue of an event in person. No pills, no icon that only repeats its label, no coloured stripes. Corners are small: 4 pixels on controls, 8 on a sheet.
+- Plain surfaces. The month and the events lie on the page and are parted by thin lines. Only something that opens over the page, such as a sheet, is a card. The one fill in the schedule is the soft blue of an event in person. No pills, no icon that only repeats its label, no coloured stripes. Corners are soft and always the same: 8 pixels on controls, on blocks of events and on the month, 4 on the names of events in the month, 12 on a sheet and 16 on a sheet at the bottom of a phone.
 - Controls have a thin outline and no fill. Only the one main button of a view is filled. The chosen half of a switch such as Calendar or List has the light blue of a chosen day.
 - Text starts at the left edge, also at the bottom of the page. Headings are regular or medium weight and only a little larger than the text; size and space do the work, not bold.
 - One accent, blue, for links, today, the main button, a switch that is on and an in-person event. There is no second color, and no meaning depends on color alone.
-- Light and dark both have to look finished.
+- Light and dark both have to look finished. The choice made on the homepage holds on every page.
+- On a computer Location and Filters are menus: they open right under their own button, and the page behind them does not go dark. A sheet that asks something stands in the middle, and on a phone every sheet comes up from the bottom. Rows in a menu have no lines between them, and the chosen one has a check mark. Closing gives the focus back to the button.
+- The bar of the month on a computer is that of Google Calendar: Today, the arrows, then the month. Today is always there, so nothing moves. The first and last week also show the days of the months beside them, fainter. The schedule starts and ends on the lines of the month and fades out where it goes on.
+- One chevron everywhere, with a thin line. Something lights up under a pointer only, so that nothing stays lit after a tap.
+- Text has a contrast of at least 4.5 to 1, also on past days. Controls are 44 pixels high, and 40 where there is a mouse.
+- A place page shows the six busiest cities and keeps the others one tap away, so that the events are in view on a phone.
 - System fonts, no frameworks, no build step, and no scripts from other sites.
 - Everything works with a keyboard and has a name a screen reader can say. Motion stops for people who turned it off.
