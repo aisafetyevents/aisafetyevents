@@ -141,11 +141,11 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await count(ROWS.length);
     must(await page.locator('#cal-panel').isVisible(), 'the calendar is not the first view');
     must(await page.locator('#cal .dots i').count() > 0, 'no day has a dot');
-    const zone = await page.locator('.tz-pill').boundingBox();
-    must(zone.y + zone.height <= (await page.locator('#cal-panel').boundingBox()).y, 'the time zone does not stand above the calendar');
     const day = page.locator('.date', { hasText: 'Berlin Reading Group' });
     must(/Friday, March 12/.test(await day.locator('h3').textContent()), 'the day of an event has no full name');
-    must(/6:30\sPM · Berlin/.test(await day.locator('.at').first().innerText()), 'a phone does not show the time of an event');
+    must(/6:30\sPM CET · Berlin/.test(await day.locator('.at').first().innerText()), 'a phone does not show the time of an event with its zone');
+    const call = await page.locator('#list .ev', { hasText: 'Weekly Online Call' }).locator('.at').first().innerText();
+    must(/10:00\sPM ET · Online/.test(call), `an online event does not show the time and zone of the visitor: ${call}`); // 19:00 PT
     await fits();
   });
   await step('open event', async () => {
@@ -462,13 +462,6 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     await page.goto(`${SITE}/`);
     await page.locator('#status').waitFor({ state: 'hidden' });
     const cal = await page.locator('#cal').boundingBox();
-    const [zone, filters] = [await page.locator('.tz-pill').boundingBox(), await page.locator('#filters').boundingBox()];
-    must(Math.abs(zone.y - filters.y) < 2 && zone.x - filters.x - filters.width < 30, 'the time zone does not stand beside the filters');
-    const time = () => page.locator('#list .ev', { hasText: 'Weekly Online Call' }).innerText();
-    const before = await time();
-    await page.locator('#tz').selectOption('Europe/London');
-    must(await page.locator('#tz-name').innerText() !== 'Eastern Time' && await time() !== before, 'another time zone does not change the time of an online event');
-    await page.locator('#tz').selectOption('');
     must(cal.width > width * 0.6, `the month is ${Math.round(cal.width)}px wide in a window of ${width}px`);
     must(cal.y + cal.height <= height, 'the month does not fit in the window');
     must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
@@ -484,6 +477,8 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     must(await page.locator('#list .part, #list .grp').count() === 0, 'a second click on the day does not show the month again');
     await page.locator('#view-list').click();
     must(await page.locator('#list .ev').first().isVisible(), 'the list is empty');
+    const bare = await page.locator('#list .when').evaluateAll((all) => all.filter((w) => /\d:\d\d/.test(w.textContent) && !w.querySelector('.tz')?.textContent).length);
+    must(!bare, `${bare} times in the list do not name their zone`);
     await page.setViewportSize({ width: 800, height });
     await page.locator('#view-cal').click();
     must(await page.locator('.chip').count() === 0 && await page.locator('#cal .dots i').count() > 0, 'a narrow window does not go back to dots');

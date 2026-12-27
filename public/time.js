@@ -1,6 +1,7 @@
 // Event times are free text such as "19:00–20:00 UK time". localize(event) sets event.clock, the start time to show.
 // Events with a place keep that place's time. Online events, unless they also name a city, move to the visitor's time,
-// which can change the date. localize(event, 'Asia/Tokyo', 'Tokyo time') moves them to a zone the visitor chose instead.
+// which can change the date. localize(event, 'Asia/Tokyo', 'Tokyo time') names the zone to move them to.
+// Where the place's time is kept, event.zone says which that is: "PT", "Vancouver time", or else "local time".
 // Anything unclear, such as an online event without a time zone, gets no clock and keeps the text as it was given.
 var localize=(function(){
   var ZONES={
@@ -33,16 +34,21 @@ var localize=(function(){
 
   return function(e,tz,zoneName){
     var hm=function(d){return wall(d,tz).slice(11,16)};
-    e.clock='';
+    e.clock='';e.zone='';
     var m=e.time.match(/^([01]?\d|2[0-3]):([0-5]\d)(?:\s*[–-]\s*([01]?\d|2[0-3]):([0-5]\d))?(?![\d:])(.*)$/);
     if(!m||/^\s*[ap]\.?m\b/i.test(m[5])||/\d\s*[ap]\.?m\b/i.test(e.time))return e;
     var from=pad(m[1])+':'+m[2],to=m[3]?pad(m[3])+':'+m[4]:'';
     // Running past midnight does not make it an event of two days.
     if(to&&to<from&&to<='06:00'&&e.end===addDays(e.start,1))e.end=e.start;
-    if(e.city||(e.country&&!e.online)){e.clock=from;return e}
+    var given=m[5].match(/^\s+(US [A-Z][a-z]+|(?:UTC|GMT) ?[+−-]\d{1,2}|[A-Z]{2,4}|[A-Z][\w ]+?(?= time))(?![\w:+\/½−-]|\.\d|\s*\(?[+−-]\s*\d)/),z=given&&zone(given[1]);
+    if(e.city||(e.country&&!e.online)){
+      e.clock=from;
+      e.zone=z||given&&/^[A-Z]{2,3}T$/.test(given[1])?given[1]+(/^ time/.test(m[5].slice(given[0].length))?' time':''):'local time';
+      if(!m[5].trim()||m[5].charAt(0)===',')e.time=e.time.slice(0,e.time.length-m[5].length)+' local time'+m[5];
+      return e;
+    }
     if(!e.online)return e;
     if(!m[5].trim()){e.time+=' (time zone not given)';return e}
-    var given=m[5].match(/^\s+(US [A-Z][a-z]+|(?:UTC|GMT) ?[+−-]\d{1,2}|[A-Z]{2,4}|[A-Z][\w ]+?(?= time))(?![\w:+\/½−-]|\.\d|\s*\(?[+−-]\s*\d)/),z=given&&zone(given[1]);
     if(!z)return e;
     var start=instant(e.start,from,z),day=wall(start,tz).slice(0,10),days=Math.round((Date.parse(day)-Date.parse(e.start))/864e5);
     e.clock=hm(start);
