@@ -150,6 +150,14 @@ test('titles that are merely alike do not match across countries', () => {
   assert.ok(findDuplicate(talk('Is AI Safety Solvable? A Talk', 'United Kingdom'), [talk('Is AI Safety Solvable', 'UK')]));
 });
 
+test('the sign-up page of an event is not a second event', () => {
+  const con = (title, url, over = {}) => normalize({ title, start: '2027-02-27', city: 'London', country: 'UK', type: 'Conference', url, ...over });
+  const listed = con('PauseCon UK 2027', 'https://pauseai.uk/pausecon-uk-2027/sign-up');
+  assert.equal(findDuplicate(con('PauseCon 2027: training, talks, panel and lobby day in Parliament', 'https://pauseai.uk/pausecon-uk-2027'), [listed]), listed);
+  assert.equal(findDuplicate(con('Flyering in Camden', 'https://pauseai.uk/camden', { type: 'Action' }), [listed]), null, 'another page');
+  assert.equal(findDuplicate(con('Flyering in Camden', 'https://pauseai.uk/', { type: 'Action' }), [con('PauseCon UK 2027', 'https://pauseai.uk/sign-up')]), null, 'the front page is not one event');
+});
+
 test('marches with one name in several cities keep their own rows and links', () => {
   const march = (title, city, country, url) => normalize({ title, start: '2027-03-13', city, country, url, type: 'Protest', time: '12:00–15:00', source: 'PauseAI Global' });
   const london = { ...march('March to Freeze AI', 'London', 'UK', 'https://luma.com/pauseai-march-27'), via: 'auto', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-E' };
