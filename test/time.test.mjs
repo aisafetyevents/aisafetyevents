@@ -72,3 +72,13 @@ test('a named time zone replaces the one of the device, also for the date', () =
   const oakland = localize({ start: '2027-01-09', end: '2027-01-09', city: 'Oakland', country: 'USA', online: false, time: '15:00 PT' }, 'Asia/Tokyo', 'Japan Time');
   assert.deepEqual([oakland.start, oakland.time], ['2027-01-09', '15:00 PT'], 'an event in a city keeps the time there');
 });
+
+test('clock times follow the visitor, with one dash and AM or PM once', () => {
+  const clockStyle = new Function(`${readFileSync(new URL('../public/time.js', import.meta.url), 'utf8')};return clockStyle`)();
+  const us = (t) => clockStyle(t, 'en-US').replace(/\s/g, ' ');
+  assert.equal(us('18:30-20:00 CET'), '6:30–8:00 PM CET');
+  assert.equal(us('11:00–13:00 ET, Room 4'), '11:00 AM–1:00 PM ET, Room 4');
+  assert.equal(us('19:00 PT'), '7:00 PM PT');
+  assert.equal(us('7:00 pm - 9:00 pm'), '7:00–9:00 pm');
+  assert.equal(clockStyle('18:30 - 20:00 CET', 'en-GB'), '18:30–20:00 CET');
+});

@@ -224,6 +224,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .irl .name{font-weight:500}
 .ev h4{font:inherit}
 .row span{display:block}
+.row .spot{display:inline-block}   /* the place moves to the next line whole */
 .name{font-size:1rem;line-height:1.5rem;overflow-wrap:anywhere;text-wrap:pretty}
 .ev .at{color:var(--muted);font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
 .irl .where{color:var(--ink)}
@@ -697,8 +698,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var t=e.clock.split(':');
     return fmt(new Date(2000,0,1,t[0],t[1]),{hour:'numeric',minute:'2-digit'});
   }
-  // The full time text, with its clock times in the visitor's style.
-  function timeText(t){return t.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]\.?m)/gi,function(_,h,m){return fmt(new Date(2000,0,1,h,m),{hour:'numeric',minute:'2-digit'})})}
   function near(d){return Math.abs(d-new Date())<300*864e5}   // close enough to leave the year out
   function dayName(key,today){
     var d=toDate(key),t=toDate(today),n=Math.round((d-t)/864e5),date=fmt(d,near(d)?{month:'long',day:'numeric'}:{month:'long',day:'numeric',year:'numeric'});
@@ -1151,7 +1150,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     btn.appendChild(when);
     var what=el('span');
     what.appendChild(el('span','name',e.title));
-    var at=el('span','at where',placeHere(e)),short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
+    var at=el('span','at where');at.appendChild(el('span','spot',placeHere(e)));var short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
     if(short)at.prepend(el('span','t',short+' · '));   // for a phone, where the column of times is hidden
     what.appendChild(at);
     if(e.host)what.appendChild(el('span','at',e.host));
@@ -1166,7 +1165,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var detail=el('div','detail'),inner=el('div'),facts=el('dl','facts');
     var fact=function(k,v){if(!v)return null;facts.appendChild(el('dt',null,k));var dd=el('dd',null,typeof v==='string'?v:null);if(typeof v!=='string')dd.appendChild(v);facts.appendChild(dd);return dd};
     fact('Date',rangeText(e));
-    fact('Time',timeText(e.time));
+    fact('Time',clockStyle(e.time,LANG));
     if(!e.span)fact('Length',e.duration);
     fact('Type',e.type);
     fact('Cost',e.cost);
