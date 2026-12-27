@@ -49,6 +49,15 @@ test('a list of local groups is followed to the page of each group, and a page t
   assert.deepEqual(found.lost, [{ url: 'https://list.example/groups/b', why: 'HTTP 500' }]);
 });
 
+test('a calendar that is read under its short address is not proposed under its feed', async () => {
+  const ask = { today: '2026-12-26', load, lists: [], communities: [], events: [{ title: 'Found by hand', url: 'https://luma.com/abc123' }] };
+  const pages = { ...web, 'https://luma.com/group': lumaPage('cal-4') };
+  const from = async (url) => { if (url in pages) return pages[url]; return load(url); };
+  assert.equal((await discover({ ...ask, load: from, sources: [] })).calendars.length, 1);
+  assert.equal((await discover({ ...ask, load: from, sources: [{ name: 'Group', kind: 'luma', url: 'https://luma.com/group' }] })).calendars.length, 0);
+  assert.equal((await discover({ ...ask, load: from, sources: [{ name: 'Gone', kind: 'luma', url: 'https://luma.com/gone' }] })).calendars.length, 1, 'a source that cannot be opened stops nothing');
+});
+
 test('a calendar that was turned down is not proposed again', async () => {
   const found = await discover({ today: '2026-12-25', load, lists: [], sources: [], declined: [{ url: 'https://luma.com/calendar/cal-2', why: 'x' }, { url: 'https://site.example/events', why: 'y' }], communities: [community('Not read', 'https://luma.com/two'), community('Old page', 'https://site.example/')], events: [] });
   assert.deepEqual(found.calendars, []);

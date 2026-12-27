@@ -14,6 +14,14 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 - The site takes no side between the groups it lists.
 - A close call goes to Michael in an issue, as in #24.
 
+## The Take action page
+
+`/action` is one short page beside the calendar, not a directory of AI safety resources: AISafety.com is that (Michael, 26 December 2026). Its rows are in `actions.js`.
+
+- Yes: a working tool with which anyone can call or email a representative about AI risk, or a statement open for anyone to sign. It is free, and the group behind it is known.
+- No: fundraising, closed petitions, general advice, tools of a political party, and pages for a single bill that is about to lapse.
+- Every row says who runs the tool and what it asks for. The site does not endorse one over another.
+
 ## How to decide
 
 1. **Right before complete.** A wrong date sends someone to an empty room. If the date is not final or the organizer's page cannot be opened, leave the event out and say so.

@@ -5,8 +5,9 @@ A calendar of AI safety events worldwide. One page, a few small API routes, a Po
 ## How it works
 
 - `lib/home.html`, `api/home.js`: the homepage. The file is the calendar, which loads its events from `/api/events`. The server adds links to the next events to its footer (`homePage` in `lib/pages.js`), so that search engines find them. The places are one link there, to `/in/world`. If the database does not answer, the page comes without them.
-- `public/time.js`: shows online events in the visitor's time zone, or in the one they choose. Events in a city keep the time there.
+- `public/time.js`: shows online events in the time zone of the visitor's device. Events in a city keep the time there. Both name their zone. `clockStyle` in it writes "6:30–8:00 PM", and `public/your-time.js` writes the dates and times of the event and place pages in the same style.
 - `api/cities.js` and `lib/geo.js`: the location search: any country, US state or city, in one box. `stateOf` gives an event in the USA its state, for the location list and for places such as `s:USA|California`. City locations are in `lib/cities.js`, made from GeoNames by `scripts/cities.mjs`, so no outside service sees what a visitor types.
+- `actions.js`: the tools on `/action`, the "Take action" page, by country. The daily workflow "Find new communities" opens each address (`pipeline/check-actions.mjs`) and keeps the ones that are gone in one GitHub issue. It cannot see that a campaign has ended.
 - `api/events.js`: published events as JSON.
 - `api/events.ics`: a live calendar feed. Subscribe from the page, or open `/api/events.ics` with the same `place`, `org`, `endorsedBy` and `online` values as the calendar. With `event=<id>` it is that one event, for the buttons that add it to a calendar. `eventTimes` in `lib/calendar.js` decides everywhere whether an event is saved with its hours or as whole days.
 - `api/submit.js`: public posting, no account. Each post is screened by a small model. On-topic posts publish at once; anything else is held as `pending` and the owner gets an email with Approve and Reject links.
@@ -68,13 +69,13 @@ Events posted through the public form are not endorsed automatically, because an
 
 ## Calendar subscriptions
 
-Subscribe on the calendar adds a live feed for the location and filters currently on the page. The email box only looks at the part after the @ to open the right calendar app. The site does not store the address or send email. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.
+Subscribe on the calendar adds a live feed for the location and filters currently on the page. The email box only looks at the part after the @ to open the right calendar app. The site does not store the address or send email. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too: with `online=region` only those of groups in Germany, with `online=worldwide` only the others. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.
 
 ## Tests
 
 `npm test` runs on every pull request. It fails when `sources.json` or `data/found.json` lists something twice, and covers normalization, organization grouping, endorsements, deduplication, feed and page parsing, and the model-verdict handling (with a stand-in model). The scrapers themselves need the network and a model key, so their first real test is a dry run in Actions.
 
-`npm run check:phone` opens the page at two phone sizes, in light and dark, with made-up events. It taps through the calendar, an event, the location, filter and subscribe sheets, the list, the short links, the event and place pages, and the posting and feedback forms, and fails when something does not work or reaches past the side of the screen. It also runs on every pull request, and keeps its screenshots there as `phone-screenshots`. It uses Chromium, so it does not replace a look at the preview on an iPhone. The first lines of `scripts/phone-check.mjs` say how to run it.
+`npm run check:phone` opens the page at two phone sizes, in light and dark, with made-up events. It taps through the calendar, an event, the location, filter and subscribe sheets, the list, the short links, the event and place pages, and the posting and feedback forms, and fails when something does not work or reaches past the side of the screen. Then it checks the large month at three computer sizes. It also runs on every pull request, and keeps its screenshots there as `phone-screenshots`. It uses Chromium, so it does not replace a look at the preview on an iPhone. The first lines of `scripts/phone-check.mjs` say how to run it.
 
 ## Principles
 

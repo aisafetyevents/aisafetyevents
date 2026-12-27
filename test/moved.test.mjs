@@ -114,6 +114,18 @@ test('an event on the organizer\'s website that changes its date leaves a row be
   assert.deepEqual(leftBehind([talk('2027-03-01', { source: 'B' })], [old]), [], 'another source');
 });
 
+test('a starter event under the older name of a source is left behind too, when the link is the same', () => {
+  const form = 'https://docs.google.com/forms/d/e/abc/viewform';
+  const residency = (title, start, source, url = form) => normalize({ title, start, city: 'Hostačov', country: 'Czech Republic', url, source });
+  const old = stored(residency('AI, Power and Cooperation: Winter Residency', '2027-01-04', 'aisafety.com/training'));
+  const now = residency('AI, Power and Cooperation: A Winter Residency', '2027-01-31', 'AISafety.com training');
+  const read = ['AISafety.com training', 'Another list'];
+  assert.deepEqual(leftBehind([now], [old, stored(now)], read).map((c) => [c.row, c.start]), [[old, '2027-01-31']]);
+  assert.deepEqual(leftBehind([now], [{ ...old, source: 'Another list' }], read), [], 'the other list is read, and speaks for its own row');
+  assert.deepEqual(leftBehind([now], [{ ...old, url: 'https://a.example/' }], read), [], 'another link');
+  assert.deepEqual(leftBehind([now], [{ ...old, via: 'post' }], read), [], 'posted by a person');
+});
+
 const dates = [{ id: '2027-04-17-rally', title: 'Rally | [x](y) @someone', url: 'https://a.example/(1)', start: '2027-04-17', says: [{ start: '2027-03-13', time: '17:00 CET', source: 'Feed' }] }];
 
 test('text from a source cannot format the table', () => {
