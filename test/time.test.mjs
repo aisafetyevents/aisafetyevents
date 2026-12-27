@@ -36,7 +36,7 @@ test('offsets and daylight saving count', () => {
 
 test("events with a place keep that place's time", () => {
   assert.deepEqual(seen('Asia/Tokyo', '18:30–20:30 PT', { online: false, city: 'Oakland' }), ['2027-01-20', '18:30', '18:30–20:30 PT']);
-  assert.deepEqual(seen('Asia/Tokyo', '8:00', { city: 'Berlin', country: 'Germany' }), ['2027-01-20', '08:00', '8:00']);
+  assert.deepEqual(seen('Asia/Tokyo', '8:00', { city: 'Berlin', country: 'Germany' }), ['2027-01-20', '08:00', '8:00 local time']);
 });
 
 test('unclear times stay as they were given', () => {
@@ -51,7 +51,19 @@ test('an event that runs past midnight is not an event of two days', () => {
   assert.equal(night.end, '2027-01-19');
 });
 
-test('a chosen time zone replaces the one of the device, also for the date', () => {
+test('a time that stays as it is at the place names its zone', () => {
+  const at = (time, more) => { const e = localize({ start: '2027-01-20', end: '2027-01-20', city: 'Berlin', country: 'Germany', online: false, time, ...more }); return [e.clock, e.zone, e.time]; };
+  assert.deepEqual(at('19:00 CET'), ['19:00', 'CET', '19:00 CET']);
+  assert.deepEqual(at('18:00–20:00 Vancouver time, Main Library'), ['18:00', 'Vancouver time', '18:00–20:00 Vancouver time, Main Library']);
+  assert.deepEqual(at('18:00 JST'), ['18:00', 'JST', '18:00 JST']);
+  assert.deepEqual(at('10:00–18:00'), ['10:00', 'local time', '10:00–18:00 local time']);
+  assert.deepEqual(at("19:30, Smith's Alternative"), ['19:30', 'local time', "19:30 local time, Smith's Alternative"]);
+  assert.deepEqual(at('18:00 local time, at home'), ['18:00', 'local time', '18:00 local time, at home']);
+  assert.deepEqual(at('19:00 TBA'), ['19:00', 'local time', '19:00 TBA']);
+  assert.deepEqual(at('Evening'), ['', '', 'Evening']);
+});
+
+test('a named time zone replaces the one of the device, also for the date', () => {
   const call = (tz, name) => localize({ start: '2027-01-11', end: '2027-01-11', city: '', country: '', online: true, time: '17:00–17:30 PT' }, tz, name);
   const tokyo = call('Asia/Tokyo', 'Japan Time');
   assert.deepEqual([tokyo.start, tokyo.clock, tokyo.time], ['2027-01-12', '10:00', '10:00–10:30 Japan Time (11 Jan, 17:00–17:30 PT)']);

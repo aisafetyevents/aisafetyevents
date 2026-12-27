@@ -61,8 +61,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .95rem;border:1px solid var(--line);border-radius:4px;color:var(--ink);font-size:.875rem;font-weight:500}
 .place-pill:hover,.filters-btn:hover{background:var(--fill)}
 .place-pill{justify-content:space-between;min-width:14rem;max-width:100%}
-.place-pill .chev,.tz-pill .chev{width:.6rem;height:.4rem;color:var(--muted);flex:none}
-.place-pill span,.tz-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place-pill .chev{width:.6rem;height:.4rem;color:var(--muted);flex:none}
+.place-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filters-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{border-color:var(--blue)}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.25rem}
 .chips button{display:inline-flex;align-items:center;gap:.45rem;min-height:2.2rem;padding:0 .75rem;border-radius:4px;background:var(--fill);font-size:.875rem}
@@ -74,21 +74,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .seg button:hover{background:var(--fill)}
 .seg button[aria-pressed="true"]{background:var(--pick);color:var(--on-pick)}
 
-/* The select covers the zone's name, so a tap opens the phone's own list. */
 /* The calendar and what belongs to it stand beside the events when there is room for both. */
 @media (min-width:900px){
   .cols{display:grid;grid-template-columns:19rem minmax(0,1fr);gap:0 3rem;align-items:start}
   .cols #list>:first-child .grp{margin-top:.25rem}
   .cols.listed{display:block;max-width:75rem}
 }
-.tz-pill{position:relative;display:inline-flex;align-items:center;gap:.4rem;min-width:0;max-width:100%;min-height:2.75rem;padding:0 .95rem;border:1px solid var(--line);border-radius:4px;color:var(--ink);font-size:.875rem;font-weight:500}
-.tz-pill .tz-of{flex:none;color:var(--muted);font-weight:400}
-.tz-pill .chev{margin-left:.15rem}
-.tz-pill select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:1rem;cursor:pointer}
-.tz-pill:hover{background:var(--fill)}
-.tz-pill:focus-within{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
-.tz-pill option,.tz-pill optgroup{color:#1d1d1f;background:#fff}
-
 .sub-btn{min-height:2.75rem;padding:0 1.25rem;border-radius:4px;background:var(--blue);color:var(--on-blue);font-weight:500}
 .sub-btn:hover,.mail button:hover{opacity:.86}
 .join{margin:3.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
@@ -204,6 +195,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .row:focus-visible{outline-offset:-3px}
 .when{color:var(--muted);font-size:.875rem;line-height:1.5rem;font-variant-numeric:tabular-nums}
 .when b{display:block;font-weight:400}
+.when .tz{font-size:.75rem;line-height:1rem}
 .row .at .t{display:none}
 .dot{width:8px;height:8px;margin-top:.5rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted)}
 /* In person has the advantage: a soft blue block, as an event in a calendar has, and its place in full ink. */
@@ -278,10 +270,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
 @media (max-width:520px){
   header,main{padding-left:1rem;padding-right:1rem}
-  /* Location and Filters fill one line, the time zone the next, Calendar and List the third. */
+  /* Location and Filters fill one line, Calendar and List the next. */
   .toolbar .place-pill{flex:1;min-width:0}
-  .toolbar .tz-pill{flex:1 0 100%}
-  .tz-pill .chev{margin-left:auto}
   .toolbar .seg{flex:1 0 100%}
   .toolbar .seg button{flex:1}
   .sheet{top:auto;bottom:0;left:0;right:0;transform:none;width:100%;max-height:min(78vh,36rem);border-radius:16px 16px 0 0;border-width:1px 0 0;padding:1.05rem 1.1rem 1.4rem}
@@ -354,12 +344,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       </button>
       <select class="sr-only" id="place" aria-label="Choose a city or country" tabindex="-1"><option value="">All locations</option></select>
       <button class="filters-btn" id="filters" type="button" aria-expanded="false" aria-controls="panel">Filters</button>
-      <label class="tz-pill">
-        <span class="tz-of">Online events in</span>
-        <span id="tz-name">your time zone</span>
-        <svg class="chev" viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <select id="tz" aria-label="Time zone for online events"></select>
-      </label>
       <span class="seg" role="group" aria-label="View">
         <button id="view-cal" type="button" aria-pressed="true">Calendar</button>
         <button id="view-list" type="button" aria-pressed="false">List</button>
@@ -555,23 +539,18 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
-  var state={raw:[],tz:'',email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
-  // The zone online events are shown in: the one of the visitor's device, or the one they chose.
+  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false};
+  // Online events are shown in the time of the visitor's device, and every time names its zone: "ET", "CET" or "GMT+9".
+  // A device that does not tell its zone gets UTC, and says so.
   var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
-  function knownZone(z){try{new Intl.DateTimeFormat('en',{timeZone:z});return !!z}catch(_){return false}}
-  try{var stz=localStorage.getItem('aise-tz');if(stz&&stz!==HOME&&knownZone(stz))state.tz=stz}catch(_){}
-  function zoneCity(z){return z.split('/').pop().replace(/_/g,' ')}
-  // "Pacific Time", without "Standard" or "Daylight". Zones without such a name go by their city: "Dubai time".
-  function zoneName(z){
-    if(z==='UTC')return 'UTC';
-    try{
-      var n=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'longGeneric'}).formatToParts(new Date()).filter(function(p){return p.type==='timeZoneName'})[0].value;
-      if(!/^GMT|\d/.test(n)&&n.length<26)return n.replace(' Standard','');
-    }catch(_){}
-    return zoneCity(z)+' time';
+  function myZone(day){
+    if(HOME==='UTC')return 'UTC';
+    var name=function(lang,style){try{return new Intl.DateTimeFormat(lang,{timeZone:HOME,timeZoneName:style}).formatToParts(new Date(day+'T12:00:00Z')).filter(function(p){return p.type==='timeZoneName'})[0].value.replace(/^GMT\+0$/,'GMT')}catch(_){return ''}};
+    var all=[name('en-US','shortGeneric'),name(LANG,'short'),name('en-GB','short')];
+    return all.filter(function(n){return /^[A-Z]{2,5}$/.test(n)})[0]||all[2]||'your time';
   }
-  function offset(z){try{return new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).filter(function(p){return p.type==='timeZoneName'})[0].value.replace('GMT','UTC')}catch(_){return ''}}
-  function todayKey(){return state.tz?new Date().toLocaleString('sv-SE',{timeZone:state.tz}).slice(0,10):ymd(new Date())}
+  try{localStorage.removeItem('aise-tz')}catch(_){}   // a zone chosen with the button that was here until 27 December 2026
+  function todayKey(){return ymd(new Date())}
   var weekStart=(function(){
     try{var l=new Intl.Locale(navigator.language),w=l.getWeekInfo?l.getWeekInfo():l.weekInfo;if(w&&w.firstDay)return w.firstDay%7}catch(_){}
     return 0;
@@ -590,7 +569,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       city:str(x.city),country:str(x.country),state:str(x.state),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),save:str(x.save),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[]};
-    if(state.tz)localize(e,state.tz,zoneName(state.tz));else localize(e);
+    var mine=myZone(e.start);localize(e,HOME,mine+', your time');if(e.clock&&!e.zone)e.zone=mine;
+    if(e.zone===e.city+' time')e.zone='local time';   // the city stands beside it
     e.at=Array.isArray(x.at)?x.at:[];e.from=Array.isArray(x.from)?x.from:[];
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
     return e;
@@ -1046,29 +1026,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('near-km').addEventListener('input',function(){spot.km=STEPS[+this.value];applyNear()});
   $('near-done').addEventListener('click',function(){closeSheets()});
 
-  // Time zone: starts on the visitor's own. Events in a city always show the time there.
-  function renderZones(){
-    var s=$('tz');s.replaceChildren();
-    var group=function(label,zones,text){
-      var g=document.createElement('optgroup');g.label=label;
-      zones.forEach(function(z){var o=el('option',null,text(z));o.value=z===HOME?'':z;g.appendChild(o)});s.appendChild(g);
-    };
-    var long=function(z){return zoneName(z)+(z==='UTC'||zoneName(z)===zoneCity(z)+' time'?'':' ('+zoneCity(z)+')')+(z==='UTC'?'':', '+offset(z))};
-    group('Your time zone',[HOME],long);
-    group('Often used',['America/Los_Angeles','America/Denver','America/Chicago','America/New_York','America/Sao_Paulo','UTC','Europe/London','Europe/Berlin','Africa/Lagos','Africa/Nairobi','Asia/Dubai','Asia/Kolkata','Asia/Singapore','Asia/Tokyo','Australia/Sydney','Pacific/Auckland']
-      .filter(function(z){return z!==HOME&&knownZone(z)}),long);
-    var every=[];try{every=Intl.supportedValuesOf('timeZone')}catch(_){}
-    if(state.tz&&every.indexOf(state.tz)<0)every.push(state.tz);
-    group('All, by city',every.filter(function(z){return z!==HOME&&/\//.test(z)}).sort(function(a,b){return zoneCity(a).localeCompare(zoneCity(b))}),function(z){return zoneCity(z)+' ('+z.split('/')[0]+')'});
-    s.value=state.tz;$('tz-name').textContent=zoneName(state.tz||HOME);
-  }
-  $('tz').addEventListener('change',function(e){
-    state.tz=e.target.value;
-    try{if(state.tz)localStorage.setItem('aise-tz',state.tz);else localStorage.removeItem('aise-tz')}catch(_){}
-    $('tz-name').textContent=zoneName(state.tz||HOME);
-    state.events=state.raw.map(norm).filter(Boolean);state.sel='';state.open='';render();
-  });
-
   function renderCal(today){
     var y=state.y,m=state.m,prefix=y+'-'+pad(m+1)+'-',map={};
     state.events.forEach(function(e){
@@ -1126,7 +1083,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var evs=map[b.dataset.day]||[],some=evs.length>room?room-1:evs.length;
       evs.slice(0,some).forEach(function(e){
         var chip=el('span','chip'+(isHere(e)?' in':''),e.title);
-        chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' · ':'')+e.title+' · '+placeHere(e);
+        chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' '+e.zone+' · ':'')+e.title+' · '+placeHere(e);
         chip.setAttribute('aria-hidden','true');b.appendChild(chip);
       });
       if(some<evs.length){var rest=el('span','chip rest',some?'+'+(evs.length-some)+' more':plural(evs.length));rest.setAttribute('aria-hidden','true');b.appendChild(rest)}
@@ -1143,8 +1100,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var btn=el('button','row');btn.type='button';btn.setAttribute('aria-expanded',String(open));
     var when=el('span','when');
     if(dated==='until'||dated&&e.start<today&&e.end>today){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
-    else if(dated){when.appendChild(el('b',null,fmt(toDate(e.start),{month:'short',day:'numeric'})));if(e.clock)when.appendChild(document.createTextNode(clockText(e)))}
-    else if(e.clock)when.appendChild(el('b',null,clockText(e)));
+    else if(dated){when.appendChild(el('b',null,fmt(toDate(e.start),{month:'short',day:'numeric'})));if(e.clock){when.appendChild(document.createTextNode(clockText(e)));when.appendChild(el('span','tz',e.zone))}}
+    else if(e.clock){when.appendChild(el('b',null,clockText(e)));when.appendChild(el('span','tz',e.zone))}
     else if(e.span){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
     else if(isLong(e))when.appendChild(el('b',null,e.duration));
     btn.appendChild(el('span','dot'));
@@ -1490,7 +1447,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   });
 
   var askedFeedback=location.hash==='#feedback';   // render() takes it out of the address
-  renderZones();
   renderEndorsers();
   render();
   if(askedFeedback)openFeedback();
