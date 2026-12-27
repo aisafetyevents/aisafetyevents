@@ -359,6 +359,7 @@ function applyFeedTimes(r, refs) {
     if (t.start.ms == null) {
       out.start = t.start.day;
       out.end = t.lastDay;
+      out.feedEnd = Boolean(t.end);
       if (!t.start.clock) out.time = '';
       return out;
     }
@@ -371,7 +372,7 @@ function applyFeedTimes(r, refs) {
     const fits = !t.start.clock || wallClock(t.start.ms, known).clock === t.start.clock;
     const tz = fits ? known : offsetZone(t.start);
     const utc = wallClock(t.start.ms, 'UTC');
-    return { ...out, ...localTimes(t.start.ms, t.end?.ms, tz), tz, tzKnown: Boolean(ref.knownTz) || !fits, utcDay: utc.day, utcClock: utc.clock };
+    return { ...out, ...localTimes(t.start.ms, t.end?.ms, tz), tz, tzKnown: Boolean(ref.knownTz) || !fits, utcDay: utc.day, utcClock: utc.clock, feedEnd: Boolean(t.end) && !isUtc(tz) };
   });
 }
 
