@@ -67,6 +67,10 @@ const server = createServer(async (req, res) => {
     const { status, type, body } = answer(own[1] === 'event' ? { event: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
+  if (pathname === '/action') {
+    const { status, type, body } = answer({ action: '1' }, []);
+    return res.writeHead(status, { 'content-type': type }).end(body);
+  }
   const link = SHORT.exec(pathname);
   if (link) return res.writeHead(307, { location: `/?endorsedBy=${link[1]}` }).end();
   if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime()));
@@ -354,6 +358,14 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits();
     await page.locator('footer a', { hasText: 'Events by place' }).tap();
     await page.locator('h1', { hasText: 'worldwide' }).waitFor();
+    await open('/');
+  });
+  await step('take action', async () => {
+    await page.locator('footer a', { hasText: 'Take action' }).tap();
+    await page.locator('h1', { hasText: 'Take action' }).waitFor();
+    must(await page.locator('h2').first().innerText() === 'USA', 'USA is not the first country');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-take-action-full.png`, fullPage: true });
     await open('/');
   });
   await step('post an event', async () => {
