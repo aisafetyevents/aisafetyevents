@@ -180,8 +180,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sel .n,.sel .day:hover .n{background:var(--pick);color:var(--on-pick);font-weight:500}
 .today.sel .n,.today.sel .day:hover .n{background:var(--blue);color:var(--on-blue);box-shadow:0 0 0 3px var(--pick)}
 .dots{display:flex;gap:3px;height:5px;margin-top:2px}
-.dots i{width:5px;height:5px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--muted)}
-.dots .in{background:var(--blue);box-shadow:none}
+.dots i{width:5px;height:5px;border:1px solid var(--muted);border-radius:50%}
+.dots .in{border:0;background:var(--blue)}
 .past .dots{opacity:.6}
 .legend{display:flex;align-items:center;gap:1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
@@ -215,12 +215,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .when b{display:block;font-weight:400}
 .when .tz{font-size:.75rem;line-height:1rem}
 .row .at .t{display:none}
-.dot{width:8px;height:8px;margin-top:.5rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.dot{width:8px;height:8px;margin-top:.5rem;border:1.5px solid var(--muted);border-radius:50%}
 /* In person has the advantage: a soft blue block, as an event in a calendar has, and its place in full ink. */
 .irl{border-radius:var(--round);background:color-mix(in srgb,var(--pick) 45%,transparent)}
 @media (hover:hover){.irl .row:hover{background:none}.irl:has(.row:hover){background:color-mix(in srgb,var(--pick) 60%,transparent)}}
 .irl+.ev{margin-top:4px}
-.irl .dot{background:var(--blue);box-shadow:none}
+.irl .dot{border:0;background:var(--blue)}
 .irl .name{font-weight:500}
 .ev h4{font:inherit}
 .row span{display:block}
@@ -276,6 +276,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .f label{display:block;margin:0 0 .4rem;font-size:.9375rem;font-weight:500}
 .f label small{color:var(--muted);font-size:inherit;font-weight:400}
 .f input[type="text"],.f input[type="url"],.f input[type="email"],.f input[type="date"]{display:block;appearance:none;-webkit-appearance:none;width:100%;min-width:0;min-height:3.1rem;padding:0 .9rem;border:1px solid var(--line);border-radius:var(--round);background:var(--card)}
+/* Safari sets the date at the top of its box, and in the middle on an iPhone. */
+.f input[type="date"]{display:flex;align-items:center}
+.f input::-webkit-date-and-time-value{margin:0;text-align:left}
 .f input::placeholder{color:var(--muted);opacity:.8}
 #post .panel{margin:0 0 1.1rem;border:1px solid var(--line);border-radius:var(--round);padding:0 1rem}
 .f textarea{display:block;width:100%;min-height:8rem;padding:.7rem .9rem;border:1px solid var(--line);border-radius:var(--round);background:var(--card);color:inherit;font:inherit;letter-spacing:inherit;resize:vertical}
@@ -333,8 +336,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .day:focus-visible{outline-offset:-3px}
   .day .n{width:auto;min-width:1.75rem;height:1.75rem;margin:0 auto .1rem;padding:0 .4rem;border-radius:1rem;font-size:.8125rem}
   .other .n{color:var(--muted)}
-  .chip{flex:none;height:1.375rem;margin-bottom:.125rem;padding:0 .4rem;border-radius:4px;overflow:hidden;color:var(--ink);font-size:.75rem;line-height:1.375rem;text-overflow:ellipsis;white-space:nowrap}
-  .chip::before{content:"";display:inline-block;width:7px;height:7px;margin-right:.35rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted)}
+  /* A name takes a second and a third line where its day has room (nameDays in the script). */
+  .chip{flex:none;position:relative;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;margin-bottom:.125rem;padding:0 .4rem 0 1.15rem;border:solid transparent;border-width:.1875rem 0;border-radius:4px;overflow:hidden;color:var(--ink);font-size:.75rem;line-height:1rem;overflow-wrap:anywhere}
+  .chip::before{content:"";position:absolute;left:.4rem;top:calc(.5rem - 3.5px);box-sizing:border-box;width:7px;height:7px;border:1.5px solid var(--muted);border-radius:50%}
+  .chip.in,.chip.rest{padding-left:.4rem}
   .chip.in{background:var(--pick);color:var(--on-pick);font-weight:500}
   .chip.in::before{display:none}
   .chip.rest{color:var(--muted);font-weight:500}
@@ -1129,6 +1134,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         chip.setAttribute('aria-hidden','true');b.appendChild(chip);
       });
       if(some<evs.length){var rest=el('span','chip rest',some?'+'+(evs.length-some)+' more':plural(evs.length));rest.setAttribute('aria-hidden','true');b.appendChild(rest)}
+      // What is left of the day goes to the names that are cut, a second line for each before a third for any.
+      var spare=b.clientHeight-(2.05+1.5*b.querySelectorAll('.chip').length)*rem;
+      [2,3].forEach(function(lines){Array.prototype.forEach.call(b.querySelectorAll('.chip'),function(chip){
+        if(spare>=rem&&chip.scrollHeight>chip.clientHeight+2){chip.style.webkitLineClamp=lines;spare-=rem}
+      })});
     });
   }
   // How many names fit changes with the window.

@@ -27,7 +27,7 @@
 - One accent, blue, for links, today, the main button, a switch that is on and an in-person event. There is no second color, and no meaning depends on color alone.
 - Light and dark both have to look finished. The choice made on the homepage holds on every page.
 - On a computer Location and Filters are menus: they open right under their own button, and the page behind them does not go dark. A sheet that asks something stands in the middle, and on a phone every sheet comes up from the bottom. Rows in a menu have no lines between them, and the chosen one has a check mark. Closing gives the focus back to the button.
-- The bar of the month on a computer is that of Google Calendar: Today, the arrows, then the month. Today is always there, so nothing moves. The first and last week also show the days of the months beside them, fainter. The schedule starts and ends on the lines of the month and fades out where it goes on.
+- The bar of the month on a computer is that of Google Calendar: Today, the arrows, then the month. Today is always there, so nothing moves. The first and last week also show the days of the months beside them, fainter. The schedule starts and ends on the lines of the month and fades out where it goes on. The name of an event in the month takes up to three lines where its day has room, and the day never shows fewer events for it.
 - One chevron everywhere, with a thin line. Something lights up under a pointer only, so that nothing stays lit after a tap.
 - Text has a contrast of at least 4.5 to 1, also on past days. Controls are 44 pixels high, and 40 where there is a mouse.
 - A place page shows the six busiest cities and keeps the others one tap away, so that the events are in view on a phone.

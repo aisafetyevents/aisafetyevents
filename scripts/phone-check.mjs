@@ -476,6 +476,9 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     must(chips[0] === 'New York Social', `the day does not start with its event in person: ${chips}`);
     must(chips.length - 1 + Number(/^\+(\d+) more$/.exec(chips.at(-1))?.[1]) === 14, `the day does not count its 14 events: ${chips}`);
     must(await day(13).evaluate((b) => b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom), 'a name is cut off at the end of its day');
+    const whole = day(20).locator('.chip').first(); // a long name alone on its day
+    must((await whole.boundingBox()).height > 30, 'a long name does not use the room of its day');
+    must(await page.evaluate(() => [...document.querySelectorAll('#cal .day')].every((b) => !b.querySelector('.chip') || b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom)), 'a name reaches past the end of its day');
     await page.screenshot({ path: `${OUT}/${label}.png` });
     await day(17).locator('.chip', { hasText: 'Three Day Conference' }).click();
     must(await page.locator('#list .ev.open .name').innerText() === 'Three Day Conference', 'a click on an event does not open it');
