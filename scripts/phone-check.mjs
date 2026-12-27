@@ -1,4 +1,4 @@
-// Opens the page at phone size, uses it, and fails when something is broken. Made-up events, so it needs no database,
+// Opens the page at phone size, uses it, and fails when something is broken. Then the month at computer sizes. Made-up events, so it needs no database,
 // key or live site. Nothing is submitted anywhere: requests that leave this machine are blocked.
 //
 //   npm install --no-save playwright@1.49.1 && npx playwright install chromium
@@ -409,6 +409,53 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
       await fits();
     } finally { broken = false; }
   });
+  await context.close();
+}
+
+// On a computer the month fills the window and names its events, and the schedule scrolls beside it.
+for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
+  const label = `computer-${width}`;
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'America/New_York' });
+  await context.route((url) => url.origin !== SITE, (route) => route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  await page.clock.setFixedTime(NOW);
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  const must = (ok, what) => { if (!ok) throw new Error(what); };
+  const day = (n) => page.locator(`[data-day="2027-03-${n}"]`);
+  checks++;
+  try {
+    const busy = Array.from({ length: 12 }, (_, i) => event({ title: `Call ${i + 1}`, start: '2027-03-13', online: true, time: '08:00 ET' }));
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents([...ROWS, ...busy]), placeNames: PLACE_NAMES, orgs: [] } }));
+    await page.goto(`${SITE}/`);
+    await page.locator('#status').waitFor({ state: 'hidden' });
+    const cal = await page.locator('#cal').boundingBox();
+    must(cal.width > width * 0.6, `the month is ${Math.round(cal.width)}px wide in a window of ${width}px`);
+    must(cal.y + cal.height <= height, 'the month does not fit in the window');
+    must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
+    const chips = await day(13).locator('.chip').allInnerTexts();
+    must(chips[0] === 'New York Social', `the day does not start with its event in person: ${chips}`);
+    must(chips.length - 1 + Number(/^\+(\d+) more$/.exec(chips.at(-1))?.[1]) === 14, `the day does not count its 14 events: ${chips}`);
+    must(await day(13).evaluate((b) => b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom), 'a name is cut off at the end of its day');
+    await page.screenshot({ path: `${OUT}/${label}.png` });
+    await day(17).locator('.chip', { hasText: 'Three Day Conference' }).click();
+    must(await page.locator('#list .ev.open .name').innerText() === 'Three Day Conference', 'a click on an event does not open it');
+    must(await page.locator('#list .ev.open .go').isVisible(), 'the opened event has no link');
+    await day(17).locator('.n').click();
+    must(await page.locator('#list .part, #list .grp').count() === 0, 'a second click on the day does not show the month again');
+    await page.locator('#view-list').click();
+    must(await page.locator('#list .ev').first().isVisible(), 'the list is empty');
+    await page.setViewportSize({ width: 800, height });
+    await page.locator('#view-cal').click();
+    must(await page.locator('.chip').count() === 0 && await page.locator('#cal .dots i').count() > 0, 'a narrow window does not go back to dots');
+    await page.setViewportSize({ width, height });
+    await page.locator('.chip').first().waitFor();
+    must(!errors.length, `script error: ${errors[0]}`);
+  } catch (err) {
+    failures.push(`${label}: ${err.message.split('\n')[0]}`);
+    await page.screenshot({ path: `${OUT}/${label}.png` });
+  }
   await context.close();
 }
 
