@@ -114,6 +114,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     .catch(async () => { throw new Error(`expected ${n} events, found ${await page.locator('#list .ev').count()}`); });
   // Nothing may reach past the side of the screen, and an open sheet must be on it.
   const fits = async (sheet) => {
+    await page.waitForLoadState(); // after a tap that opens another page, its heading can be there before its styles
     const wide = await page.evaluate(() => {
       const w = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth <= w) return '';
@@ -497,6 +498,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     const chosen = await paper();
     await page.locator('footer a', { hasText: 'Take action' }).tap();
     await page.locator('h1', { hasText: 'Take action' }).waitFor();
+    await page.waitForLoadState(); // the color comes with the styles
     must(await paper() === chosen, 'light or dark, as chosen on the homepage, is lost on another page');
     await page.evaluate(() => { localStorage.removeItem('aise-theme'); delete document.documentElement.dataset.theme; });
     must(await page.locator('h2').first().innerText() === 'USA', 'USA is not the first country');
