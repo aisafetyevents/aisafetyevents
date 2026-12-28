@@ -58,6 +58,15 @@ test('an event people can also join online gets marked so by the organizer\'s ca
   assert.deepEqual(set({}, row, ['luma.com/37s6mwv8', 'luma.com/37s6mwv8']), [], 'a page with several dates');
 });
 
+test('a hand-checked event can say that people can also join online', () => {
+  const row = stored(leeds('2027-01-09'));
+  const set = (extra, x = row) => corrections(leeds('2027-01-09', { online: true, ...extra }), { checked: true }, [x]).fixes.map((f) => f.set);
+  assert.deepEqual(set({}), [{ online: true }]);
+  assert.deepEqual(set({ online: false }), [], 'checked as in person only');
+  assert.deepEqual(set({ city: '', country: '' }), [], 'online only is not both');
+  assert.ok(!set({}, { ...row, url: 'https://luma.com/another1' }).some((s) => 'online' in s), 'another page');
+});
+
 test('the organizer\'s page and time replace those of a listing site', () => {
   const talk = (extra) => normalize({ title: 'Pause Is All You Need', start: '2027-01-12', city: 'Augsburg', country: 'Germany', source: 'PauseAI Deutschland', ...extra });
   const now = talk({ url: 'https://luma.com/tgjum4xt', time: '18:10–20:00 CET' });
