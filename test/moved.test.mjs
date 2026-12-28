@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { corrections, normalize } from '../lib/normalize.js';
+import { checkedTwin, corrections, normalize } from '../lib/normalize.js';
 import { claim, dateWarning, datesTable, leftBehind, openDates, undisputed, unreported } from '../lib/moved.js';
 import { reportDates } from '../pipeline/report-health.mjs';
 import { mark } from '../pipeline/github.mjs';
@@ -157,4 +157,16 @@ test('a date to check opens an issue, a new one adds a comment, and the issue cl
   assert.match(log.splice(0)[1], /is on 2027-04-17, but: 2027-03-20 \(Feed\)/);
   await reportDates({ at, dates: [] }, github);
   assert.deepEqual(log, ['close']);
+});
+
+test('an event on the organizer\'s own website moves when a person writes down the old day', () => {
+  const sprint = (start, extra) => normalize({ title: 'Evals Research Sprint', start, end: start, online: true, url: 'https://ai-plans.com/event/evals-sprint', ...extra });
+  const old = stored(sprint('2027-01-08'));
+  const now = sprint('2027-01-23', { time: '16:00 UTC' });
+  assert.deepEqual(corrections(now, { checked: true, was: '2027-01-08' }, [old]).fixes, [{ row: old, set: { start: '2027-01-23', end: '2027-01-23', time: '16:00 UTC' } }]);
+  assert.deepEqual(corrections(now, { checked: true }, [old]).fixes, [], 'nobody wrote it down');
+  assert.deepEqual(corrections(now, { checked: true, was: '2027-01-08' }, [stored(now), old]), { fixes: [], drop: [] }, 'moved already');
+  const row = { ...stored(now), was: '2027-01-08' };
+  assert.equal(checkedTwin(sprint('2027-01-08'), [row]), row, 'a list that still has the old day adds no second row');
+  assert.equal(checkedTwin(sprint('2027-01-15'), [row]), null);
 });

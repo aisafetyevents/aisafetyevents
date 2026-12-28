@@ -6,6 +6,8 @@ import { placeIn, placeOf, zoneAt } from '../lib/geo.js';
 import { aboutSafety, daysIn, guessType, keyOf, readFeed, readPage, whereIs } from '../pipeline/plain.mjs';
 import { usable } from '../pipeline/about.mjs';
 import { reportReading } from '../pipeline/report-health.mjs';
+import { fromSource } from '../pipeline/extract.mjs';
+import { accepts } from '../lib/llm.js';
 import { typeName } from '../lib/type.js';
 
 const today = '2026-12-28';
@@ -81,6 +83,7 @@ test('an event that nobody can place is asked about, once it has an answer it is
   assert.deepEqual([placed.unsure, placed.city, placed.time, placed.relevant], ['', 'Berlin', '19:00–21:00 CET', true]);
   const skipped = answer({ skip: 'a private party' });
   assert.deepEqual([skipped.relevant, skipped.reason], [false, 'a private party']);
+  assert.equal(accepts({ ...skipped, ...fromSource(skipped, { all: true }) }), false, 'also from a calendar that is trusted as a whole');
 });
 
 test('an event on the site keeps the place it has there', () => {

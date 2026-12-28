@@ -112,7 +112,7 @@ export function readFeed(src, refs, { rows = [], answers = {}, today }) {
       const tz = place && zoneAt(place);
       if (tz) event.tz = tz;
     }
-    if (decided) Object.assign(event, said.skip ? { relevant: false, reason: said.skip } : { ...said, relevant: true }, { unsure: '' });
+    if (decided) Object.assign(event, said.skip ? { relevant: false, skipped: true, reason: said.skip } : { ...said, relevant: true }, { unsure: '' });
     return applyFeedTimes(event, new Map([[ref, r]])).map((e) => {
       const twin = !own.length && !decided && e.relevant && !host && rows.find((x) => x.start === e.start && alike(x.title, e.title) && plain(`${x.city} ${x.country}`) !== plain(`${e.city} ${e.country}`));
       return { ...e, key, location: r.location, ...(twin && { unsure: [e.unsure, `is it the same as ${twin.id}?`].filter(Boolean).join(' ') }) };

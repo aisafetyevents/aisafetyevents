@@ -71,7 +71,7 @@
   "c792449268": {"day": "2027-05-14", "skip": "on the site already, or not about AI safety"},
   "fe0a581de9": {"day": "2027-05-14", "skip": "on the site already, or not about AI safety"},
   "47cf48ba48": {"day": "2027-05-20", "skip": "a past series of talks, listed without the year"},
-  "fd3d52a055": {"day": "2027-05-21", "format": "in person", "city": "London", "country": "UK", "type": "Conference"},
+  "fd3d52a055": {"day": "2027-05-21", "skip": "in data/found.json, because the feed gives 5 in the morning"},
   "1f01fe37e4": {"day": "2027-05-24", "skip": "past, listed without the year"},
   "4fa311621d": {"day": "2027-05-27", "skip": "a past series of talks, listed without the year"},
   "6a944cf571": {"day": "2027-06-08", "skip": "on the site already, or a trade conference without a clear link to AI safety"},

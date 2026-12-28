@@ -386,7 +386,7 @@ function offsetZone({ ms, day, clock }) {
 // What sources.json says about all events of a source. "all": the calendar is about AI safety only, so the model does not
 // choose among its events. "strict": a general list, where an event needs a clear link to AI safety. "city" and "country": where people meet when an event does not give its place yet.
 export function fromSource(r, src) {
-  const set = src.all ? { relevant: true, confidence: 1 } : src.strict ? { strict: true } : {};
+  const set = src.all && !r.skipped ? { relevant: true, confidence: 1 } : src.strict ? { strict: true } : {};
   if (src.city && r.format === 'in person' && !r.city) Object.assign(set, { city: src.city, country: src.country || '' });
   return set;
 }
