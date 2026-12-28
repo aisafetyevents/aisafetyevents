@@ -187,6 +187,35 @@ test('an evening in the Americas is not over while it is on', () => {
   assert.ok(answer({ event: e.id }, [e], Date.parse('2027-03-14T00:00:00Z')).body.includes('is over'));
 });
 
+test('a date that is over or cancelled leads to the next one, and one still to come names up to three later ones', () => {
+  const on = (start, x) => make({ ...berlin, start, end: start, id: `${start}-reading-group`, ...x });
+  const dates = ['2027-03-03', '2027-03-12', '2027-03-19', '2027-03-26', '2027-04-02', '2027-04-09'].map((d) => on(d));
+  const page = (id, events = dates) => get({ event: id }, events).body;
+  const go = (body) => body.match(/<a class="go" href="([^"]+)"/)?.[1];
+  const later = (body) => [...(body.match(/<dd class="later">.*?<\/dd>/)?.[0] || '').matchAll(/href="\/event\/(.{10})/g)].map((m) => m[1]);
+
+  const over = page(dates[0].id);
+  assert.equal(go(over), eventPath(dates[1]));
+  assert.ok(over.includes('Friday, 12 March 2027') && over.includes('href="https://example.org/x"'), 'the date, and still the way to the organizer');
+  assert.deepEqual(later(over), []); // the button is enough
+  assert.equal(go(page(dates[1].id)), 'https://example.org/x');
+  assert.deepEqual(later(page(dates[1].id)), ['2027-03-19', '2027-03-26', '2027-04-02']);
+  assert.deepEqual(later(page(dates[5].id)), []);
+
+  const off = { title: 'Cancelled: Reading Group' };
+  assert.equal(go(page(dates[1].id, [on('2027-03-12', off), dates[2]])), eventPath(dates[2]));
+  assert.equal(go(page(dates[0].id, [dates[0], on('2027-03-12', off), dates[2]])), eventPath(dates[2]), 'never to a cancelled date');
+  assert.equal(go(page(dates[0].id, [dates[0], on('2027-03-05')])), 'https://example.org/x', 'nor to one that is over too');
+
+  // The name alone does not make two events one.
+  for (const x of [{ title: 'Reading Group for Beginners' }, { city: 'Munich' }, { city: '', country: '', online: true }, { host: 'AI Safety Hamburg' }, { via: 'post' }]) {
+    assert.deepEqual(later(page(dates[1].id, [dates[1], on('2027-03-19', { id: 'other', ...x })])), [], JSON.stringify(x));
+  }
+  const nobody = { host: '', org: 'Other' };
+  const two = (a, b) => later(page('a', [on('2027-03-12', { id: 'a', ...nobody, source: a }), on('2027-03-19', { ...nobody, source: b })])).length;
+  assert.deepEqual([two('One list', 'One list'), two('One list', 'Another list')], [1, 0]);
+});
+
 test('every address in the sitemap opens, with the events in this repository', () => {
   const read = (f) => { const d = JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url))); return d.events || d; };
   const rows = [...read('seed.json'), ...read('found.json')].map((e) => normalize(e, { via: 'auto', source: e.source || 'x' })).filter(Boolean);

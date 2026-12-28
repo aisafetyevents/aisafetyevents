@@ -25,6 +25,9 @@ h2{margin:1.75rem 0 .5rem;font-size:1rem;font-weight:500}
 .note{margin:0 0 .5rem;color:var(--muted);font-weight:500}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem 1.1rem}
 dt{color:var(--muted)}
+.later{margin:-.2rem 0} /* the dates stand as far apart as the rows, with no gap between them for a finger to miss */
+.later a{display:block;padding:.2rem 0}
+.later a:hover{text-decoration:underline;text-underline-offset:.18em}
 .acts{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0 0;font-size:.875rem}
 .acts a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.35rem 1.15rem;border-radius:8px;border:1px solid var(--line);color:var(--ink);font-weight:500}
 .acts a:hover,.places a:hover{background:var(--fill)}

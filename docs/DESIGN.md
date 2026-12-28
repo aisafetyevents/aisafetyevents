@@ -30,6 +30,7 @@
 - The bar of the month on a computer is that of Google Calendar: Today, the arrows, then the month. Today is always there, so nothing moves. The first and last week also show the days of the months beside them, fainter. The schedule starts and ends on the lines of the month and fades out where it goes on. The name of an event in the month takes up to three lines where its day has room, and the day never shows fewer events for it.
 - One chevron everywhere, with a thin line. Something lights up under a pointer only, so that nothing stays lit after a tap.
 - Text has a contrast of at least 4.5 to 1, also on past days. Controls are 44 pixels high, and 40 where there is a mouse.
+- The page of a date that is over or cancelled has the next date of that event as its main button. The page of one still to come names up to three later dates under its facts.
 - A place page shows the six busiest cities and keeps the others one tap away, so that the events are in view on a phone.
 - System fonts, no frameworks, no build step, and no scripts from other sites.
 - Everything works with a keyboard and has a name a screen reader can say. Motion stops for people who turned it off.
