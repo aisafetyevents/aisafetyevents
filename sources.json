@@ -245,7 +245,9 @@
     { "name": "PauseAI Danmark", "url": "https://luma.com/rpnn6exp", "kind": "luma", "home": "Europe/Copenhagen", "all": true },
     { "name": "Meridian Cambridge (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-9g3XobYvEuNb133", "kind": "ics", "home": "Europe/London" },
     { "name": "AI Safety Readings, University of Southern Denmark", "url": "https://aisilab.github.io/ai-safety-readings/", "kind": "html", "tz": "Europe/Copenhagen" },
-    { "name": "HPI AI Safety Initiative, Potsdam (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-I13utRBWkGlBmV4", "kind": "ics", "home": "Europe/Berlin", "all": true }
+    { "name": "HPI AI Safety Initiative, Potsdam (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-I13utRBWkGlBmV4", "kind": "ics", "home": "Europe/Berlin", "all": true },
+    { "name": "AI Safety Awareness Group Lexington, Massachusetts (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-lexington/events/ical/", "kind": "ics", "home": "America/New_York", "all": true },
+    { "name": "AI Safety Awareness Group Claremont, California (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-claremont/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true }
   ],
   "skip": [
     { "url": "https://docs.google.com/forms/d/e/1FAIpQLSfS3pqan0ppbe-OS3OY4PzyRKkv5rxv6_xX_QS7C3xDAJ-Mvw/viewform", "why": "AI, Power and Cooperation, a winter residency at Hostačov: the organizer said 4 January to 7 February 2027, AISafety.com says 31 January since 26 December. Take this line out once the date is confirmed, see #143" },
