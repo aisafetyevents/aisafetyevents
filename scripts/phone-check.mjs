@@ -75,7 +75,7 @@ const server = createServer(async (req, res) => {
   }
   const link = SHORT.exec(pathname);
   if (link) return res.writeHead(307, { location: `/?endorsedBy=${link[1]}` }).end();
-  if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime()));
+  if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime(), Object.fromEntries(searchParams)));
   try {
     const file = pathname.slice(1);
     if (!/^[a-z-]+\.(js|css|png|ico)$/.test(file)) throw new Error('not a file of the page');
@@ -500,6 +500,9 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await open('/stair');
     await count(1);
     await shows('Weekly Online Call');
+    // The Share button of a phone's browser takes the address in such a tag, where there is one, and not the one on the screen.
+    must(await page.locator('link[rel=canonical], meta[property="og:url"]').count() === 0, 'a phone would share another address than that of this view');
+    must(await page.locator('meta[property="og:title"]').getAttribute('content') === 'AI safety events endorsed by Stop The AI Race', 'the preview does not say what was shared');
     await fits();
   });
   await step('unknown short link', async () => {

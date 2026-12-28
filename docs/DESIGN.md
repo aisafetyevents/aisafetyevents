@@ -13,7 +13,7 @@
 7. **In person comes first.** Within a day, events in person always stand above online ones, whatever the time, and they look the stronger of the two: a soft blue block, a solid dot, a medium title and the place in full ink. Online is a plain row with a hollow dot (Michael, 26 December 2026). "In person" means where the visitor is looking.
    With a place chosen, the month and each month of the list have three parts: in person, online from groups in this region, and online worldwide. The region of an online event is that of the group behind it, read from the group's name (`groupPlaces` in `lib/geo.js`). Where that is not known, the event is worldwide. In Filters, each of the two online parts has its own switch while a place is chosen; both start on (Michael, 27 December 2026).
 8. **Plain words.** Short labels, sentence case, no slogans and no filler. An empty or failed page says what happened and what to do.
-9. **Every view is a link.** Location, filters and view are in the address, and each event, place and organizer has a page, so that people can share what they see.
+9. **Every view is a link.** Location, filters and view are in the address, and each event, place and organizer has a page, so that people can share what they see. The preview of a link in a chat names the view.
 
 ## Details to keep
 
