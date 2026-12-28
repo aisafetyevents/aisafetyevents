@@ -1276,6 +1276,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var d=toDate(key);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render();
     $('cal-panel').scrollIntoView({block:'center'});
   }
+  // The current month always shows two weeks from today, so that its last days do not look empty. These are the events after its end.
+  function runsOn(today,last){
+    var d=toDate(today);d.setDate(d.getDate()+13);var until=ymd(d);
+    return state.events.filter(function(e){return pass(e)&&e.start>last&&e.start<=until}).sort(byStart);
+  }
   // With a place chosen, a month can be all online events, and the list can begin with many. The next event there then comes first.
   function isOn(e){return isHere(e)&&!/^cancelled:/i.test(e.title)}
   function addNext(up,shown,today,month){
@@ -1299,7 +1304,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('cal-panel').hidden=state.view!=='cal';$('cols').classList.toggle('listed',state.view!=='cal');
     if(state.view==='cal')renderCal(today);
 
-    var shown,mode,month=bounds(state.y,state.m),earlier=[];
+    var shown,mode,month=bounds(state.y,state.m),earlier=[],later=[];
     if(state.sel){
       mode='day';
       shown=state.events.filter(function(e){return pass(e)&&e.start<=state.sel&&e.end>=state.sel}).sort(byStart);
@@ -1309,11 +1314,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       if(month.first<=today&&today<=month.last){
         earlier=shown.filter(function(e){return e.end<today});
         if(!state.earlier)shown=shown.filter(function(e){return e.end>=today});
+        later=runsOn(today,month.last);shown=shown.concat(later);
       }
     }else{mode='list';shown=up.filter(function(e){return pass(e)})}
 
     var list=$('list');list.replaceChildren();$('agenda').scrollTop=0;
-    if(mode!=='day')addNext(up,shown,today,mode==='month'?month:null);
+    // An event of the next month that is on the page anyway is announced as in the list, only when many stand before it.
+    if(mode!=='day')addNext(up,shown,today,mode==='month'&&!later.some(isOn)?month:null);
     if(mode==='day'){
       var name=dayName(state.sel,today);
       if(shown.length){
@@ -1348,11 +1355,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         if(mode==='month'&&day<month.first)day=month.first;
         if(day>e.start&&!isOnNow(e)){running.push(e);return}
         days[e.id]=day;
-        var key=mode==='month'?'':day.slice(0,7),last=months[months.length-1];
+        var key=mode==='month'&&day<=month.last?'':day.slice(0,7),last=months[months.length-1];
         if(!last||last.key!==key)months.push(last={key:key,events:[]});
         last.events.push(e);
       });
-      // The calendar already names its month. The list runs through many, and each has its parts.
+      // The calendar already names its month. What comes after it, and each month of the list, has its name and its parts.
       months.forEach(function(m){
         if(m.key)$('list').appendChild(el('h2','month-head',monthLabel(+m.key.slice(0,4),+m.key.slice(5)-1)));
         partsOf(m.events).forEach(function(part){
