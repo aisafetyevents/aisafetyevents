@@ -10,7 +10,7 @@ import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } fro
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
 import { describe, plain, usable } from './about.mjs';
-import { readFeed, readPage } from './plain.mjs';
+import { quote, readFeed, readPage } from './plain.mjs';
 
 const dry = process.argv.includes('--dry');
 const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto = publish, review = pending queue
@@ -177,8 +177,8 @@ for (const [i, src] of cfg.sources.entries()) {
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
       if (r.unsure) {
         // A series asks once.
-        if (!toRead.events.some((x) => x.key === r.key)) toRead.events.push({ key: r.key, source: src.name, title: e.title, start: e.start, end: e.end, url: e.url, location: r.location, ask: r.unsure, text: plain(r.text).slice(0, 300) });
-        console.log(`  ask  ${e.start} ${e.title}: ${r.unsure} (${r.location || 'no address'}, ${e.url}) | ${r.key} | ${plain(r.text).slice(0, 300)}`);
+        if (!toRead.events.some((x) => x.key === r.key)) toRead.events.push({ key: r.key, source: src.name, title: e.title, start: e.start, end: e.end, url: e.url, location: r.location, ask: r.unsure, text: quote(r.text).slice(0, 300) });
+        console.log(`  ask  ${e.start} ${e.title}: ${r.unsure} (${r.location || 'no address'}, ${e.url}) | ${r.key} | ${quote(r.text).slice(0, 300)}`);
         stats.skipped++;
         continue;
       }
@@ -232,7 +232,7 @@ try {
   }
   const first = new Set();
   for (const row of existing.filter((x) => x.status === 'published' && x.about == null && x.via === 'auto' && x.id && !isCancelled(x.title))) {
-    const text = plain(texts.get(row));
+    const text = quote(texts.get(row));
     if (first.has(row.title)) continue; // one text for a series
     first.add(row.title);
     toRead.describe.push({ id: row.id, title: row.title, start: row.start, url: row.url, text: text.length < 80 ? '' : text.slice(0, 700) });

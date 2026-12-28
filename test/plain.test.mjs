@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { placeIn, placeOf, zoneAt } from '../lib/geo.js';
-import { aboutSafety, daysIn, guessType, keyOf, readFeed, readPage, whereIs } from '../pipeline/plain.mjs';
+import { aboutSafety, daysIn, guessType, quote, readFeed, readPage, whereIs } from '../pipeline/plain.mjs';
 import { usable } from '../pipeline/about.mjs';
 import { reportReading } from '../pipeline/report-health.mjs';
 import { fromSource } from '../pipeline/extract.mjs';
@@ -142,4 +142,8 @@ test('what Claude decided can be read by the run', () => {
     if (x.type) assert.equal(typeName(x.type), x.type, key);
   }
   for (const [id, text] of Object.entries(json('../data/about.json').about)) assert.ok(id && (text === '' || usable(text, text) === text), id);
+});
+
+test('phone numbers and email addresses stay out of the public log and issue', () => {
+  assert.equal(quote('call +1 (608) 555-0185 or 608-555-0185, mail a.b@c.example. Room 62-250, 10623 Berlin, 2027-01-12'), 'call [phone] or [phone], mail [email] Room 62-250, 10623 Berlin, 2027-01-12');
 });
