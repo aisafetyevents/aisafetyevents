@@ -36,6 +36,9 @@ const ROWS = [
   event({ title: 'International Workshop on Interpretability, Evaluations, Control and Governance of Advanced Artificial Intelligence Systems', start: '2027-03-20', city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch', country: 'UK', time: '09:00-17:30 GMT', type: 'Workshop', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft', cost: 'Sliding scale, 10 to 150 GBP', applyBy: '2027-03-15' }),
   event({ title: 'Follow-up Evening', start: '2027-03-25', city: 'Paris', country: 'France', time: '19:00 CET', organizer: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft' }),
 ];
+// A meeting that repeats. Only the pages of events know it, so that the numbers of the other steps stay as they are.
+const REPEATS = ['2027-03-03', '2027-03-17', '2027-03-24', '2027-03-31', '2027-04-07']
+  .map((start) => event({ title: 'Weekly Evening of the Reading Group', start, city: 'Berlin', country: 'Germany', time: '18:30 CET', organizer: 'AI Safety Berlin' }));
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon' };
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
@@ -66,7 +69,7 @@ const server = createServer(async (req, res) => {
   const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
-    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(ROWS), NOW.getTime());
+    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(own[1] === 'event' ? [...ROWS, ...REPEATS] : ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
   if (pathname === '/action' || pathname === '/developers') {
@@ -478,6 +481,17 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.goto(`${SITE}/event/2027-03-12-berlin-reading-group`);
     await page.locator('.about', { hasText: 'a recent paper on AI control' }).waitFor();
     await fits();
+  });
+  await step('repeating event', async () => {
+    await page.goto(`${SITE}/event/2027-03-03-weekly-evening-of-the-reading-group`);
+    must((await page.locator('.go').allInnerTexts()).join() === 'Next date: Wednesday, March 17, 2027', 'the page of a date that is over does not lead to the next one');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-date-over-whole.png`, fullPage: true });
+    await page.locator('.go').tap();
+    await page.locator('dd', { hasText: 'Wednesday, March 17, 2027' }).waitFor();
+    must((await page.locator('.later a').allInnerTexts()).join('; ') === 'Wednesday, March 24, 2027; Wednesday, March 31, 2027; Wednesday, April 7, 2027', 'the later dates are not there');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-later-dates-whole.png`, fullPage: true });
   });
   await step('developers', async () => {
     await page.goto(`${SITE}/developers`);
