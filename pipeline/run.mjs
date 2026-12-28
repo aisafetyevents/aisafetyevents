@@ -81,12 +81,6 @@ for (const [i, src] of cfg.sources.entries()) {
     const site = { rows: existing, answers, today };
     const web = given || content.refs ? null : readPage(src, content.lines ? content.lines.join('\n') : content, site);
     const raw = given || (web ? [] : readFeed(src, content.refs, site));
-    if (dry && !given && content.refs) for (const g of readFeed(src, content.refs, { ...site, rows: [] })) { // TEMP compare
-      const x = existing.find((y) => [eventPage(g.url), eventPage(g.idUrl)].filter(Boolean).includes(eventPage(y.url)) && (y.start === g.start || !g.start || Math.abs(Date.parse(y.start) - Date.parse(g.start)) <= 864e5));
-      const e = x && normalize({ ...g, source: src.name }, { base: src.url });
-      if (x && !e) console.log(`  CMP none ${g.title}`);
-      if (e) console.log(`  CMP ${e.unsure || g.unsure ? 'unsure' : 'sure'} ${JSON.stringify([src.name, e.title, [x.start, e.start], [x.time, e.time], [x.online ? (x.city ? 'h' : 'o') : 'p', e.online ? (e.city ? 'h' : 'o') : 'p'], [x.city, e.city], [x.country, e.country], [x.type, e.type], g.unsure, g.location, g.relevant])}`);
-    }
     if (web?.open.length) toRead.pages.push({ source: src.name, url: src.url, strict: Boolean(src.strict), days: web.open });
     seen.problems.push(...(content.problems || []));
     if (report.unanswered?.length) seen.problems.push(`${report.unanswered.length} not judged: ${report.unanswered.slice(0, 5).join('; ')}`);
@@ -184,7 +178,7 @@ for (const [i, src] of cfg.sources.entries()) {
       if (r.unsure) {
         // A series asks once.
         if (!toRead.events.some((x) => x.key === r.key)) toRead.events.push({ key: r.key, source: src.name, title: e.title, start: e.start, end: e.end, url: e.url, location: r.location, ask: r.unsure, text: plain(r.text).slice(0, 300) });
-        console.log(`  ask  ${e.start} ${e.title}: ${r.unsure} (${r.location || 'no address'}, ${e.url})`);
+        console.log(`  ask  ${e.start} ${e.title}: ${r.unsure} (${r.location || 'no address'}, ${e.url}) | ${r.key} | ${plain(r.text).slice(0, 300)}`);
         stats.skipped++;
         continue;
       }
@@ -274,6 +268,7 @@ if (!dry) {
 }
 stats.toRead = { events: toRead.events.length, pages: toRead.pages.length, days: toRead.pages.flatMap((x) => x.days).length, describe: toRead.describe.length };
 for (const x of toRead.pages) for (const d of x.days) console.log(`  read ${x.source} | ${d.key} | ${d.day} | ${d.text}`);
+for (const x of toRead.describe) console.log(`  text ${x.id} | ${x.title} | ${x.text}`);
 console.log('\nRun summary\n' + JSON.stringify({ ...stats, health: undefined }, null, 2));
 if (process.env.GITHUB_ACTIONS) for (const line of [...healthWarnings(health), ...stats.dates.map(dateWarning)]) console.log(line);
 if (process.env.HEALTH_FILE) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health, dates: stats.dates, reading: toRead }, null, 1));

@@ -3,7 +3,7 @@
 // A calendar feed already gives the title, the day, the time and the link of each event. What a person still has to add is where
 // it is, whether people can join online, what kind of event it is and whether it is about AI safety. Code answers that where the
 // feed, the title or the group says it plainly. Everything else is "unsure": it is never published, and goes to the list
-// that Claude reads four times a day (pipeline/report-reading.mjs).
+// that Claude reads four times a day (pipeline/report-health.mjs).
 //
 // A web page has no such fields. There, code only looks for days that the site does not have an event of that page for.
 import { createHash } from 'node:crypto';
@@ -46,6 +46,7 @@ export function whereIs({ title, text, location, format }, src) {
   if (format === 'online') return { format, city: '', country: '', tz: '' };
   if (at) {
     const place = there(at);
+    if (!both && /\b(online|virtual|webinar)\b/i.test(title)) return { ...place, unsure: 'online, or at that address?' };
     return place.tz ? place : { ...place, unsure: 'in which time zone is it?' };
   }
   const address = String(location || '').trim();
@@ -64,6 +65,7 @@ const GUESS = [
   ['Fellowship', /\b(fellowship|residency|mentorship program(me)?)\b/i], ['Course', /\b(course|bootcamp|boot camp|summer school|winter school|intensive|curriculum)\b/i],
   ['Conference', /\b(conference|summit|symposium|unconference|congress)\b/i],
   ['Action', /\b(flyer\w*|leaflet\w*|canvass\w*|tabling|lobby\w*|call squad|call congress|phone ?bank\w*|public comment|call-in|write to your)\b/i],
+  ['Talk', /\b(lunch|expert|guest) talk\b/i],
   ['Meetup', /\b(co-?working|meet-?up|reading (group|club)|book club|discussion|social|stammtisch|dinner|drinks|picnic|coffee|lunch|call|meeting|hangout|orientation|get-together|treffen|möte)\b/i],
   ['Workshop', /\b(workshop|seminar|training|tutorial|hands-on)\b/i],
   ['Talk', /\b(talk(?! to)|lecture|panel|webinar|q&a|speaker|fireside|screening|film|debate|presentation|info session|keynote|interview|vortrag|with (dr|prof)\b)/i],
@@ -91,7 +93,8 @@ export function readFeed(src, refs, { rows = [], answers = {}, today }) {
     const key = keyOf(src.name, r.title, eventPage(r.url) || r.location);
     const pages = [eventPage(r.url), eventPage(r.idUrl)].filter(Boolean);
     const own = pages.length ? rows.filter((x) => pages.includes(eventPage(x.url))) : [];
-    const said = answers[key];
+    const { day: _, ...said } = answers[key] || {};
+    const decided = Object.keys(said).length > 0;
     const judged = own.length ? { relevant: true } : aboutSafety(r, src);
     let where;
     if (own.length) {
@@ -104,14 +107,14 @@ export function readFeed(src, refs, { rows = [], answers = {}, today }) {
     if (known && where.unsure === 'in which time zone is it?') delete where.unsure;
     const event = { ref, title: r.title, url: r.url, type: guessType(r), organizer: r.host || host, cost: '', applyBy: r.applyBy || '', confidence: 1, ...judged, ...where };
     event.unsure = [judged.unsure, where.unsure].filter(Boolean).join(' ');
-    if (said?.city) {
+    if (said.city) {
       const place = placeOf(said.city, said.country);
       const tz = place && zoneAt(place);
       if (tz) event.tz = tz;
     }
-    if (said) Object.assign(event, said.skip ? { relevant: false, reason: said.skip } : { ...said, relevant: true }, { unsure: '' });
+    if (decided) Object.assign(event, said.skip ? { relevant: false, reason: said.skip } : { ...said, relevant: true }, { unsure: '' });
     return applyFeedTimes(event, new Map([[ref, r]])).map((e) => {
-      const twin = !own.length && !said && e.relevant && !host && rows.find((x) => x.start === e.start && alike(x.title, e.title) && plain(`${x.city} ${x.country}`) !== plain(`${e.city} ${e.country}`));
+      const twin = !own.length && !decided && e.relevant && !host && rows.find((x) => x.start === e.start && alike(x.title, e.title) && plain(`${x.city} ${x.country}`) !== plain(`${e.city} ${e.country}`));
       return { ...e, key, location: r.location, ...(twin && { unsure: [e.unsure, `is it the same as ${twin.id}?`].filter(Boolean).join(' ') }) };
     });
   });
@@ -144,11 +147,18 @@ const DATES = new RegExp([
 
 const iso = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return m >= 1 && m <= 12 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : ''; };
 
+const WEEKDAY = /(?:^|\P{L})(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?,? $/iu;
+const WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+// Days that are about something else than an event.
+const NO_EVENT = /(updated|verified|early bird|deadline|closes|closed)( ends| on|,|:)? ?$/i;
+
 // Every day from today on that a text names: [{ day, at, end }]. A date without a year is the next one, and only within five months:
-// further away it is more likely one of last year.
-export function daysIn(text, today) {
+// further away it is more likely one of last year. It is a past one when its weekday does not fit, when it is marked so, or when
+// the same date stands close by with a past year. years: only dates with a year count, for a page that lists past events without.
+export function daysIn(text, today, { years = false } = {}) {
   const year = Number(today.slice(0, 4));
   const out = [];
+  const past = []; // [{ date: "03-25", at }]
   for (const m of text.matchAll(DATES)) {
     const [, y1, m1, d1, n2, d2, y2, d3, n3, y3, d4, m4, y4] = m;
     const month = Number(m1 || m4) || MONTHS.get((n2 || n3).toLowerCase());
@@ -156,10 +166,19 @@ export function daysIn(text, today) {
     const said = Number(y1 || y2 || y3 || y4);
     let day = iso(said || year, month, date);
     if (!said && day && day < today) day = iso(year + 1, month, date);
+    if (said && day && day < today) past.push({ date: day.slice(5), at: m.index });
+    const before = text.slice(Math.max(0, m.index - 24), m.index);
+    if (NO_EVENT.test(before)) continue;
+    if (!said && day) {
+      const weekday = before.match(WEEKDAY)?.[1].toLowerCase();
+      const gone = /^\W*past\b/i.test(text.slice(m.index + m[0].length)) || (weekday && WEEK[new Date(day).getUTCDay()] !== weekday);
+      if (gone) past.push({ date: day.slice(5), at: m.index });
+      if (gone || years) continue;
+    }
     if (!day || day < today || (!said && Date.parse(day) - Date.parse(today) > 150 * 864e5) || Number(day.slice(0, 4)) > year + 2) continue;
-    out.push({ day, at: m.index, end: m.index + m[0].length });
+    out.push({ day, at: m.index, end: m.index + m[0].length, ...(!said && { bare: true }) });
   }
-  return out;
+  return out.filter((d) => !d.bare || !past.some((p) => p.date === d.day.slice(5) && Math.abs(p.at - d.at) < 400));
 }
 
 const AROUND = 220;
@@ -172,7 +191,7 @@ export function readPage(src, content, { rows = [], answers = {}, today }) {
   const days = new Set();
   const open = new Map();
   let last = null;
-  for (const { day, at, end } of daysIn(text, today)) {
+  for (const { day, at, end } of daysIn(text, today, src)) {
     const piece = text.slice(Math.max(0, at - AROUND), end + AROUND);
     if (src.strict && !(SAFETY.test(piece) || NEAR_AI.test(piece))) continue;
     const words = new Set(tokens(piece));
