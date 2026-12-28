@@ -188,6 +188,7 @@ for (const [i, src] of cfg.sources.entries()) {
         stats.skipped++;
         continue;
       }
+      if (dry && r.location) console.log(`  at   ${e.title}: ${r.location}`);
       const status = mode === 'review' ? 'pending' : 'published';
       e.id = freeId(e, [...existing, ...rejected]);
       if (!dry && !(await insertEvent(e, status))) {

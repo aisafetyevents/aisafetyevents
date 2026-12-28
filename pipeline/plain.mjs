@@ -30,6 +30,9 @@ export function aboutSafety({ title, text }, src) {
   return /AI Safety|PauseAI|ControlAI|Alignment/i.test(src.name) && AI.test(words) ? { relevant: true } : { relevant: true, unsure: 'is it about AI safety?' };
 }
 
+// On a page of a general list, the words that make a day worth a look.
+const NEAR_AI = /\b(responsible|trustworthy|ethical|safe) AI\b|\bAI (ethics|standards|regulation|act)\b|\bethics of AI\b/i;
+
 const LINK = /zoom|google meet|meet\.google|teams\.microsoft|\bdiscord\b|jitsi|youtube|^https?:|\b(online|virtual|webinar|remote)\b/i;
 const CALL = /\b(online|virtual|webinar|zoom|livestream|(mass|onboarding|weekly|monthly|team|member|members|squad|video|phone|country|community|national|regional|global) (call|calls)|all-hands|call squad|calls?)\b/i;
 const CALL_TEXT = /\b(on|via|over|by|through|join|the) (zoom|google meet|discord|jitsi|microsoft teams|teams)\b|zoom (call|link|meeting)|google meet|\b(online|virtual) (event|meeting|session|call|talk|workshop|course|reading|discussion|meetup)|(held|takes place|meet|happening|hosted|join us) (entirely |fully |completely )?(online|virtually)|100% online/i;
@@ -63,12 +66,20 @@ const GUESS = [
   ['Action', /\b(flyer\w*|leaflet\w*|canvass\w*|tabling|lobby\w*|call squad|call congress|phone ?bank\w*|public comment|call-in|write to your)\b/i],
   ['Meetup', /\b(co-?working|meet-?up|reading (group|club)|book club|discussion|social|stammtisch|dinner|drinks|picnic|coffee|lunch|call|meeting|hangout|orientation|get-together|treffen|möte)\b/i],
   ['Workshop', /\b(workshop|seminar|training|tutorial|hands-on)\b/i],
-  ['Talk', /\b(talk|lecture|panel|webinar|q&a|speaker|fireside|screening|film|debate|presentation|info session|keynote|interview|vortrag|with (dr|prof)\b)/i],
+  ['Talk', /\b(talk(?! to)|lecture|panel|webinar|q&a|speaker|fireside|screening|film|debate|presentation|info session|keynote|interview|vortrag|with (dr|prof)\b)/i],
 ];
 const OTHER_WORDS = { hackathon: 'Competition', retreat: 'Workshop', bootcamp: 'Course', program: 'Course', programme: 'Course', residency: 'Fellowship', internship: 'Fellowship' };
 export function guessType({ title, type }) {
   const said = String(type || '').split(',').map((t) => typeName(t) || OTHER_WORDS[t.trim().toLowerCase()]).find(Boolean);
-  return said && said !== 'Other' ? said : GUESS.find(([, words]) => words.test(title))?.[0] || 'Meetup';
+  if (said && said !== 'Other') return said;
+  if (/\b(planning|planeringsm\S*|prep\w*) /i.test(title)) return 'Meetup'; // a meeting about a protest is none
+  return GUESS.find(([, words]) => words.test(title))?.[0] || 'Meetup';
+}
+
+// Whether the shorter of two titles stands almost whole in the other one.
+function alike(a, b) {
+  const [few, many] = [new Set(tokens(a)), new Set(tokens(b))].sort((x, y) => x.size - y.size);
+  return few.size > 1 && [...few].filter((w) => many.has(w)).length >= few.size * 0.8;
 }
 
 // The events of a feed, in the shape that the model used to give them. rows: what the site has. answers: data/read.json, what
@@ -93,8 +104,16 @@ export function readFeed(src, refs, { rows = [], answers = {}, today }) {
     if (known && where.unsure === 'in which time zone is it?') delete where.unsure;
     const event = { ref, title: r.title, url: r.url, type: guessType(r), organizer: r.host || host, cost: '', applyBy: r.applyBy || '', confidence: 1, ...judged, ...where };
     event.unsure = [judged.unsure, where.unsure].filter(Boolean).join(' ');
+    if (said?.city) {
+      const place = placeOf(said.city, said.country);
+      const tz = place && zoneAt(place);
+      if (tz) event.tz = tz;
+    }
     if (said) Object.assign(event, said.skip ? { relevant: false, reason: said.skip } : { ...said, relevant: true }, { unsure: '' });
-    return applyFeedTimes(event, new Map([[ref, r]])).map((e) => ({ ...e, key, location: r.location }));
+    return applyFeedTimes(event, new Map([[ref, r]])).map((e) => {
+      const twin = !own.length && !said && e.relevant && !host && rows.find((x) => x.start === e.start && alike(x.title, e.title) && plain(`${x.city} ${x.country}`) !== plain(`${e.city} ${e.country}`));
+      return { ...e, key, location: r.location, ...(twin && { unsure: [e.unsure, `is it the same as ${twin.id}?`].filter(Boolean).join(' ') }) };
+    });
   });
 }
 
@@ -155,6 +174,7 @@ export function readPage(src, content, { rows = [], answers = {}, today }) {
   let last = null;
   for (const { day, at, end } of daysIn(text, today)) {
     const piece = text.slice(Math.max(0, at - AROUND), end + AROUND);
+    if (src.strict && !(SAFETY.test(piece) || NEAR_AI.test(piece))) continue;
     const words = new Set(tokens(piece));
     const known = rows.some((x) => {
       if (!(near(x.start, day) || near(x.end, day) || (x.applyBy && near(x.applyBy, day)) || (x.start <= day && x.end >= day && x.start !== x.end))) return false;
