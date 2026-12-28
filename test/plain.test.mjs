@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { placeIn, placeOf, zoneAt } from '../lib/geo.js';
-import { aboutSafety, daysIn, guessType, quote, readFeed, readPage, whereIs } from '../pipeline/plain.mjs';
+import { aboutSafety, daysIn, guessType, joinTiles, quote, readFeed, readPage, whereIs } from '../pipeline/plain.mjs';
 import { usable } from '../pipeline/about.mjs';
 import { reportReading } from '../pipeline/report-health.mjs';
 import { fromSource } from '../pipeline/extract.mjs';
@@ -110,13 +110,23 @@ test('days are found in several languages, and past ones are not', () => {
   assert.deepEqual(daysIn('2nd of May, Providence. May 3, 2027', today, { years: true }).map((d) => d.day), ['2027-05-03']);
 });
 
+test('a date tile, with month and day on lines of their own, is a date', () => {
+  const days = (text) => daysIn(joinTiles(text), today).map((d) => d.day);
+  assert.deepEqual(days('Jan\n15\nAI Safety Social\nFEB.\n \n3\nGraduation'), ['2027-01-15', '2027-02-03']);
+  assert.deepEqual(days('15\nJan\n20\nFeb\nTwo talks'), ['2027-01-15', '2027-02-20']);
+  assert.equal(joinTiles('Room 12\nJanuary 15, 2027'), 'Room 12\nJanuary 15, 2027');
+  const rows = [{ title: 'AI Safety Social', start: '2027-01-15', end: '2027-01-15' }];
+  assert.deepEqual(readPage({ name: 'A page' }, 'Fri\nJan\n15\nAI Safety Social', { rows, today }).days, ['2027-01-15']);
+});
+
 test('a page tells the days that the site has no event for', () => {
   const page = 'Our events. AI Safety Summit Berlin, January 12, 2027. Lorem ipsum. '.padEnd(500, '. ') + 'Governance Workshop Paris, February 3, 2027.';
   const rows = [{ title: 'AI Safety Summit Berlin', start: '2027-01-12', end: '2027-01-12' }];
   const { days, open } = readPage({ name: 'A page' }, page, { rows, today });
   assert.deepEqual([days, open.map((x) => x.day)], [['2027-01-12'], ['2027-02-03']]);
   assert.deepEqual(readPage({ name: 'A page' }, page, { rows, today, answers: { [open[0].key]: { skip: 'x' } } }).open, []);
-  assert.equal(readPage({ name: 'A page', strict: true }, 'Chip Fair Paris, February 3, 2027', { today }).open.length, 0, 'a general list');
+  const list = readPage({ name: 'A page', strict: true }, 'Chip Fair Paris, February 3, 2027', { today });
+  assert.deepEqual([list.open, list.ahead], [[], ['2027-02-03']], 'a general list has nothing for us, but it still works');
 });
 
 test('the issue for Claude is written while something is open, without links or mentions from outside', async () => {

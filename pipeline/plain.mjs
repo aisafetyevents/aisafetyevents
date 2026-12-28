@@ -145,6 +145,10 @@ const DATES = new RegExp([
   '(?<!\\d)(\\d{1,2})\\.\\s?(\\d{1,2})\\.\\s?(20\\d\\d)', // 12.1.2027
 ].join('|'), 'giu');
 
+// Many event pages show a date as a small tile, with the month and the day each on a line of its own. On one line it is a date.
+const TILE = new RegExp(`^[^\\S\\n]*(?:(${NAMES})\\.?\\s*\\n\\s*(\\d{1,2})|(\\d{1,2})\\.?\\s*\\n\\s*(${NAMES})\\.?)[^\\S\\n]*$`, 'gimu');
+export const joinTiles = (text) => text.replace(TILE, (_, m1, d1, d2, m2) => `${m1 || m2} ${d1 || d2}`);
+
 const iso = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return m >= 1 && m <= 12 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : ''; };
 
 const WEEKDAY = /(?:^|\P{L})(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?,? $/iu;
@@ -188,14 +192,16 @@ export const quote = (text) => plain(text).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, 
 const AROUND = 220;
 const near = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) <= 864e5;
 
-// What a page has that the site does not: { days: the days of events that both have, open: [{ key, day, text }] }.
+// What a page has that the site does not: { days: the days of events that both have, open: [{ key, day, text }], ahead: every day
+// from today on that it names }. A page that names none any more has lost its events, which is what lib/health.js looks for.
 // read: the keys that Claude has dealt with. A day counts as known when the site has an event then whose title stands beside it.
 export function readPage(src, content, { rows = [], answers = {}, today }) {
-  const text = [].concat(content.parts || content).join('\n').replace(/\[[^\]\s]{60,}\]/g, ' ').replace(/[^\S\n]+/g, ' ');
+  const text = joinTiles([].concat(content.parts || content).join('\n').replace(/\[[^\]\s]{60,}\]/g, ' ').replace(/[^\S\n]+/g, ' '));
   const days = new Set();
   const open = new Map();
   let last = null;
-  for (const { day, at, end } of daysIn(text, today, src)) {
+  const named = daysIn(text, today, src);
+  for (const { day, at, end } of named) {
     const piece = text.slice(Math.max(0, at - AROUND), end + AROUND);
     if (src.strict && !(SAFETY.test(piece) || NEAR_AI.test(piece))) continue;
     const words = new Set(tokens(piece));
@@ -212,5 +218,5 @@ export function readPage(src, content, { rows = [], answers = {}, today }) {
     last = { day, end };
     if (!answers[key]) open.set(key, { key, day, text: quote(piece) });
   }
-  return { days: [...days].sort(), open: [...open.values()] };
+  return { days: [...days].sort(), open: [...open.values()], ahead: [...new Set(named.map((d) => d.day))].sort() };
 }
