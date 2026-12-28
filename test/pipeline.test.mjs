@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, findDuplicate, checkedTwin, freeId, sameCity, cleanUrl, corrections, eventPage } from '../lib/normalize.js';
 import { icsFeed, htmlToText, jsonFeed, foundEvents, extract, fromSource, pagePieces, LINES_PER_CALL } from '../pipeline/extract.mjs';
-import { accepts, askJson, screen } from '../lib/llm.js';
+import { accepts, askJson, screen, whyRefused } from '../lib/llm.js';
 import { skippedRows, urlKey } from '../lib/dedupe.js';
 
 test('normalize keeps valid events and builds id and dedupe key', () => {
@@ -581,4 +581,13 @@ test('the model is told that an address in a page stands before the words of its
   let asked = '';
   await extract({ name: 'A page', url: 'https://a.example/' }, text, '2026-12-27', async (system) => { asked = system; return { events: [] }; });
   assert.match(asked, /stands before the words that carry the link/);
+});
+
+test('the log says why the model did not answer, and nothing else from its answer', () => {
+  const why = (message, type = 'invalid_request_error') => whyRefused({ type: 'error', error: { type, message } });
+  assert.equal(why('Your credit balance is too low to access the Anthropic API.'), ': the model account is out of credit');
+  assert.equal(why('You have reached your specified API usage limits. You will regain access on 2027-01-01.'), ': the model account reached its limit');
+  assert.equal(why('something about org-123'), ' (invalid_request_error)');
+  assert.equal(why('', 'Bad <b>type</b>'), '');
+  for (const body of [null, {}, { error: 'text' }]) assert.equal(whyRefused(body), '');
 });
