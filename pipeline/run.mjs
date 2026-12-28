@@ -85,7 +85,7 @@ for (const [i, src] of cfg.sources.entries()) {
     seen.problems.push(...(content.problems || []));
     if (report.unanswered?.length) seen.problems.push(`${report.unanswered.length} not judged: ${report.unanswered.slice(0, 5).join('; ')}`);
     if (report.unread?.length) seen.problems.push(`${report.unread.length} pieces of the page not read, starting with: ${report.unread.slice(0, 3).join('; ')}`);
-    const dates = (content.refs ? [...content.refs.values()].flatMap((r) => r.times.filter((t) => !t.cancelled).map((t) => t.lastDay)) : web ? web.days : raw.map((r) => r.end || r.start))
+    const dates = (content.refs ? [...content.refs.values()].flatMap((r) => r.times.filter((t) => !t.cancelled).map((t) => t.lastDay)) : web ? web.ahead : raw.map((r) => r.end || r.start))
       .filter((d) => typeof d === 'string' && d >= today).sort();
     seen.upcoming = dates.length;
     seen.last = dates.at(-1) || '';
