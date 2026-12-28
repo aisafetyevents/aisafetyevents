@@ -162,7 +162,7 @@
     { "name": "AI Safety Poland (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-NVnZuKq5mAMSq4Q", "kind": "ics", "tz": "Europe/Warsaw", "all": true },
     { "name": "Secure AI Futures Lab – SAFL (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RYw9reHZET52UXd", "kind": "ics", "tz": "Asia/Kolkata", "all": true },
     { "name": "SAIN Utrecht (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-2gYun0D26BriJ5z", "kind": "ics", "tz": "Europe/Amsterdam", "all": true },
-    { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html" },
+    { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html", "years": true },
     { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "render" },
     { "name": "People for a Pause (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XeW2m73s6p0QXko", "kind": "ics", "home": "America/New_York", "all": true },
     { "name": "RESI Events", "url": "https://resi.org/events/", "kind": "html" },
