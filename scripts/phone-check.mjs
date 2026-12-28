@@ -322,6 +322,16 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#near-city').fill('texa');
     await page.locator('#near-hits button', { hasText: 'Texas, USA' }).tap();
     await shows('Houston Meetup');
+    await page.locator('#place-btn').tap();
+    await page.locator('#near-city').fill('geneva');
+    await page.locator('#near-hits button', { hasText: 'Geneva, Switzerland' }).waitFor();
+    await page.locator('#near-city').fill('bay area');
+    await page.locator('#near-hits button', { hasText: 'Bay Area, CA, USA' }).tap();
+    await shows('Berkeley Meetup');
+    await shows('San Francisco Meetup');
+    must(await page.locator('#list .ev', { hasText: 'Houston Meetup' }).count() === 0, 'an event far from the Bay Area is still listed');
+    await fits('#place-sheet');
+    await page.screenshot({ path: `${OUT}/${label}-bay-area.png` });
     await open('/?place=s:USA%7CNew%20York');
     must(await page.locator('#where').innerText() === 'New York State', 'the state of New York looks like the city');
     await page.unroute('**/api/events');

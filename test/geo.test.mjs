@@ -16,10 +16,44 @@ test('the cities in the listings are found, in the right country', () => {
   assert.ok(distanceKm(spot('Lagos', 'Portugal'), spot('Lisbon', 'Portugal')) < 250);
 });
 
+// English and other common names, by the name lib/cities.js has: "typed|country|listed near".
+const NAMES = `Geneva|Switzerland|46.2,6.1;Lucerne|Switzerland|47,8.3;St. Gallen|Switzerland|47.4,9.4;Biel|Switzerland|47.1,7.2;Seville|Spain|37.4,-6;Majorca|Spain|39.6,2.7
+San Sebastian|Spain|43.3,-2;Vitoria|Spain|42.9,-2.7;Padua|Italy|45.4,11.9;Syracuse|Italy|37.1,15.3;Florence|Italy|43.8,11.3;Bruges|Belgium|51.2,3.2;Antwerp|Belgium|51.2,4.4
+Quebec City|Canada|46.8,-71.2;Québec|Canada|46.8,-71.2;Cologne|Germany|50.9,7;Nuremberg|Germany|49.5,11.1;Hanover|Germany|52.4,9.7;Frankfurt|Germany|50.1,8.7;Muenster|Germany|52,7.6
+Düsseldorf|Germany|51.2,6.8;Duesseldorf|Germany|51.2,6.8;Gothenburg|Sweden|57.7,12;Aarhus|Denmark|56.2,10.2;Elsinore|Denmark|56,12.6;Den Bosch|Netherlands|51.7,5.3
+St Petersburg|Russia|59.9,30.3;Galway|Ireland|53.3,-9;Limerick|Ireland|52.7,-8.6;Heraklion|Greece|35.3,25.1;Dunkirk|France|51,2.4;Marseilles|France|43.3,5.4;Newcastle|UK|55,-1.6
+Hull|UK|53.7,-0.3;St Andrews|UK|56.3,-2.8;Panama City|Panama|9,-79.5;Marrakech|Morocco|31.6,-8;Gurugram|India|28.5,77;Kochi|India|9.9,76.3;Trivandrum|India|8.5,77;Xian|China|34.3,108.9
+Astana|Kazakhstan|51.2,71.4;CDMX|Mexico|19.4,-99.1;HCMC|Vietnam|10.8,106.6;Saint Louis|USA|38.6,-90.2;St. Paul|USA|44.9,-93.1;Bronx|USA|40.8,-73.9`
+  .split(/[;\n]/).map((s) => s.split('|')).map(([city, country, at]) => ({ city, country, at: at.split(',').map(Number) }));
+
+test('a city is found under its English name, in the search and for an event', () => {
+  for (const { city, country, at } of NAMES) {
+    assert.ok(suggest(city).some((c) => c.name.endsWith(country) && distanceKm([c.lat, c.lon], at) < 25), `the search for ${city}: ${suggest(city).map((c) => c.name)}`);
+    assert.ok(spot(city, country) && distanceKm(spot(city, country), at) < 25, `${city}, ${country}: ${spot(city, country)}`);
+  }
+  assert.equal(suggest('geneva')[0].name, 'Geneva, Switzerland');
+  assert.equal(suggest('syracuse')[0].name, 'Syracuse, NY, USA', 'the bigger city of that name is first');
+});
+
+test('an event never has a point in another country than its own', () => {
+  assert.deepEqual(pointsOf({ city: 'Bruges', country: 'Italy' }), []);
+  assert.deepEqual(pointsOf({ city: 'Oxford (Exam Schools)', country: 'France' }), []);
+  assert.ok(distanceKm(spot('Somerset', 'UK'), spot('Bristol', 'UK')) < 60, 'the county, not the town in New Jersey');
+  assert.ok(distanceKm(spot('Berlin', 'Deutschland'), spot('Berlin', 'Germany')) < 1, 'a country under its own name is that country');
+});
+
+test('the Bay Area can be searched for', () => {
+  const [bay] = suggest('bay area');
+  assert.equal(bay.name, 'Bay Area, CA, USA');
+  for (const city of ['San Francisco', 'Berkeley', 'Oakland', 'Stanford', 'San Jose']) assert.ok(distanceKm([bay.lat, bay.lon], spot(city, 'USA')) < 80, city);
+  assert.equal(suggest('sf')[0].name, 'San Francisco, CA, USA');
+});
+
 test('an event in two cities has both points, and an unknown place has none', () => {
   assert.equal(pointsOf({ city: 'Tübingen and Berlin', country: 'Germany' }).length, 2);
   assert.equal(pointsOf({ city: 'Berkeley and London', country: 'USA' }).length, 2);
   assert.ok(distanceKm(pointsOf({ city: 'Berkeley and London', country: 'USA' })[1], spot('London', 'UK')) < 1, 'the London in the UK, not the one in Ohio');
+  assert.equal(pointsOf({ city: 'Cambridge (UK) and Washington D.C.', country: 'UK' }).length, 2);
   assert.deepEqual(pointsOf({ city: '11 Asia-Pacific cities', country: '' }), []);
   assert.deepEqual(pointsOf({ city: '', country: 'Germany' }), []);
 });
@@ -78,6 +112,7 @@ test('a group is where its name says, and nowhere when that is not clear', () =>
   for (const [name, want] of [['PauseAI Sverige', 'Sweden'], ['PauseAI UK', 'UK'], ['PauseAI CZ student group', 'Czech Republic'], ['PauseAI CZ Brno', 'Czech Republic|Brno'],
     ['ControlAI Wisconsin', 'USA|Wisconsin'], ['DC AI Safety Collective', 'USA|Washington, DC'], ['ControlAI NYC', 'USA|New York|New York'], ['PauseAI München', 'Germany|Munich'],
     ['Hong Kong AI Safety Hub', 'Hong Kong'], ['Vancouver AI Safety Hub (VASH)', 'Canada|Vancouver'], ['AI Safety Australia & New Zealand', 'Australia + New Zealand'],
+    ['PauseAI St. Louis', 'USA|Missouri|St. Louis'], ['Safe AI Germany Frankfurt', 'Germany|Frankfurt am Main'], ['PauseAI New Brunswick', ''],
     ['AI Safety Poland (hosted by Jakub Krys and AI Safety Poland)', 'Poland'],
     // Words, surnames and names that several places share.
     ['Lens Academy', ''], ['Arcadia Impact', ''], ['AI Safety Reading Group', ''], ['Georgia State University', ''], ['Ben Jordan', ''], ['join us', ''], ['PauseAI en Español', ''],
