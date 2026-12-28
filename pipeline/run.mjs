@@ -222,21 +222,20 @@ await closeBrowser();
 try {
   if (!dry) await addAboutColumn();
   const bare = existing.filter((x) => x.about == null && x.via === 'auto' && x.id && x.status !== 'rejected' && !isCancelled(x.title));
-  // What Claude wrote, under the same rules as what the model writes. An event with nothing to say about it has '' and can still get one.
-  for (const row of existing.filter((x) => !x.about && x.via === 'auto' && x.id && written[x.id])) {
+  // What Claude wrote, under the same rules as what the model writes. '' means that the organizer says nothing about the event.
+  for (const row of existing.filter((x) => !x.about && x.via === 'auto' && x.id && x.about !== written[x.id] && x.id in written)) {
     const about = usable(written[row.id], written[row.id]);
-    if (!about) { console.log(`  about ${row.id}: not usable`); continue; }
+    if (!about && written[row.id]) { console.log(`  about ${row.id}: not usable`); continue; }
     row.about = about;
     if (!dry) await saveAbout(row.id, about);
     stats.written++;
   }
-  // The soonest first, and few at a time.
   const first = new Set();
-  for (const row of existing.filter((x) => x.status === 'published' && !x.about && x.via === 'auto' && x.id && !isCancelled(x.title))) {
+  for (const row of existing.filter((x) => x.status === 'published' && x.about == null && x.via === 'auto' && x.id && !isCancelled(x.title))) {
     const text = plain(texts.get(row));
-    if (text.length < 80 || first.has(row.title)) continue; // one text for a series
+    if (first.has(row.title)) continue; // one text for a series
     first.add(row.title);
-    toRead.describe.push({ id: row.id, title: row.title, start: row.start, text: text.slice(0, 700) });
+    toRead.describe.push({ id: row.id, title: row.title, start: row.start, url: row.url, text: text.length < 80 ? '' : text.slice(0, 700) });
   }
   if (withModel) stats.described = await describe(bare, texts, {
     ask: askJson, load: getText, log: console.log,

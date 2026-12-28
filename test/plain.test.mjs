@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { placeIn, placeOf, zoneAt } from '../lib/geo.js';
 import { aboutSafety, daysIn, guessType, keyOf, readFeed, readPage, whereIs } from '../pipeline/plain.mjs';
+import { usable } from '../pipeline/about.mjs';
 import { reportReading } from '../pipeline/report-health.mjs';
 import { typeName } from '../lib/type.js';
 
@@ -119,9 +120,9 @@ test('the issue for Claude is written while something is open, without links or 
   const log = [];
   let issue = null;
   const github = { findIssue: async () => issue, saveIssue: async (_, x) => { log.push(x.body); issue = x; return x; }, closeIssue: async () => log.push('closed') };
-  const reading = { events: [{ key: 'k1', source: 'S', title: 'T', start: '2027-01-01', url: 'https://a.example/x', location: '', ask: 'where?', text: 'hi @someone' }], pages: [{ source: 'P', url: 'javascript:x', strict: true, days: [{ key: 'k2', day: '2027-01-02', text: 'words' }] }], describe: [] };
+  const reading = { events: [{ key: 'k1', source: 'S', title: 'T', start: '2027-01-01', url: 'https://a.example/x', location: '', ask: 'where?', text: 'hi @someone' }], pages: [{ source: 'P', url: 'javascript:x', strict: true, days: [{ key: 'k2', day: '2027-01-02', text: 'words' }] }], describe: [{ id: 'an-event', title: 'E', start: '2027-01-03', url: 'https://a.example/y', text: '' }] };
   await reportReading({ at: '2026-12-28T17:00:00Z', reading }, github);
-  assert.match(log[0], /`k1` 2027-01-01[\s\S]*`k2` 2027-01-02/);
+  assert.match(log[0], /`k1` 2027-01-01[\s\S]*`k2` 2027-01-02[\s\S]*`an-event`/);
   assert.doesNotMatch(log[0], /@someone|javascript:/);
   await reportReading({ at: '2026-12-28T17:00:00Z', reading: { events: [], pages: [], describe: [] } }, github);
   assert.equal(log[1], 'closed');
@@ -137,5 +138,5 @@ test('what Claude decided can be read by the run', () => {
     if (x.format !== 'online') assert.ok(placeOf(x.city, x.country), `${key}: ${x.city}`);
     if (x.type) assert.equal(typeName(x.type), x.type, key);
   }
-  for (const [id, text] of Object.entries(json('../data/about.json').about)) assert.ok(id && text.length >= 20 && text.length <= 400, id);
+  for (const [id, text] of Object.entries(json('../data/about.json').about)) assert.ok(id && (text === '' || usable(text, text) === text), id);
 });
