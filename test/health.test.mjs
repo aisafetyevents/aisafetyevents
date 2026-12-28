@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSource, flagged, healthTable, healthWarnings } from '../lib/health.js';
+import { checkSource, flagged, healthTable, healthWarnings, outage } from '../lib/health.js';
 import { report } from '../pipeline/report-health.mjs';
 import { findIssue, mark } from '../pipeline/github.mjs';
 
@@ -58,4 +58,10 @@ test('one issue is kept up to date, and a comment is added only on the second ba
   assert.deepEqual(log, [['close', 7]]);
   const list = [{ number: 1, body: 'x' }, { number: 2, body: mark('source-health') + '\nx' }];
   assert.equal((await findIssue('source-health', async (path) => { assert.match(path, /creator=github-actions/); return list; })).number, 2);
+});
+
+test('a run fails when a quarter of the sources could not be read, and not for one broken page', () => {
+  const failed = (n) => Array.from({ length: n }, () => ({ name: 's', reason: 'out of credit' }));
+  assert.equal(outage(failed(1), 247), '');
+  assert.equal(outage([...failed(125), { name: 'x', reason: 'HTTP 403' }], 247), '126 of 247 sources could not be read. 125 times: out of credit');
 });

@@ -5,7 +5,7 @@ import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, c
 import { collapseDuplicates, rangesOverlap, rowFor, skippedRows, urlKey } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth, addAboutColumn, saveAbout } from '../lib/db.js';
 import { accepts, askJson } from '../lib/llm.js';
-import { checkSource, healthTable, healthWarnings } from '../lib/health.js';
+import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.js';
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
@@ -236,3 +236,6 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import('node:fs/promises');
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Ingestion run\n\n| added | pending | updated | filtered | duplicates | skipped | corrected | removed | failed sources |\n|---|---|---|---|---|---|---|---|---|\n| ${stats.added} | ${stats.pending} | ${stats.updated} | ${stats.filtered} | ${stats.duplicates} | ${stats.skipped} | ${stats.corrected} | ${stats.removed} | ${stats.failedSources.length} |\n\n${healthTable(health)}\n${stats.dates.length ? `\n**Dates to check**\n\n${datesTable(stats.dates)}\n` : ''}`);
 }
+// What was read is saved by now. The run still ends red, so that GitHub sends its email: a green run would hide that nothing new comes in.
+const down = outage(stats.failedSources, stats.sources);
+if (down) { console.log(`::error::${down}`); process.exitCode = 1; }
