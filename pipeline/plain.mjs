@@ -181,6 +181,10 @@ export function daysIn(text, today, { years = false } = {}) {
   return out.filter((d) => !d.bare || !past.some((p) => p.date === d.day.slice(5) && Math.abs(p.at - d.at) < 400));
 }
 
+// What goes from a source into the public log and issue: without phone numbers and email addresses, which nobody needs there.
+export const quote = (text) => plain(text).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')
+  .replace(/(?:\+|\b00)\d[\d\s().-]{6,}\d|\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/g, '[phone]');
+
 const AROUND = 220;
 const near = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) <= 864e5;
 
@@ -206,7 +210,7 @@ export function readPage(src, content, { rows = [], answers = {}, today }) {
     const letters = (s) => s.toLowerCase().replace(/[^\p{L}]+/gu, '');
     const key = keyOf(src.name, day, letters(text.slice(Math.max(0, at - 60), at)).slice(-25), letters(text.slice(end, end + 60)).slice(0, 25));
     last = { day, end };
-    if (!answers[key]) open.set(key, { key, day, text: piece.replace(/\s+/g, ' ').trim() });
+    if (!answers[key]) open.set(key, { key, day, text: quote(piece) });
   }
   return { days: [...days].sort(), open: [...open.values()] };
 }
