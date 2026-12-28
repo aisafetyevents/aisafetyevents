@@ -258,3 +258,38 @@ test('only organizers with two upcoming events are in the sitemap, and posts and
   const spelled = organizersOf([group('SAIN Utrecht', 'A'), group('Sain Utrecht', 'B')], NOW);
   assert.deepEqual(spelled.map((o) => o.live.length), [2]); // one address, so one page
 });
+
+test('the preview of a shared view says what it shows, with known names only', () => {
+  const stair = make({ title: 'March', start: '2027-03-14', city: 'London', country: 'UK', org: 'Stop The AI Race', endorsedBy: ['stair'] });
+  const ny = make({ title: 'Social "one"', start: '2027-03-15', city: 'New York', state: 'New York', country: 'USA', org: 'PauseAI', at: [[40.71, -74.01]] });
+  const events = [...EVENTS, stair, ny, make({ title: 'Cancelled: Dinner', start: '2027-03-11', city: 'Berlin', country: 'Germany' })];
+  const said = (query) => ['title', 'description'].map((k) => homePage(events, NOW, query).match(new RegExp(`og:${k}" content="([^"]*)"`))[1]);
+  const plain = said({});
+  assert.deepEqual(plain, ['AI Safety Events', 'Every AI safety event in the world, on one calendar.']);
+  assert.deepEqual(said({ place: 'p:Germany|Berlin' }), ['AI safety events in Berlin, Germany', 'Coming up: Reading Group.']);
+  for (const [query, title] of [
+    [{ place: 'c:UK' }, 'AI safety events in the UK'], [{ place: 's:USA|New York' }, 'AI safety events in New York State, USA'],
+    [{ place: 'n:40.71,-74.01,80|New York, NY, USA' }, 'AI safety events near New York, NY, USA'], [{ place: '@online' }, 'AI safety events online'],
+    [{ endorsedBy: 'STAIR' }, 'AI safety events endorsed by Stop The AI Race'], [{ org: 'pauseai', place: 'c:USA' }, 'PauseAI events in the USA'],
+    [{ org: 'ai-safety-berlin' }, 'AI Safety Berlin events'],
+  ]) assert.equal(said(query)[0], title);
+  assert.equal(said({ place: 'c:USA' })[1], 'Coming up: Social &quot;one&quot;.');
+  // An address anyone can write must not put words on the page.
+  for (const query of [{ place: 'c:Buy now' }, { place: 'p:Germany|Buy now' }, { place: 'n:52.5,13.4,80|Buy now' }, { org: 'Buy now' }, { org: 'other' }, { endorsedBy: 'buy-now' }, { place: ['c:UK', 'x'] }, { view: 'list' }, { place: 'x' }]) {
+    assert.deepEqual(said(query), plain, JSON.stringify(query));
+  }
+  assert.equal(said({ place: 'c:Buy now', org: 'pauseai' })[0], 'PauseAI events');
+});
+
+test('search engines learn the address of the homepage from a header, and phones find no other address to share', async () => {
+  const { default: handler } = await import('../api/home.js');
+  const headers = {};
+  let body = '';
+  const res = { setHeader: (k, v) => { headers[k] = v; }, status: () => res, send: (b) => { body = b; } };
+  const { error } = console;
+  console.error = () => {}; // there is no database here
+  await handler({ query: { endorsedBy: 'stair' } }, res);
+  console.error = error;
+  assert.equal(headers.link, '<https://aisafetyevents.com/>; rel="canonical"');
+  assert.ok(body.includes('id="cal"') && !body.includes('canonical') && !body.includes('og:url'));
+});
