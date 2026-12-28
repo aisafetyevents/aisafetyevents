@@ -397,6 +397,35 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits();
     await page.unroute('**/api/events');
   });
+  await step('last days of a month', async () => {
+    const rows = [...ROWS, event({ title: 'March Call', start: '2027-03-31', online: true }), event({ title: 'April Talk', start: '2027-04-02', city: 'Berlin', country: 'Germany' }),
+      event({ title: 'Fourteenth Day', start: '2027-04-12', city: 'Paris', country: 'France' }), event({ title: 'Fifteenth Day', start: '2027-04-13', city: 'Paris', country: 'France' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
+    const is = async (want) => { const got = (await page.locator('#list .name, #list .part, #list .month-head, #list .grp h3').allInnerTexts()).join('|'); must(got === want, `the schedule is ${got} and not ${want}`); };
+    try {
+      await page.clock.setFixedTime(new Date('2027-03-30T17:00:00Z'));
+      await open('/?place=');
+      await is('March Call|April 2027|April Talk|Fourteenth Day');
+      must(/March 2027/.test(await page.locator('#month-label').innerText()), 'the month itself has moved on');
+      await fits();
+      await page.locator('#earlier-btn').tap();
+      await count(ROWS.length + 3);
+      await page.locator('#earlier-btn').tap();
+      await page.locator('#more-btn', { hasText: 'See April 2027' }).tap();
+      await is('April Talk|Fourteenth Day|Fifteenth Day'); // another month is only that month
+      // At a place, an event that the schedule shows anyway is not announced above it as well. One further away is.
+      await open('/?place=c:Germany');
+      await is('Online, worldwide|March Call|April 2027|April Talk');
+      await open('/?place=p:France%7CParis');
+      await is('Online, worldwide|March Call|April 2027|Fourteenth Day');
+      await page.clock.setFixedTime(new Date('2027-03-29T17:00:00Z'));
+      await open('/?place=p:France%7CParis');
+      await is('Next in person in Paris|Fourteenth Day|Online, worldwide|March Call');
+    } finally {
+      await page.clock.setFixedTime(NOW);
+      await page.unroute('**/api/events');
+    }
+  });
   await step('filters', async () => {
     await open('/?place='); // no place chosen, because a chosen place hides online events by another rule
     await page.locator('#filters').tap();
