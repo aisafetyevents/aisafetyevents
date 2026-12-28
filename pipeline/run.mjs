@@ -9,7 +9,7 @@ import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
-import { describe, plain, usable } from './about.mjs';
+import { describe, openPages, plain, usable } from './about.mjs';
 import { quote, readFeed, readPage } from './plain.mjs';
 
 const dry = process.argv.includes('--dry');
@@ -235,8 +235,13 @@ try {
     const text = quote(texts.get(row));
     if (first.has(row.title)) continue; // one text for a series
     first.add(row.title);
-    toRead.describe.push({ id: row.id, title: row.title, start: row.start, url: row.url, text: text.length < 80 ? '' : text.slice(0, 700) });
+    toRead.describe.push({ id: row.id, title: row.title, start: row.start, url: row.url, text: text.slice(0, 700) });
   }
+  const opening = { load: getText, clean: quote, log: console.log };
+  if (!withModel) await openPages(toRead.events, { ...opening, enough: 25 });
+  const silent = withModel ? [] : await openPages(toRead.describe, opening);
+  for (const x of silent) if (!dry) await saveAbout(x.id, ''); // the organizer says nothing about it
+  toRead.describe = toRead.describe.filter((x) => !silent.includes(x));
   if (withModel) stats.described = await describe(bare, texts, {
     ask: askJson, load: getText, log: console.log,
     // A type that was set by hand stays.
