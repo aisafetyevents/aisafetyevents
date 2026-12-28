@@ -246,7 +246,6 @@
     { "name": "Meridian Cambridge (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-9g3XobYvEuNb133", "kind": "ics", "home": "Europe/London" },
     { "name": "AI Safety Readings, University of Southern Denmark", "url": "https://aisilab.github.io/ai-safety-readings/", "kind": "html", "tz": "Europe/Copenhagen" },
     { "name": "HPI AI Safety Initiative, Potsdam (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-I13utRBWkGlBmV4", "kind": "ics", "home": "Europe/Berlin", "all": true },
-    { "name": "HumanSoulAI (Meetup ICS)", "url": "https://www.meetup.com/humansoulai/events/ical/", "kind": "ics" },
     { "name": "AI Safety Awareness Group Lexington, Massachusetts (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-lexington/events/ical/", "kind": "ics", "home": "America/New_York", "all": true },
     { "name": "AI Safety Awareness Group Claremont, California (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-claremont/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true }
   ],
