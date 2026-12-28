@@ -168,7 +168,7 @@ export function icsFeed(ics, { today = utcToday(), tz = '', home = '', url = '' 
   for (const { ev, times } of groups.slice(0, MAX_LINES)) {
     const ref = lines.length + 1;
     lines.push(formatIcsEvent(ev, times, ref, tz));
-    refs.set(ref, { title: ev.SUMMARY, text: ev.DESCRIPTION, times, url: eventLink(ev), idUrl: idLink(ev), knownTz: times[0].start?.tz || tz, homeTz: home || (isUtc(calendarTz) ? '' : calendarTz) });
+    refs.set(ref, { title: ev.SUMMARY, text: ev.DESCRIPTION, location: /^https:\/\/(luma\.com|lu\.ma)\/\S*$/.test(ev.LOCATION || '') ? '' : ev.LOCATION || '', times, url: eventLink(ev), idUrl: idLink(ev), knownTz: times[0].start?.tz || tz, homeTz: home || (isUtc(calendarTz) ? '' : calendarTz) });
   }
   if (groups.length > MAX_LINES) problems.push(`${groups.length - MAX_LINES} later events were not read`);
   return { header: 'CALENDAR FEED:', lines, refs, problems, note: `feed has ${total} events${repeating ? `, ${repeating} repeating` : ''}, ${groups.reduce((n, g) => n + g.times.length, 0)} upcoming` };
@@ -348,7 +348,7 @@ export async function loadSource(src) {
 
 // The feed knows the exact times, so they override whatever date the model wrote. A series gives one event per date.
 // utcDay and utcClock let the run recognize a row that was stored from the UTC time by mistake.
-function applyFeedTimes(r, refs) {
+export function applyFeedTimes(r, refs) {
   const sameUrl = r.url ? [...refs.values()].filter((x) => x.url === r.url) : [];
   const ref = sameUrl.length === 1 ? sameUrl[0] : refs.get(Number(r.ref));
   if (!ref) return []; // cannot be traced to a line in the feed

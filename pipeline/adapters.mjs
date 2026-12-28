@@ -58,7 +58,7 @@ function feedOf(header, events, { today, tz = '', home = '', note }) {
     const show = (t) => (!t ? '' : t.clock ? `${t.day} ${t.clock} (local time)` : t.day || new Date(t.ms).toISOString().slice(0, 16).replace('T', ' ') + ' (UTC)');
     lines.push([`REF: ${ref}`, `EVENT: ${clean(e.title, 200)}`, `START: ${show(e.start)}`, `END: ${show(e.end)}`, `LOCATION: ${clean(e.location, 200)}`,
       `FORMAT: ${e.format || ''}`, `HOST: ${clean(e.host, 100)}`, `URL: ${e.url}`, `ABOUT: ${clean(e.about, 300)}`].join(' | '));
-    refs.set(ref, { title: e.title, text: e.about, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: e.start.tz || tz, homeTz: home, format: e.format });
+    refs.set(ref, { title: e.title, text: e.about, location: e.location, host: e.host, type: e.type, applyBy: e.applyBy, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: e.start.tz || tz, homeTz: home, format: e.format });
   }
   return { header, lines, refs, problems: [], note: note || `${events.length} events, ${lines.length} upcoming` };
 }
@@ -108,6 +108,8 @@ export function catalogFeed(body, { home = '', today = utcToday() } = {}) {
     location: word(x.location), host: word(x.host), url: x.url,
     // The list calls it "Online", "In person" or "Hybrid".
     format: (word(x.mode).toLowerCase().replace('-', ' ').match(/hybrid|in person|online/) || [''])[0],
+    type: word(x.type),
+    applyBy: String(x.applicationsClose || '').slice(0, 10),
     about: `TYPE: ${word(x.type)}. APPLY BY: ${String(x.applicationsClose || '').slice(0, 10)}. ${word(x.description)}`,
   })), { today, home });
   return { ...content, undated, note: `${content.note}${named.length > dated.length ? `, ${named.length - dated.length} without a day` : ''}` };

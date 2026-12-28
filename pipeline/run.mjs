@@ -9,16 +9,25 @@ import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
-import { describe } from './about.mjs';
+import { describe, plain, usable } from './about.mjs';
+import { readFeed, readPage } from './plain.mjs';
 
 const dry = process.argv.includes('--dry');
 const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto = publish, review = pending queue
 const today = new Date().toISOString().slice(0, 10);
 
+// The sources are read by plain code, which costs nothing (plain.mjs). With the variable READ_WITH_MODEL set to "yes" in the
+// repository's settings, a paid model reads them instead.
+const withModel = process.env.READ_WITH_MODEL === 'yes';
+const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const { read: answers } = await json('../data/read.json'); // what Claude decided about the entries that code was not sure of
+const { about: written } = await json('../data/about.json'); // descriptions that Claude wrote
+const toRead = { events: [], pages: [], describe: [] }; // what is left for Claude
+
 const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
 const never = (cfg.skip || []).map((x) => urlKey(x.url)); // jokes, placeholders and events that are not about AI safety
 const disputed = (cfg.disputed || []).map((x) => urlKey(x.url)); // the organizer gives two dates
-const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, failedSources: [], emptySources: [], addedTitles: [] };
+const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, written: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
 const loaded = await listFrom(today); // a database failure here should fail the run loudly
 const rejected = await listRejected(today);
@@ -61,18 +70,28 @@ const load = oneAtATime(loadSource);
 const reading = readAhead(cfg.sources, 5, async (src) => {
   const content = await load(src);
   const report = {};
-  return { content, report, raw: await extract(src, content, today, undefined, report) };
+  return { content, report, raw: withModel || content.ready ? await extract(src, content, today, undefined, report) : null };
 });
 
 for (const [i, src] of cfg.sources.entries()) {
   const seen = { upcoming: 0, last: '', problems: [] };
   const listed = [];
   try {
-    const { content, report, raw } = await reading(i);
+    const { content, report, raw: given } = await reading(i);
+    const site = { rows: existing, answers, today };
+    const web = given || content.refs ? null : readPage(src, content.lines ? content.lines.join('\n') : content, site);
+    const raw = given || (web ? [] : readFeed(src, content.refs, site));
+    if (dry && !given && content.refs) for (const g of readFeed(src, content.refs, { ...site, rows: [] })) { // TEMP compare
+      const x = existing.find((y) => [eventPage(g.url), eventPage(g.idUrl)].filter(Boolean).includes(eventPage(y.url)) && (y.start === g.start || !g.start || Math.abs(Date.parse(y.start) - Date.parse(g.start)) <= 864e5));
+      const e = x && normalize({ ...g, source: src.name }, { base: src.url });
+      if (x && !e) console.log(`  CMP none ${g.title}`);
+      if (e) console.log(`  CMP ${e.unsure || g.unsure ? 'unsure' : 'sure'} ${JSON.stringify([src.name, e.title, [x.start, e.start], [x.time, e.time], [x.online ? (x.city ? 'h' : 'o') : 'p', e.online ? (e.city ? 'h' : 'o') : 'p'], [x.city, e.city], [x.country, e.country], [x.type, e.type], g.unsure, g.location, g.relevant])}`);
+    }
+    if (web?.open.length) toRead.pages.push({ source: src.name, url: src.url, strict: Boolean(src.strict), days: web.open });
     seen.problems.push(...(content.problems || []));
     if (report.unanswered?.length) seen.problems.push(`${report.unanswered.length} not judged: ${report.unanswered.slice(0, 5).join('; ')}`);
     if (report.unread?.length) seen.problems.push(`${report.unread.length} pieces of the page not read, starting with: ${report.unread.slice(0, 3).join('; ')}`);
-    const dates = (content.refs ? [...content.refs.values()].flatMap((r) => r.times.filter((t) => !t.cancelled).map((t) => t.lastDay)) : raw.map((r) => r.end || r.start))
+    const dates = (content.refs ? [...content.refs.values()].flatMap((r) => r.times.filter((t) => !t.cancelled).map((t) => t.lastDay)) : web ? web.days : raw.map((r) => r.end || r.start))
       .filter((d) => typeof d === 'string' && d >= today).sort();
     seen.upcoming = dates.length;
     seen.last = dates.at(-1) || '';
@@ -110,7 +129,7 @@ for (const [i, src] of cfg.sources.entries()) {
       const shown = onePage && existing.some((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url)));
       if (!relevant) console.log(`  off  ${e.start} ${e.title}: ${r.reason || 'no reason given'} (${e.url})`);
       if (!relevant && !shown) { stats.filtered++; continue; }
-      const { fixes, drop } = undisputed(corrections(e, r, existing, pages), disputed);
+      const { fixes, drop } = r.unsure ? { fixes: [], drop: [] } : undisputed(corrections(e, r, existing, pages), disputed);
       for (const { row, set } of fixes) {
         console.log(`  fix  ${row.id} (${row.start} ${row.time || 'no time'}): ${JSON.stringify(set)}`);
         if (!dry && !(await correctEvent(row.id, set))) continue;
@@ -125,13 +144,13 @@ for (const [i, src] of cfg.sources.entries()) {
       }
       // The rows with this event's own page. One page is one event, whatever date a source gives for it.
       const own = onePage ? existing.filter((x) => [page, eventPage(r.idUrl)].filter(Boolean).includes(eventPage(x.url))) : [];
-      if (!isCancelled(e.title)) claims.push(...own.filter((x) => own.length === 1 || r.utcDay || x.start === e.start).map((x) => claim(x, e, r, src.name)));
+      if (!isCancelled(e.title) && !r.unsure) claims.push(...own.filter((x) => own.length === 1 || r.utcDay || x.start === e.start).map((x) => claim(x, e, r, src.name)));
       if (!relevant) { stats.filtered++; continue; }
-      if (!isCancelled(e.title)) listed.push(e);
+      if (!isCancelled(e.title) && !r.unsure) listed.push(e);
       // Only a feed is certain which address belongs to which event. On a page the model pairs them, and can be one off.
       let dup = rowFor(uncancelled(e), existing, r.utcDay ? own : [], r.idUrl);
       if (!dup && !r.checked && !r.utcDay) dup = checkedTwin(uncancelled(e), checked); // no exact date against a checked one
-      if (dup && !own.includes(dup)) claims.push(claim(dup, e, r, src.name));
+      if (dup && !own.includes(dup) && !r.unsure) claims.push(claim(dup, e, r, src.name));
       // Several rows for one page are the dates of a series, and a list may name the next one.
       if (!dup && (own.length === 1 || (own.length && r.utcDay))) dup = own[0];
       const otherDate = dup && !rangesOverlap(dup, e);
@@ -152,16 +171,23 @@ for (const [i, src] of cfg.sources.entries()) {
         tell(dup);
         if (dry && dup.status === 'published') console.log(`  same ${e.start} ${e.time || 'no time'} ${e.title} (${r.format || 'no format'}) = ${dup.id} (${dup.start}, ${dup.source}, ${dup.url})`);
         // The same page read as online only: the place on the row is that of the group, from before this was told apart.
-        if (r.format === 'online' && page && page === eventPage(dup.url) && dup.online && (dup.city || dup.country) && dup.via === 'auto' && dup.id) {
+        if (r.format === 'online' && !r.unsure && page && page === eventPage(dup.url) && dup.online && (dup.city || dup.country) && dup.via === 'auto' && dup.id) {
           console.log(`  fix  ${dup.id}: online, so not in ${[dup.city, dup.country].filter(Boolean).join(', ')}`);
           if (!dry) await correctEvent(dup.id, { city: '', country: '' });
           Object.assign(dup, { city: '', country: '' });
           stats.corrected++;
         }
-        if (!dry && dup.id && !otherDate && (await fillMissing(dup.id, e))) stats.updated++;
+        if (!dry && dup.id && !otherDate && !r.unsure && (await fillMissing(dup.id, e))) stats.updated++;
         continue;
       }
       if (isCancelled(e.title)) { stats.skipped++; continue; } // never listed, so nothing to cancel
+      if (r.unsure) {
+        // A series asks once.
+        if (!toRead.events.some((x) => x.key === r.key)) toRead.events.push({ key: r.key, source: src.name, title: e.title, start: e.start, end: e.end, url: e.url, location: r.location, ask: r.unsure, text: plain(r.text).slice(0, 300) });
+        console.log(`  ask  ${e.start} ${e.title}: ${r.unsure} (${r.location || 'no address'}, ${e.url})`);
+        stats.skipped++;
+        continue;
+      }
       const status = mode === 'review' ? 'pending' : 'published';
       e.id = freeId(e, [...existing, ...rejected]);
       if (!dry && !(await insertEvent(e, status))) {
@@ -201,7 +227,23 @@ await closeBrowser();
 try {
   if (!dry) await addAboutColumn();
   const bare = existing.filter((x) => x.about == null && x.via === 'auto' && x.id && x.status !== 'rejected' && !isCancelled(x.title));
-  stats.described = await describe(bare, texts, {
+  // What Claude wrote, under the same rules as what the model writes. An event with nothing to say about it has '' and can still get one.
+  for (const row of existing.filter((x) => !x.about && x.via === 'auto' && x.id && written[x.id])) {
+    const about = usable(written[row.id], written[row.id]);
+    if (!about) { console.log(`  about ${row.id}: not usable`); continue; }
+    row.about = about;
+    if (!dry) await saveAbout(row.id, about);
+    stats.written++;
+  }
+  // The soonest first, and few at a time.
+  const first = new Set();
+  for (const row of existing.filter((x) => x.status === 'published' && !x.about && x.via === 'auto' && x.id && !isCancelled(x.title))) {
+    const text = plain(texts.get(row));
+    if (text.length < 80 || first.has(row.title)) continue; // one text for a series
+    first.add(row.title);
+    toRead.describe.push({ id: row.id, title: row.title, start: row.start, text: text.slice(0, 700) });
+  }
+  if (withModel) stats.described = await describe(bare, texts, {
     ask: askJson, load: getText, log: console.log,
     // A type that was set by hand stays.
     save: async (row, about, type) => { row.about = about; if (!dry) await saveAbout(row.id, about, row.source === 'Checked by hand' ? '' : type); },
@@ -229,9 +271,11 @@ if (!dry && mode === 'review' && held.length && process.env.RESEND_API_KEY && pr
 if (!dry) {
   try { await logRun(stats); } catch (err) { console.log('Could not save the run log:', err.message); }
 }
+stats.toRead = { events: toRead.events.length, pages: toRead.pages.length, days: toRead.pages.flatMap((x) => x.days).length, describe: toRead.describe.length };
+for (const x of toRead.pages) for (const d of x.days) console.log(`  read ${x.source} | ${d.key} | ${d.day} | ${d.text}`);
 console.log('\nRun summary\n' + JSON.stringify({ ...stats, health: undefined }, null, 2));
 if (process.env.GITHUB_ACTIONS) for (const line of [...healthWarnings(health), ...stats.dates.map(dateWarning)]) console.log(line);
-if (process.env.HEALTH_FILE) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health, dates: stats.dates }, null, 1));
+if (process.env.HEALTH_FILE) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health, dates: stats.dates, reading: toRead }, null, 1));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import('node:fs/promises');
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Ingestion run\n\n| added | pending | updated | filtered | duplicates | skipped | corrected | removed | failed sources |\n|---|---|---|---|---|---|---|---|---|\n| ${stats.added} | ${stats.pending} | ${stats.updated} | ${stats.filtered} | ${stats.duplicates} | ${stats.skipped} | ${stats.corrected} | ${stats.removed} | ${stats.failedSources.length} |\n\n${healthTable(health)}\n${stats.dates.length ? `\n**Dates to check**\n\n${datesTable(stats.dates)}\n` : ''}`);
