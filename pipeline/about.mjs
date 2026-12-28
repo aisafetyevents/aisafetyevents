@@ -26,6 +26,40 @@ export function pageText(html) {
   return `${plain(a || b)} ${body}`.trim().slice(0, 3000);
 }
 
+// The description that another date of the same series has, or ''. Not when the feed tells something of its own about this date.
+export function seriesAbout(row, rows, texts) {
+  const own = plain(texts.get(row));
+  const same = (x) => x !== row && x.about && x.title === row.title && (x.organizer || '') === (row.organizer || '');
+  return rows.find((x) => same(x) && (own.length < MIN || own === plain(texts.get(x))))?.about || '';
+}
+
+// Puts the text of an event's page into the entries for Claude, who often cannot open pages in an unattended run.
+// list: [{ url, start, text }], where text is what the feed says. The soonest come first, until "enough" of them have a text.
+// Gives the entries whose page was read and says nothing. One that could not be opened stays without a text, for the next run.
+export async function openPages(list, { load, enough = 15, pages = 30, max = 700, clean = plain, log = () => {} }) {
+  const empty = [];
+  const busy = new Map();
+  let ready = 0;
+  for (const x of [...list].sort((a, b) => a.start.localeCompare(b.start))) {
+    if (ready >= enough) break;
+    const site = /^https:\/\/(?!calendar\.google\.com)/.test(x.url) ? new URL(x.url).hostname.replace(/^(www\.)?lu\.ma$/, 'luma.com') : '';
+    // A short text in a feed is often no more than the way to the room.
+    if (x.text.length < 300 && site && pages > 0 && !(busy.get(site) >= 3)) {
+      pages--;
+      try {
+        const text = clean(pageText(await load(x.url)));
+        if (text.length > x.text.length) x.text = text.slice(0, max);
+        if (x.text.length < MIN) empty.push(x);
+      } catch (err) {
+        log(`  page ${x.url}: ${err.message}`);
+        if (/HTTP 429/.test(err.message)) busy.set(site, (busy.get(site) || 0) + 1);
+      }
+    }
+    if (x.text.length >= MIN) ready++;
+  }
+  return empty;
+}
+
 const MONTHS = 'jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?';
 const FACTS = new RegExp([
   'https?:|www\\.|\\S@\\S', '[$€£]\\s?\\d|\\b(USD|EUR|GBP|CHF)\\b', '\\b\\d{1,2}[:.]\\d\\d\\b|\\b\\d{1,2}\\s?[ap]\\.?m\\b', '\\b20\\d\\d-\\d\\d',

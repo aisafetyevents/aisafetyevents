@@ -50,14 +50,14 @@ ${datesTable(dates)}
 }
 
 // The soonest first, and only as many as one sitting can take: what is left out stands here again after the next run.
-const MOST = { events: 25, days: 40, describe: 10 };
+const MOST = { events: 25, days: 40, describe: 15 };
 export async function reportReading({ at, reading }, github = { closeIssue, findIssue, saveIssue }) {
   if (!reading) return 'nothing recorded';
   const issue = await github.findIssue('to-read');
   const soonest = (list, of) => [...list].sort((a, b) => a[of].localeCompare(b[of]));
   const days = soonest(reading.pages.flatMap((p) => p.days.map((d) => ({ ...d, ...p }))), 'day');
   const events = soonest(reading.events, 'start');
-  const texts = soonest(reading.describe, 'start');
+  const texts = soonest(reading.describe, 'start').sort((a, b) => Boolean(b.text) - Boolean(a.text)); // without a text nothing can be written
   if (!events.length && !days.length && !texts.length) {
     if (issue) await github.closeIssue(issue);
     return 'nothing to read';
