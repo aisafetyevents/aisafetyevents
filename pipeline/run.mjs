@@ -9,7 +9,7 @@ import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
-import { describe, openPages, plain, usable } from './about.mjs';
+import { describe, openPages, plain, seriesAbout, usable } from './about.mjs';
 import { quote, readFeed, readPage } from './plain.mjs';
 
 const dry = process.argv.includes('--dry');
@@ -226,6 +226,14 @@ try {
   for (const row of existing.filter((x) => !x.about && x.via === 'auto' && x.id && x.about !== written[x.id] && x.id in written)) {
     const about = usable(written[row.id], written[row.id]);
     if (!about && written[row.id]) { console.log(`  about ${row.id}: not usable`); continue; }
+    row.about = about;
+    if (!dry) await saveAbout(row.id, about);
+    stats.written++;
+  }
+  for (const row of bare.filter((x) => x.about == null)) {
+    const about = seriesAbout(row, existing, texts);
+    if (!about) continue;
+    console.log(`  about ${row.id}: as on the other dates`);
     row.about = about;
     if (!dry) await saveAbout(row.id, about);
     stats.written++;

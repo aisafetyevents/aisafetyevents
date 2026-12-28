@@ -26,6 +26,13 @@ export function pageText(html) {
   return `${plain(a || b)} ${body}`.trim().slice(0, 3000);
 }
 
+// The description that another date of the same series has, or ''. Not when the feed tells something of its own about this date.
+export function seriesAbout(row, rows, texts) {
+  const own = plain(texts.get(row));
+  const same = (x) => x !== row && x.about && x.title === row.title && (x.organizer || '') === (row.organizer || '');
+  return rows.find((x) => same(x) && (own.length < MIN || own === plain(texts.get(x))))?.about || '';
+}
+
 // Puts the text of an event's page into the entries for Claude, who often cannot open pages in an unattended run.
 // list: [{ url, start, text }], where text is what the feed says. The soonest come first, until "enough" of them have a text.
 // Gives the entries whose page was read and says nothing. One that could not be opened stays without a text, for the next run.

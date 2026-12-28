@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { placeIn, placeOf, zoneAt } from '../lib/geo.js';
 import { aboutSafety, daysIn, guessType, joinTiles, quote, readFeed, readPage, whereIs } from '../pipeline/plain.mjs';
-import { openPages, usable } from '../pipeline/about.mjs';
+import { openPages, seriesAbout, usable } from '../pipeline/about.mjs';
 import { reportReading } from '../pipeline/report-health.mjs';
 import { fromSource } from '../pipeline/extract.mjs';
 import { accepts } from '../lib/llm.js';
@@ -171,4 +171,11 @@ test('the pages of the events that Claude has to read are opened by the run', as
   assert.match(list[2].text, /An evening on how/);
   assert.deepEqual(empty, [list[1]], 'a page that says nothing, but not one that was closed');
   assert.equal(list[0].text, '');
+});
+
+test('the dates of a series share a description, unless one has a text of its own', () => {
+  const row = (id, about = null, extra = {}) => ({ id, title: 'Reading group', organizer: 'A', about, ...extra });
+  const rows = [row(1, 'We read papers together.'), row(2), row(3), row(4, null, { organizer: 'B' }), row(5, null, { title: 'Another group' })];
+  const texts = new Map([[rows[2], 'This time a guest speaks about interpretability, and we read nothing at all beforehand.']]);
+  assert.deepEqual(rows.slice(1).map((x) => seriesAbout(x, rows, texts)), ['We read papers together.', '', '', '']);
 });
