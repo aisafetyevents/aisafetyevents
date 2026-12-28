@@ -8,12 +8,14 @@ const problems = [];
 // A second try a little later, so that one lost connection is not reported as an outage.
 async function get(path) {
   const ask = () => fetch(SITE + path, { headers: { 'user-agent': 'aisafetyevents.com live check' }, redirect: 'manual', signal: AbortSignal.timeout(20000) });
+  let began = Date.now();
   let res = await ask().catch(() => null);
   if (!res || res.status >= 500) {
     await new Promise((done) => setTimeout(done, 20000));
+    began = Date.now();
     res = await ask();
   }
-  return { status: res.status, headers: res.headers, text: await res.text() };
+  return { status: res.status, headers: res.headers, text: await res.text(), ms: Date.now() - began };
 }
 
 async function check(path, look) {
@@ -21,7 +23,8 @@ async function check(path, look) {
     const res = await get(path);
     const found = [].concat(look(res) || []).filter(Boolean);
     problems.push(...found.map((p) => `${path}: ${p}`));
-    console.log(`${found.length ? 'FAIL' : 'ok  '} ${path}`);
+    // HIT or STALE came from a stored copy, MISS had to wait for the server and the database.
+    console.log(`${found.length ? 'FAIL' : 'ok  '} ${path}  ${res.ms} ms ${res.headers.get('x-vercel-cache') || ''}`.trimEnd());
     return res;
   } catch (err) {
     problems.push(`${path}: ${err.message}`);

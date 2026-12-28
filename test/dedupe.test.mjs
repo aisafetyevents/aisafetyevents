@@ -186,3 +186,18 @@ test("the row with the event's own page comes before a like title on the day the
   assert.equal(rowFor({ ...canada, start: '2027-01-13', end: '2027-01-13' }, [canberra, canada, { ...canada, id: 'next', start: '2027-01-13', end: '2027-01-13' }], [canada, { ...canada, id: 'next' }]).id, 'next');
   assert.equal(rowFor({ ...fed, title: 'Something else', url: 'https://luma.com/x' }, [canberra, canada]), null);
 });
+
+test('the list compares only rows that can be copies, and gives what comparing all of them gives', () => {
+  const row = (i, more) => ({ id: `${i}`, title: `Evening ${i % 40}`, url: `https://example.org/${i % 40}`, start: '2027-03-01', end: '2027-03-01', city: '', country: '', time: '', ...more });
+  const rows = Array.from({ length: 200 }, (_, i) => row(i, i % 3 ? { start: '2027-03-02', end: '2027-03-02' } : i % 5 ? {} : { city: 'Oslo', country: 'Norway' }));
+  rows.push(row(900, { title: 'The' }), row(901, { title: 'The' }), row(902, { url: '' }), row(903, { url: '' }));
+  const { events, dropped } = collapseDuplicates(rows);
+  const apart = rows.filter((e, i) => !rows.slice(0, i).some((x) => sameListing(x, e)));
+  assert.equal(events.length + dropped.length, rows.length);
+  assert.equal(events.length, apart.length);
+  // Every visit runs this. Looking at each title again for every other row took over half a second with 486 events.
+  let reads = 0;
+  const counted = rows.map(({ title, ...e }) => Object.defineProperty({ ...e }, 'title', { enumerable: true, get() { reads++; return title; } }));
+  collapseDuplicates(counted);
+  assert.ok(reads < rows.length * 20, `${reads} reads of ${rows.length} titles`);
+});
