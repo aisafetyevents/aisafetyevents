@@ -214,6 +214,8 @@ test('a date that is over or cancelled leads to the next one, and one still to c
   const nobody = { host: '', org: 'Other' };
   const two = (a, b) => later(page('a', [on('2027-03-12', { id: 'a', ...nobody, source: a }), on('2027-03-19', { ...nobody, source: b })])).length;
   assert.deepEqual([two('One list', 'One list'), two('One list', 'Another list')], [1, 0]);
+  const chapters = (a, b) => later(page('a', [on('2027-03-12', { ...call, id: 'a', start: '2027-03-12', host: 'ControlAI', source: a }), on('2027-03-19', { ...call, id: '2027-03-19-call', start: '2027-03-19', end: '2027-03-19', host: 'ControlAI', source: b })])).length;
+  assert.deepEqual([chapters('ControlAI Ohio', 'ControlAI Ohio'), chapters('ControlAI Ohio', 'ControlAI Texas')], [1, 0]);
 });
 
 test('every address in the sitemap opens, with the events in this repository', () => {
