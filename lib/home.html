@@ -151,11 +151,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-list button{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:calc(100% + 1.5rem);min-height:var(--h);margin:0 -.75rem;padding:.35rem .75rem;border-radius:var(--round);font-size:.9375rem;text-align:left}
 @media (hover:hover){.place-list button:hover{background:var(--fill)}}
 .place-list button[aria-pressed="true"]{color:var(--blue);font-weight:500}
-.place-list .chev{width:.7rem;height:.45rem;margin-right:.15rem;color:var(--muted);flex:none;transition:transform .2s}
+.place-list .chev{width:1.2rem;height:.45rem;color:var(--muted);flex:none;transition:transform .2s}
 .place-list .tick{width:1rem;height:.75rem;flex:none}
+.place-list .box{display:grid;place-items:center;flex:none;width:1.2rem;height:1.2rem;border:1.5px solid var(--muted);border-radius:4px}
+.place-list .box.on{border-color:var(--blue);background:var(--blue);color:var(--on-blue)}
+.place-list .box .tick{width:.75rem;height:.6rem}
 .place-list [aria-expanded="true"]{font-weight:500}
 .place-list [aria-expanded="true"] .chev{transform:rotate(180deg)}
-.place-list small{margin-left:auto;color:var(--muted);font-size:.8125rem;font-weight:400}
+.place-list small{position:relative;top:.06rem;margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8125rem;font-weight:400}
 .place-list .sub{padding-left:1.85rem}
 .sub-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
 .sub-panel .sub-cover{margin:0 0 .45rem;color:var(--ink);font-size:1.02rem;font-weight:500}
@@ -499,7 +502,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   <div class="sheet-back" id="sheet-back" hidden></div>
   <div class="card sheet menu" id="place-sheet" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="place-sheet-title">
-    <h2 id="place-sheet-title">Choose a location</h2>
+    <h2 id="place-sheet-title">Choose locations</h2>
     <div class="near">
       <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Search" aria-label="Search locations">
       <div class="near-hits" id="near-hits" aria-live="polite" hidden></div>
@@ -856,41 +859,27 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     history.replaceState(null,'',s?'?'+s:location.pathname);
   }
 
-  // What can be chosen, as a tree: countries, in the USA the states, and the cities. USA first, the rest by name.
-  // Each has its main cities too, also those without an event, and its regions first (offeredPlaces in lib/geo.js). A main city
-  // without an event of its own stands for what is near it. A place with a single city in it is one line, without a level below.
+  // What can be chosen, as a tree: countries, USA first and the rest by name, and in each its cities. Every event belongs to the
+  // closest larger city (offeredPlaces in lib/geo.js), so Berkeley is under San Francisco. In the USA the states follow the cities, in
+  // a line of their own. A country with a single city is one line, without a level below.
   function placeTree(up){
-    var by={},name=function(a,b){return !!b.area-!!a.area||a.label.localeCompare(b.label)};
-    up.forEach(function(e){
-      (e.places.length?e.places:[{country:e.country,state:e.state,city:e.city,at:e.at[0]}]).forEach(function(p){
+    var irl=up.filter(isIrl),by={},name=function(a,b){return a.label.localeCompare(b.label)};
+    var line=function(o){o.n=irl.filter(function(e){return isAt(e,o.value)}).length;return o};
+    irl.forEach(function(e){
+      (e.places.length?e.places:[e]).forEach(function(p){
         if(!p.country)return;
-        var c=by[p.country]||(by[p.country]={states:{},cities:{}}),at=p.state?c.states[p.state]||(c.states[p.state]={}):c.cities;
-        if(p.city)at[p.city]={value:'p:'+p.country+'|'+p.city,label:p.city,at:p.at};
+        var c=by[p.country]||(by[p.country]={states:{},cities:{}});
+        if(p.state)c.states[p.state]=1;
+        if(p.city)c.cities[p.city]=1;
       });
     });
-    var into=function(o){var c=by[o.country];return c&&(o.state?c.states[o.state]:c.cities)};
-    state.offer.cities.forEach(function(o){
-      var at=into(o);
-      if(!at||Object.keys(at).some(function(k){var x=at[k].at;return k===o.city||x&&distance(x[0],x[1],o.lat,o.lon)<3}))return;
-      at[o.city]={value:'n:'+o.lat+','+o.lon+',40|'+o.name,label:o.city};
-    });
-    state.offer.areas.forEach(function(o){
-      var at=into(o),value='r:'+o.country+'|'+o.name;
-      if(at)at[o.name]={value:value,label:o.name,area:true};
-    });
-    var leaves=function(n,cities){return Object.keys(cities).map(function(k){
-      var c=cities[k];delete c.at;
-      if(!/^p/.test(c.value))c.none=!up.some(function(e){return isIrl(e)&&isAt(e,c.value)});
-      return c;
-    })};
     return Object.keys(by).map(function(n){
-      var states=Object.keys(by[n].states).map(function(s){
-        var cities=leaves(n,by[n].states[s]).sort(name);
-        return {value:'s:'+n+'|'+s,label:s,all:'All of '+s,cities:cities,kids:cities.length>1?cities:[]};
-      });
-      var kids=states.concat(leaves(n,by[n].cities)).sort(name);
-      var cities=states.reduce(function(all,s){return all.concat(s.cities)},leaves(n,by[n].cities));
-      return {value:'c:'+n,label:n,cities:cities,all:states.length?'All states':'All of '+n,kids:kids.length>1?kids:[]};
+      var kids=state.offer.cities.filter(function(o){return o.country===n}).map(function(o){
+        return line({value:o.lat==null?'p:'+n+'|'+o.city:'n:'+o.lat+','+o.lon+',40|'+o.name,label:n==='USA'?o.name.replace(/, USA$/,''):o.city,state:o.state?'s:'+n+'|'+o.state:''});
+      }).filter(function(o){return o.n}).sort(name);
+      var states=Object.keys(by[n].states).map(function(s){return line({value:'s:'+n+'|'+s,label:s})}).sort(name);
+      if(states.length>1)kids.push({value:'states:'+n,label:'By state',kids:states});
+      return line({value:'c:'+n,label:n,all:'All of '+(/^(USA|UK|Netherlands|Philippines|Czech Republic|United Arab Emirates)$/.test(n)?'the ':'')+n,cities:Object.keys(by[n].cities),kids:kids.length>1?kids:[]});
     }).sort(function(a,b){return (b.label==='USA')-(a.label==='USA')||name(a,b)});
   }
   function renderPlaces(up){
@@ -913,13 +902,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     // The search finds every place, and the plain select lists them all, two levels at most.
     tree.forEach(function(c){
       state.places.push({value:c.value,label:c.label,country:c.label});
-      c.cities.forEach(function(p){if(/^p/.test(p.value))state.places.push({value:p.value,label:p.label+', '+c.label,city:p.label,country:c.label})});
+      c.cities.forEach(function(p){state.places.push({value:'p:'+c.label+'|'+p,label:p+', '+c.label,city:p,country:c.label})});
       if(!c.kids.length){add(s,c.value,c.label);return}
       var g=document.createElement('optgroup');g.label=c.label;s.appendChild(g);
       add(g,c.value,c.all);
       c.kids.forEach(function(k){
-        add(g,k.value,placeName(k.value));
-        (k.kids||[]).forEach(function(p){add(g,p.value,k.label+': '+p.label)});
+        (k.kids||[k]).forEach(function(p){add(g,p.value,k.kids?placeName(p.value):p.label)});
       });
     });
     if(state.place&&!Array.prototype.some.call(s.options,function(o){return o.value===state.place}))add(s,state.place,placePillText());
@@ -944,21 +932,26 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     (function find(rows){rows.forEach(function(r){if(r.value===value)all(r);else find(r.kids||[])})})(rows);
     return out;
   }
-  // A place is added to the chosen ones, or taken off. All of California takes the place of its cities, and one of its cities that of
-  // all of it, because together they would be the same as the larger one.
+  // A place is added to the chosen ones, or taken off. A state takes the place of its cities, and one of its cities that of the state,
+  // because together they would be the same as the larger one.
   function togglePlace(value,keep){
     var now=placesIn(state.place).filter(function(p){return p!=='@online'}),on=isChosen(value);
     if(on&&keep){setPlaces(now);return}
-    if(!on)spot=nearOf(value)||spot;   // the slider is for the city chosen last
     var gone=on?[]:below(value,state.tree).concat(pathTo(value,state.tree)||[]);
+    if(!on)state.tree.forEach(function(c){c.kids.forEach(function(k){
+      if(k.state&&samePlace(k.value,value))gone.push(k.state);
+      if(k.state===value)gone.push(k.value);
+    })});
     now=now.filter(function(p){return !samePlace(p,value)&&!gone.some(function(g){return samePlace(g,p)})});
-    if(!on)now.push(value);
+    // One distance for all chosen cities: another city takes that of the ones already there.
+    var near=nearOf(value);
+    if(!on)now.push(near&&spot?nearValue(near,spot.km):value);
     setPlaces(now);
   }
   function setPlaces(list){
     state.place=list.join(';');state.sel='';state.open='';
     var near=list.map(nearOf).filter(Boolean);
-    spot=near.filter(function(n){return spot&&n.name===spot.name})[0]||near.pop()||null;
+    spot=near.pop()||null;
     savePlace();render();showNear();
   }
   // The chosen places stand above the list, each with a cross, so that none stays on unseen in a closed country.
@@ -980,10 +973,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var b=el('button',depth?'sub':null,label);b.type='button';if(depth>1)b.style.paddingLeft=.75+depth*1.1+'rem';
       list.appendChild(b);return b;
     };
-    var choice=function(value,label,depth,none){
-      var b=row(label,depth);b.dataset.place=value;if(none)b.appendChild(el('small',null,'No events yet'));
-      b.setAttribute('aria-pressed',String(isChosen(value)));
-      if(isChosen(value)){var t=icon('M1.5 6.5 5.5 10.5 14 1.5','0 0 15.5 12');t.setAttribute('class','tick');b.appendChild(t)}
+    // A box says that several can be on. All locations and Online only stand alone, and have none.
+    var choice=function(value,label,depth,n){
+      var b=row(label,depth),on=isChosen(value),many=n!=null;b.dataset.place=value;
+      if(many){var c=el('small',null,String(n));c.setAttribute('aria-label',plural(n));b.appendChild(c)}
+      b.setAttribute('aria-pressed',String(on));
+      var t=icon('M1.5 6.5 5.5 10.5 14 1.5','0 0 15.5 12');t.setAttribute('class','tick');
+      if(many){var box=el('i',on?'box on':'box');box.setAttribute('aria-hidden','true');if(on)box.appendChild(t);b.appendChild(box)}
+      else if(on)b.appendChild(t);
       b.addEventListener('click',function(){
         if(!value||value==='@online'){choosePlace(value);return}
         inHand(function(b){return b.dataset.place===value},function(){togglePlace(value)});
@@ -991,12 +988,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     };
     var rows=function(items,depth){
       items.forEach(function(r){
-        if(!r.kids||!r.kids.length){choice(r.value,r.label,depth,r.none);return}
+        if(!r.kids||!r.kids.length){choice(r.value,r.label,depth,r.n);return}
         var open=state.unfolded[depth]===r.value,b=row(r.label,depth);
         b.dataset.group=r.value;b.setAttribute('aria-expanded',String(open));
+        if(r.n!=null){var c=el('small',null,String(r.n));c.setAttribute('aria-label',plural(r.n));b.appendChild(c)}
         var i=icon('M1.5 1.5 7 7l5.5-5.5','0 0 14 9');i.setAttribute('class','chev');b.appendChild(i);
         b.addEventListener('click',function(){unfold(r.value,depth,open)});
-        if(open){choice(r.value,r.all,depth+1);rows(r.kids,depth+1)}
+        if(open){if(r.all)choice(r.value,r.all,depth+1,r.n);rows(r.kids,depth+1)}
       });
     };
     choice('','All locations',0);choice('@online','Online only',0);
@@ -1083,7 +1081,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function typeText(){return state.types.join(', ')}
   function renderHead(){
     $('where').textContent=placePillText()+(state.incOnline?'':', in person');
-    $('place-btn').setAttribute('aria-label','Location: '+$('where').textContent+'. Choose a location');
+    $('place-btn').setAttribute('aria-label','Location: '+$('where').textContent+'. Choose locations');
     var chips=$('chips');chips.replaceChildren();
     var add=function(text,clear){
       var b=el('button',null,text);b.type='button';b.setAttribute('aria-label','Remove filter: '+text);
@@ -1207,7 +1205,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var go=function(name,value,note){hits.push({name:name,note:note,pick:function(){pickPlace(value)}})};
     var whole=function(value,label){
       var c=upcoming().filter(function(e){return isIrl(e)&&isAt(e,value)}).length;
-      go(label,value,c?plural(c):'No events yet');
+      go(label,value,c?plural(c):'Nothing coming up');
     };
     var country=function(n){whole('c:'+n,n)};
     var usState=function(n){whole('s:USA|'+n,placeName('s:USA|'+n)+', USA')};
@@ -1241,17 +1239,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     spot={name:c.name,lat:c.lat,lon:c.lon,km:spot?spot.km:STEPS[3]};
     pickPlace(spotPlace());$('near-km').focus();
   }
-  function spotPlace(){return 'n:'+spot.lat+','+spot.lon+','+spot.km+'|'+spot.name}
-  // The slider is for one city: the one chosen last.
+  function nearValue(n,km){return 'n:'+n.lat+','+n.lon+','+km+'|'+n.name}
+  function spotPlace(){return nearValue(spot,spot.km)}
+  // The slider is for every chosen city at once (Michael, 29 December 2026: it moved only one of them).
   function applyNear(){
-    setPlaces(placesIn(state.place).map(function(p){return samePlace(p,spotPlace())?spotPlace():p}));
+    setPlaces(placesIn(state.place).map(function(p){var n=nearOf(p);return n?nearValue(n,spot.km):p}));
   }
   function showNear(){
     $('near-range').hidden=!spot;
     if(!spot)return;
     var i=0;STEPS.forEach(function(km,k){if(Math.abs(km-spot.km)<Math.abs(STEPS[i]-spot.km))i=k});
-    var n=upcoming().filter(function(e){return isIrl(e)&&isAt(e,spotPlace())}).length;
-    $('near-ask').textContent=placesIn(state.place).length>1?'How far from '+spot.name.split(',')[0]+'?':'How far would you go?';
+    var chosen=placesIn(state.place),near=chosen.filter(nearOf);
+    var n=upcoming().filter(function(e){return isIrl(e)&&near.some(function(p){return isAt(e,p)})}).length;
+    $('near-ask').textContent=near.length>1?'How far from each city?':chosen.length>1?'How far from '+spot.name.split(',')[0]+'?':'How far would you go?';
     $('near-km').value=i;$('near-km').setAttribute('aria-valuetext',farText(spot.km));
     $('near-text').textContent=farText(spot.km);
     $('near-count').textContent=(n?plural(n):'No events')+' in person';
