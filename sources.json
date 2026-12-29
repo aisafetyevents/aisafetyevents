@@ -258,6 +258,13 @@
     { "name": "ControlAI Philadelphia, group page (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WnpUWw55LCmvqGd", "kind": "ics", "tz": "America/New_York", "all": true }
   ],
   "skip": [
+    { "url": "https://www.un.org/global-dialogue-ai-governance/en", "why": "UN Global Dialogue on AI Governance, New York, 3 May 2027: private. The last one took only delegations and people nominated by an organization, nobody on their own" },
+    { "url": "https://www.bakom.admin.ch/en/geneva-ai-summit-2027-international-summit-on-artificial-intelligence-in-geneva", "why": "Geneva AI Summit, 21 June 2027: private, its site says by invitation only. Public side events may be listed on their own" },
+    { "url": "https://genevaaisummit.swiss/", "why": "Geneva AI Summit, 21 June 2027: private, by invitation only" },
+    { "url": "https://www.dagstuhl.de/27431", "why": "Dagstuhl Seminar 27431, October 2027: private, Dagstuhl Seminars are by invitation only" },
+    { "url": "https://allai.events/event/ai-safety-council-inaugural-dinner", "why": "AI Safety Council dinner, 27 January 2027: private, a curated table of about 20 heads of safety at AI companies" },
+    { "url": "https://luma.com/fal-pu8m", "why": "AI Safety Council dinner, 27 January 2027: private, the same dinner on Luma" },
+    { "url": "https://luma.com/4xp68xqs", "why": "Graduation Ceremony, SAIN Groningen, 28 January 2027: private, only for people who finished its courses and their facilitators" },
     { "url": "https://docs.google.com/forms/d/e/1FAIpQLSfS3pqan0ppbe-OS3OY4PzyRKkv5rxv6_xX_QS7C3xDAJ-Mvw/viewform", "why": "AI, Power and Cooperation, a winter residency at Hostačov: the organizer said 4 January to 7 February 2027, AISafety.com says 31 January since 26 December. Take this line out once the date is confirmed, see #143" },
     { "url": "https://kaish.academy/news/kurdistan-ai-safety-hub-launches-kaish-introduction-program-.html", "why": "KAISH Introduction Program, Cohort 1, Kurdistan: a news item about a course that began on 24 October 2026. One read of five took it for an event still running; its last day is not confirmed, see #168" },
     { "url": "https://resi-ai-safety.github.io/reading-group/", "why": "RESI Reading Group, 30 December 2026: a date worked out from \"Wednesdays\", not confirmed on the page. Its line under sources is out until the page was checked, see #141" },

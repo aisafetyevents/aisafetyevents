@@ -35,6 +35,9 @@ export function aboutSafety({ title, text }, src) {
   return /AI Safety|PauseAI|ControlAI|Alignment/i.test(src.name) && AI.test(words) ? { relevant: true } : { relevant: true, unsure: 'is it about AI safety?' };
 }
 
+// Words that say the public cannot come. Claude reads the text before such an event is listed, because "not invite-only" has them too.
+const PRIVATE = /\binvit(e|ation)[- ]only\b|\bby (personal )?invitation\b|\b(closed|private) (event|meeting|dinner|session|workshop|roundtable)\b|\b(delegates|members) only\b/i;
+
 // On a page of a general list, the words that make a day worth a look.
 const NEAR_AI = /\b(responsible|trustworthy|ethical|safe) AI\b|\bAI (ethics|standards|regulation|act)\b|\bethics of AI\b/i;
 
@@ -111,7 +114,8 @@ export function readFeed(src, refs, { rows = [], answers = {}, today }) {
     const known = r.knownTz && !isUtc(r.knownTz);
     if (known && where.unsure === 'in which time zone is it?') delete where.unsure;
     const event = { ref, title: r.title, url: r.url, type: guessType(r), organizer: r.host || host, cost: '', applyBy: r.applyBy || '', confidence: 1, ...judged, ...where };
-    event.unsure = [judged.unsure, where.unsure, r.caution].filter(Boolean).join(' ');
+    const closed = !own.length && PRIVATE.test(`${r.title} ${plain(r.text)}`) && 'can the public come?';
+    event.unsure = [judged.unsure, closed, where.unsure, r.caution].filter(Boolean).join(' ');
     if (said.city) {
       const place = placeOf(said.city, said.country);
       const tz = place && zoneAt(place);

@@ -86,6 +86,12 @@ test('an event that nobody can place is asked about, once it has an answer it is
   assert.equal(accepts({ ...skipped, ...fromSource(skipped, { all: true }) }), false, 'also from a calendar that is trusted as a whole');
 });
 
+test('an event whose text speaks of an invitation is asked about before it is listed', () => {
+  for (const text of ['Attendance is by invitation only.', 'This dinner is invite-only', 'Delegates only']) assert.match(read(ref({ text }))[0].unsure, /can the public come/, text);
+  assert.match(read(ref({ title: 'AI safety roundtable (invite-only)' }))[0].unsure, /can the public come/);
+  for (const text of ['You are invited, everyone is welcome', 'Members and newcomers welcome. Subject to host approval.']) assert.equal(read(ref({ text }))[0].unsure, '', text);
+});
+
 test('an event on the site keeps the place it has there', () => {
   const [e] = read(ref({ location: '' }), { rows: [{ id: 'x', title: 'AI safety meetup', start: '2027-01-12', url: 'https://luma.com/abc', city: 'Berlin', country: 'Germany', online: false }] });
   assert.deepEqual([e.city, e.unsure, e.time], ['Berlin', '', '19:00–21:00 CET']);
