@@ -44,7 +44,7 @@ test('the page of an event gives its address, and only that of this event', () =
   const page = (x) => `<script type="application/ld+json">${JSON.stringify({ '@type': 'Event', name: 'Evening', startDate: '2027-03-12T18:30:00-05:00', url: 'https://www.meetup.com/a-group/events/123/', ...x })}</script>`;
   const row = { url: 'https://www.meetup.com/a-group/events/123/', start: '2027-03-12', country: 'USA' };
   const bar = { '@type': 'Place', name: 'The Bar', address: { '@type': 'PostalAddress', streetAddress: '1 Main Street', addressLocality: 'New York', addressRegion: 'NY', addressCountry: 'us' } };
-  assert.equal(pageAddress(page({ location: bar }), row), 'The Bar, 1 Main Street, New York, NY, us');
+  assert.equal(pageAddress(page({ location: bar }), row), 'The Bar, 1 Main Street, New York, NY, USA');
   assert.equal(pageAddress(page({ location: { '@type': 'Place', name: 'Register to See Address', address: { addressLocality: 'New York' } } }), row), '');
   assert.equal(pageAddress(page({ location: bar, url: 'https://www.meetup.com/a-group/events/124/' }), row), null);
   assert.equal(pageAddress(page({ location: bar, startDate: '2027-04-12' }), row), null);
