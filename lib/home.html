@@ -328,6 +328,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .f input[type="date"]{display:flex;align-items:center}
 .f input::-webkit-date-and-time-value{margin:0;text-align:left}
 .f input::placeholder{color:var(--muted);opacity:.8}
+.combo{position:relative}
+#p-cities{position:absolute;z-index:3;left:0;right:0;top:100%;margin-top:.3rem;padding:.35rem 0;border:1px solid var(--line);border-radius:var(--round)}
+#p-cities button{display:block;width:100%;min-height:var(--h);padding:.35rem .9rem;text-align:left}
+#p-cities button[aria-selected="true"]{background:var(--fill)}
+#p-cities p{margin:0;padding:.6rem .9rem;color:var(--muted);font-size:.9375rem}
 #post .panel{margin:0 0 1.1rem;border:1px solid var(--line);border-radius:var(--round);padding:0 1rem}
 .f textarea{display:block;width:100%;min-height:8rem;padding:.7rem .9rem;border:1px solid var(--line);border-radius:var(--round);background:var(--card);color:inherit;font:inherit;letter-spacing:inherit;resize:vertical}
 .fb-panel p{color:var(--muted);font-size:.9375rem;line-height:1.45}
@@ -575,10 +580,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <div class="f"><label for="p-end">Ends <small>optional</small></label><input id="p-end" type="date"></div>
       </div>
       <div class="f"><label for="p-time">Time and time zone</label><input id="p-time" type="text" maxlength="80" placeholder="18:30 PT"></div>
-      <div class="two">
-        <div class="f"><label for="p-city">City</label><input id="p-city" type="text" maxlength="80"></div>
-        <div class="f"><label for="p-country">Country</label><input id="p-country" type="text" maxlength="80"></div>
-      </div>
+      <div class="f combo"><label for="p-city">Nearest city</label><input id="p-city" type="text" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="p-cities">
+        <div class="card" id="p-cities" role="listbox" aria-label="Cities" hidden></div></div>
       <div class="card panel"><label class="opt switch" for="p-online"><span>People can join online</span><input id="p-online" type="checkbox"><i aria-hidden="true"></i></label></div>
       <div class="f"><label for="p-org">Organizer</label><input id="p-org" type="text" maxlength="120"></div>
       <div class="hp" aria-hidden="true"><label for="p-website">Leave this empty</label><input id="p-website" type="text" tabindex="-1" autocomplete="off"></div>
@@ -1775,6 +1778,42 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function closePost(){$('post-sec').hidden=true;$('browse').hidden=false;$('go-post').textContent='Post an event';$('post-msg').textContent='';window.scrollTo(0,0);refit()}
   $('go-post').addEventListener('click',function(){if($('browse').hidden)closePost();else openPost()});
 
+  // The city of a posted event is one that the location list knows, so that the event is found there. The list opens while typing.
+  var city=null,cityAsk=0,cityTimer=0,cityAt=-1;
+  function cityShow(list,note){
+    var box=$('p-cities');box.replaceChildren();cityAt=-1;
+    list.forEach(function(c,i){
+      var b=el('button',null,c.name);b.type='button';b.id='p-city-'+i;b.tabIndex=-1;b.setAttribute('role','option');b.setAttribute('aria-selected','false');
+      b.addEventListener('mousedown',function(ev){ev.preventDefault()});   // the field keeps the keyboard until the tap is done
+      b.addEventListener('click',function(){cityPick(c)});box.appendChild(b);
+    });
+    if(note)box.appendChild(el('p',null,note));
+    box.hidden=!box.children.length;$('p-city').setAttribute('aria-expanded',String(!box.hidden));$('p-city').removeAttribute('aria-activedescendant');
+  }
+  function cityPick(c){cityAsk++;city=c;$('p-city').value=c.name;cityShow([]);say('')}
+  function cityMove(to){
+    var all=$('p-cities').querySelectorAll('button');if(!all.length)return;
+    cityAt=(to+all.length)%all.length;
+    all.forEach(function(b,i){b.setAttribute('aria-selected',String(i===cityAt))});
+    $('p-city').setAttribute('aria-activedescendant','p-city-'+cityAt);
+  }
+  $('p-city').addEventListener('input',function(){
+    var q=this.value.trim(),n=++cityAsk;city=null;clearTimeout(cityTimer);
+    if(q.length<2){cityShow([]);return}
+    cityTimer=setTimeout(function(){
+      fetch('/api/cities?q='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+        .then(function(d){if(n===cityAsk)cityShow(d.cities||[],(d.cities||[]).length?'':'Not found. Choose a larger city nearby.')})
+        .catch(function(){if(n===cityAsk)cityShow([],'The cities could not load. Try again.')});
+    },180);
+  });
+  $('p-city').addEventListener('keydown',function(ev){
+    var all=$('p-cities').querySelectorAll('button');
+    if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){if(all.length){ev.preventDefault();cityMove(ev.key==='ArrowDown'?cityAt+1:cityAt<0?-1:cityAt-1)}}
+    else if(ev.key==='Enter'&&all.length){ev.preventDefault();all[Math.max(cityAt,0)].click()}
+    else if(ev.key==='Escape'&&!$('p-cities').hidden){ev.stopPropagation();cityShow([])}
+  });
+  $('p-city').addEventListener('blur',function(){cityShow([])});
+
   var form=$('post'),msg=$('post-msg'),send=$('p-send');
   function say(t){msg.textContent=t}
   form.addEventListener('submit',function(ev){
@@ -1784,14 +1823,16 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(!isDate(start)){say('Choose the start date.');$('p-start').focus();return}
     if(end&&end<start){say('The end date is before the start date. Fix one of them.');$('p-end').focus();return}
     if(!/^https:\/\/\S+\.\S+/.test(url)){say('Add a link to the event page, starting with https://');$('p-url').focus();return}
-    var body={title:title,start:start,end:end||start,city:$('p-city').value.trim(),country:$('p-country').value.trim(),
+    if(!city&&($('p-city').value.trim()||!$('p-online').checked)){say($('p-city').value.trim()?'Choose the nearest city from the list.':'Choose the nearest city, or say that people can join online.');$('p-city').focus();return}
+    var at=city?city.name.split(', '):[],land=at.pop()||'';   // "Pittsburgh, PA, USA"
+    var body={title:title,start:start,end:end||start,city:at.join(', '),country:land,
       online:$('p-online').checked,time:$('p-time').value.trim(),organizer:$('p-org').value.trim(),url:url,website:$('p-website').value};
     send.disabled=true;say('Posting…');
     fetch('/api/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){return r.json().catch(function(){return {}}).then(function(d){return {ok:r.ok,d:d}})})
       .then(function(r){
         if(!r.ok){say(r.d.error||'The event could not be saved. Try again in a minute.');return}
-        form.reset();
+        form.reset();city=null;
         if(r.d.status==='published'){
           say('Posted. It is on the calendar now.');
           var d=toDate(start);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.endorser='';renderEndorsers();

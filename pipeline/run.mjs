@@ -6,6 +6,7 @@ import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, c
 import { collapseDuplicates, rangesOverlap, rowFor, skippedRows, urlKey } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth, addAboutColumn, saveAbout } from '../lib/db.js';
 import { accepts, askJson } from '../lib/llm.js';
+import { unplaced } from '../lib/geo.js';
 import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.js';
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
 import { isQuick } from '../lib/quick.js';
@@ -285,7 +286,9 @@ if (!dry && mode === 'review' && held.length && process.env.RESEND_API_KEY && pr
 if (!dry) {
   try { await logRun(stats); } catch (err) { console.log('Could not save the run log:', err.message); }
 }
-stats.toRead = { events: toRead.events.length, pages: toRead.pages.length, days: toRead.pages.flatMap((x) => x.days).length, describe: toRead.describe.length };
+toRead.places = unplaced(existing.filter((x) => x.status === 'published' && x.end >= today)).map((x) => ({ id: x.id, title: x.title, start: x.start, city: x.city, country: x.country, url: x.url }));
+for (const x of toRead.places) console.log(`  place ${x.id} | ${x.city}, ${x.country}`);
+stats.toRead = { places: toRead.places.length, events: toRead.events.length, pages: toRead.pages.length, days: toRead.pages.flatMap((x) => x.days).length, describe: toRead.describe.length };
 for (const x of toRead.pages) for (const d of x.days) console.log(`  read ${x.source} | ${d.key} | ${d.day} | ${d.text}`);
 for (const x of toRead.describe) console.log(`  text ${x.id} | ${x.title} | ${x.text}`);
 console.log('\nRun summary\n' + JSON.stringify({ ...stats, health: undefined }, null, 2));
