@@ -126,6 +126,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sheet.menu{inset:var(--top,7rem) auto auto var(--left,1.5rem);margin:0;width:22rem;max-height:min(34rem,calc(100vh - var(--top,7rem) - 1rem));animation:drop .16s cubic-bezier(.2,0,0,1)}
 @media (min-width:521px){.sheet-back.clear{background:none}}
 .sheet h2{margin:0 0 .75rem;font-size:1.05rem;font-weight:500}
+.first{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:.25rem .5rem;max-width:32rem;margin:0 0 1rem;padding:.6rem 1rem .85rem;border:1px solid var(--line);border-radius:var(--round)}
+.first h2{margin:0;font-size:1.05rem;font-weight:500}
+.first button{min-height:var(--h);padding:0 .5rem;font-size:.875rem}
+.first .filters-btn{justify-content:center}
+.first .link{justify-self:end;padding:0}
+.first p{grid-column:1/-1;margin:.35rem 0 0;color:var(--muted);font-size:.8125rem}
 .place-online{margin:0 0 .5rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
 .place-online .opt{min-height:var(--h)}
 .place-list{display:flex;flex-direction:column}
@@ -348,6 +354,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .cal tr>:last-child{border-right-width:0}
   .cal tr:last-child td{border-bottom-width:0}
   .day{align-items:stretch;justify-content:flex-start;height:max(5.5rem,calc((100vh - 18rem)/var(--weeks,5)));padding:.2rem .25rem 0;overflow:hidden;border-radius:0;text-align:left}
+  /* The question of a first visit is one row here, and the month leaves room for it. */
+  .first{display:flex;gap:.75rem;width:fit-content;max-width:none;padding:.4rem 1rem}
+  .first button{padding:0 1.1rem}
+  .first p{order:1;margin:0}
+  .first .link{order:2;padding:0 .25rem}
+  #browse:has(.first:not([hidden])) .day{height:max(5.5rem,calc((100vh - 23rem)/var(--weeks,5)))}
   .day:focus-visible{outline-offset:-3px}
   .day .n{width:auto;min-width:1.75rem;height:1.75rem;margin:0 auto .1rem;padding:0 .4rem;border-radius:1rem;font-size:.8125rem}
   .other:not(.today) .n{color:var(--muted)}
@@ -386,6 +398,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 <main>
   <div id="browse">
     <p class="intro">Every AI safety event in the world on one calendar: meetups, talks, conferences, courses and protests, in person and online.</p>
+    <section class="first" id="first" aria-labelledby="first-title" hidden>
+      <h2 id="first-title">Where are you?</h2>
+      <button class="link" id="first-all" type="button">Show everywhere</button>
+      <button class="sub-btn" id="first-near" type="button">Use my location</button>
+      <button class="filters-btn" id="first-choose" type="button" aria-haspopup="dialog" aria-controls="place-sheet">Choose a location</button>
+      <p id="first-msg" role="status">Only used to find a city near you.</p>
+    </section>
     <div class="toolbar">
       <button class="place-pill" id="place-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="place-sheet">
         <span id="where">All locations</span>
@@ -659,20 +678,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // In person where the visitor is looking. With New York chosen, a hybrid event in Utrecht is one to join online.
   function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&isAt(e,p))}
-  // An online event of the chosen place: the group behind it (groupPlaces in lib/geo.js) is there, or is for a whole state or
-  // country that the place lies in. Of a group whose place is not known, nothing is assumed.
+  // An online event of the chosen region: the group behind it (groupPlaces in lib/geo.js) is in that country or in one of its
+  // neighbors with a similar political system, as in lib/geo.js. Of a group whose place is not known, nothing is assumed.
+  var ALIKE=[['USA','Canada'],['Australia','New Zealand'],['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czech Republic','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden','Switzerland','UK']];
   function isLocal(e){return hasRegion()&&!isHere(e)&&placesIn(state.place).some(function(p){return isFrom(e,p)})}
   function isFrom(e,p){
-    var near=nearOf(p);
-    var name=near?near.name.split(', '):p.slice(2).split('|'),country=near?name[name.length-1]:name[0],first=p.charAt(0);
-    return e.from.some(function(f){
-      if(f.country!==country)return false;
-      if(first==='c')return true;
-      if(first==='r')return !f.city&&!f.state||(f.areas||[]).indexOf(name[1])>=0;
-      if(f.city)return near?f.at.some(function(x){return distance(near.lat,near.lon,x[0],x[1])<=near.km}):first==='s'?f.state===name[1]:f.city===name[1];
-      if(!f.state)return true;
-      return near?f.code===name[1]:first==='s'?f.state===name[1]:state.events.some(function(x){return isAt(x,p)&&x.state===f.state});
-    });
+    var near=nearOf(p),country=near?near.name.split(', ').pop():p.slice(2).split('|')[0];
+    var region=ALIKE.filter(function(g){return g.indexOf(country)>=0})[0]||[country];
+    return e.from.some(function(f){return region.indexOf(f.country)>=0});
   }
   // In person first, then online from the chosen place, then online from anywhere.
   function rank(e){return isHere(e)?0:isLocal(e)?1:2}
@@ -1613,11 +1626,35 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('by-org').addEventListener('change',function(e){state.sort=e.target.checked?'org':'date';render()});
   // An org's link must show all of its events, so a location saved on an earlier visit does not apply to it.
   try{var sv=JSON.parse(localStorage.getItem('aise-place')||'null');if(sv&&!/[?&](org|endorsedBy)=/.test(location.search)&&typeof sv.p==='string'){state.place=sv.p;setOnline(sv.o===false?'0':sv.m)}}catch(_){}
+  // The first step, until a choice is made: a place, everywhere, or a switch in the location list. A link that already says what to
+  // show goes without it, and so does a visitor who chose before.
+  var isNew=!/[?&](place|org|endorsedBy|online|type)=/.test(location.search);
+  try{if(localStorage.getItem('aise-place'))isNew=false}catch(_){}
+  $('first').hidden=!isNew;
+  $('first-all').addEventListener('click',function(){choosePlace('')});
+  $('first-choose').addEventListener('click',function(){$('place-btn').click()});
+  // The browser asks for permission, and only after this tap. The position is rounded to about 10 km before it leaves the device,
+  // and what is kept is the city.
+  $('first-near').addEventListener('click',function(){
+    var b=this,tell=function(t){$('first-msg').textContent=t;b.disabled=false};
+    var failed=function(){tell('Your location could not be found. Choose one instead.')};
+    if(!navigator.geolocation){failed();return}
+    b.disabled=true;$('first-msg').textContent='Finding a city near you…';
+    navigator.geolocation.getCurrentPosition(function(p){
+      fetch('/api/cities?near='+p.coords.latitude.toFixed(1)+','+p.coords.longitude.toFixed(1))
+        .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+        .then(function(d){
+          if($('first').hidden)return;   // chose something else in the meantime
+          if(!d.city){failed();return}
+          choosePlace('n:'+d.city.lat+','+d.city.lon+','+STEPS[3]+'|'+d.city.name);$('place-btn').focus({preventScroll:true});
+        }).catch(failed);
+    },failed,{timeout:15000,maximumAge:36e5});
+  });
   readQuery();
   $('view-list').setAttribute('aria-pressed',String(state.view==='list'));
   $('view-cal').setAttribute('aria-pressed',String(state.view==='cal'));
   $('cal-panel').hidden=state.view!=='cal';
-  function savePlace(){if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline,m:state.part}))}catch(_){}}
+  function savePlace(){$('first').hidden=true;if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline,m:state.part}))}catch(_){}}
   $('place').addEventListener('change',function(e){choosePlace(e.target.value)});
   TYPES.forEach(function(t){
     var b=el('button',null,t);b.type='button';
