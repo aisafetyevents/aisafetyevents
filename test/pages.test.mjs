@@ -345,3 +345,14 @@ test('search engines learn the address of the homepage from a header, and phones
   assert.equal(headers.link, '<https://aisafetyevents.com/>; rel="canonical"');
   assert.ok(body.includes('id="cal"') && !body.includes('canonical') && !body.includes('og:url'));
 });
+
+test('a list begins with what people can go to, then has programs, then what began before today', () => {
+  const at = { city: 'Berlin', country: 'Germany' };
+  const events = [make({ ...at, title: 'Running Residency', type: 'Fellowship', start: '2027-02-01', end: '2027-05-01' }),
+    make({ ...at, title: 'New Fellowship', type: 'Fellowship', start: '2027-03-11', end: '2027-06-01' }), berlin];
+  const { body } = get({ country: 'germany', city: 'berlin' }, events);
+  const seen = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>|<li[^>]*><a[^>]*><b>(.*?)<\/b>/g)].map((m) => m[1] || m[2]);
+  assert.deepEqual(seen, ['Friday, 12 March 2027', 'Reading Group', 'Courses and programs', 'New Fellowship', 'Already under way', 'Running Residency']);
+  assert.match(body, /upcoming AI safety events in Berlin, Germany: Reading Group, New Fellowship, Running Residency/);
+  assert.match(homePage(events, NOW, { place: 'c:Germany' }), /Coming up: Reading Group, New Fellowship\./);
+});
