@@ -7,6 +7,7 @@ import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStat
 import { accepts, askJson } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.js';
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
+import { COPIES } from './adapters.mjs';
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
 import { describe, openPages, plain, seriesAbout, usable } from './about.mjs';
@@ -117,7 +118,7 @@ for (const [i, src] of cfg.sources.entries()) {
       if (never.includes(urlKey(e.url))) { stats.skipped++; continue; }
       // A list of events by others only copies the last day, and one checked by hand wins.
       r.byHand = checked.some((x) => eventPage(x.url) === page);
-      if (src.kind === 'catalog' || r.byHand) r.feedEnd = false;
+      if (COPIES.includes(src.kind) || r.byHand) r.feedEnd = false;
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
       const relevant = accepts(r);
       // The model does not judge a borderline event alike on every run. While the site shows it, its date and time have to be right.

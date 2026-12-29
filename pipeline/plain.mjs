@@ -11,8 +11,9 @@ import { groupPlaces, placeIn, placeOf, zoneAt } from '../lib/geo.js';
 import { eventPage, tokens } from '../lib/normalize.js';
 import { stripSourceSuffix, isAggregator } from '../lib/org.js';
 import { isUtc } from '../lib/time.js';
-import { typeName } from '../lib/type.js';
+import { typeName, typeOf } from '../lib/type.js';
 import { plain } from './about.mjs';
+import { COPIES } from './adapters.mjs';
 import { applyFeedTimes } from './extract.mjs';
 
 export const keyOf = (...parts) => createHash('sha256').update(parts.join('|').toLowerCase()).digest('hex').slice(0, 10);
@@ -21,11 +22,15 @@ const AI = /\bA\.?I\.?\b|\bAGI\b|\bASI\b|artificial (general |super)?intelligenc
 // Words that make an event one about AI safety, on a list that also has others.
 const SAFETY = /\bAI (safety|alignment|risk|governance|security|control|policy|treaty|pause|x-risk|existential)|\b(pause|stop|freeze) ?AI\b|\bcontrol ?AI\b|alignment (research|problem|of AI)|existential risk (from|of) (AI|artificial)|AI existential|superintelligen|mechanistic interpretability|\bif anyone builds it\b|(catastrophic|extinction|existential)[^.]{0,40}\bAI\b|\bAI\b[^.]{0,40}(catastroph|extinction)/i;
 
+// Protests about AI belong here whatever they object to, data centers included (Michael, 29 December 2026).
+const aiProtest = (text) => typeOf({ title: text, type: '' }) === 'Protest' && (AI.test(text) || /\bdata ?cent(er|re)s?\b/i.test(text));
+
 // { sure, relevant, why } for an event of a list. all: every event of the calendar counts. strict: a general list.
 export function aboutSafety({ title, text }, src) {
   if (src.all) return { relevant: true };
   const words = `${title} ${plain(text)}`;
   if (SAFETY.test(words)) return src.strict && !SAFETY.test(title) ? { relevant: true, unsure: 'is it about AI safety?' } : { relevant: true };
+  if (aiProtest(title)) return { relevant: true };
   if (src.strict) return AI.test(words) ? { relevant: true, unsure: 'is it about AI safety?' } : { relevant: false, reason: 'nothing in it is about AI' };
   return /AI Safety|PauseAI|ControlAI|Alignment/i.test(src.name) && AI.test(words) ? { relevant: true } : { relevant: true, unsure: 'is it about AI safety?' };
 }
@@ -87,7 +92,7 @@ function alike(a, b) {
 // The events of a feed, in the shape that the model used to give them. rows: what the site has. answers: data/read.json, what
 // Claude decided about an unsure one. An event that the site has under its own address keeps the place it has there.
 export function readFeed(src, refs, { rows = [], answers = {}, today }) {
-  const host = isAggregator(stripSourceSuffix(src.name)) || src.strict || src.kind === 'catalog' ? '' : stripSourceSuffix(src.name).replace(/,.*$/, '');
+  const host = isAggregator(stripSourceSuffix(src.name)) || src.strict || COPIES.includes(src.kind) ? '' : stripSourceSuffix(src.name).replace(/,.*$/, '');
   return [...refs].flatMap(([ref, r]) => {
     if (!r.times.some((t) => t.lastDay >= today)) return [];
     const key = keyOf(src.name, r.title, eventPage(r.url) || r.location);
@@ -106,7 +111,7 @@ export function readFeed(src, refs, { rows = [], answers = {}, today }) {
     const known = r.knownTz && !isUtc(r.knownTz);
     if (known && where.unsure === 'in which time zone is it?') delete where.unsure;
     const event = { ref, title: r.title, url: r.url, type: guessType(r), organizer: r.host || host, cost: '', applyBy: r.applyBy || '', confidence: 1, ...judged, ...where };
-    event.unsure = [judged.unsure, where.unsure].filter(Boolean).join(' ');
+    event.unsure = [judged.unsure, where.unsure, r.caution].filter(Boolean).join(' ');
     if (said.city) {
       const place = placeOf(said.city, said.country);
       const tz = place && zoneAt(place);
@@ -203,7 +208,7 @@ export function readPage(src, content, { rows = [], answers = {}, today }) {
   const named = daysIn(text, today, src);
   for (const { day, at, end } of named) {
     const piece = text.slice(Math.max(0, at - AROUND), end + AROUND);
-    if (src.strict && !(SAFETY.test(piece) || NEAR_AI.test(piece))) continue;
+    if (src.strict && !(SAFETY.test(piece) || NEAR_AI.test(piece) || aiProtest(piece))) continue;
     const words = new Set(tokens(piece));
     const known = rows.some((x) => {
       if (!(near(x.start, day) || near(x.end, day) || (x.applyBy && near(x.applyBy, day)) || (x.start <= day && x.end >= day && x.start !== x.end))) return false;

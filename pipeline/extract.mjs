@@ -7,7 +7,7 @@ import { askJson, POLICY, STRICT } from '../lib/llm.js';
 import { isUtc, localTimes, parseIcsTime, validZone, wallClock } from '../lib/time.js';
 import { TYPE_MEANING } from '../lib/type.js';
 import { dayOf, endOf, occurrences } from '../lib/recur.js';
-import { blockedPage, catalogFeed, entriesFeed, feedAddress, forumFeed, refusal, structuredFeed } from './adapters.mjs';
+import { blockedPage, boardFeed, catalogFeed, entriesFeed, feedAddress, forumFeed, refusal, structuredFeed, trackerFeed } from './adapters.mjs';
 
 // Browser UA so calendar sites that expect a normal browser still return the public page.
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -323,6 +323,8 @@ export async function loadSource(src) {
   if (src.kind === 'forum') return forumFeed(src.url, get, { home });
   if (src.kind === 'entries') return entriesFeed(await getText(src.url), { tz, home });
   if (src.kind === 'catalog') return catalogFeed(await getText(src.url), { home });
+  if (src.kind === 'board') return boardFeed(await getText(src.url), { home });
+  if (src.kind === 'tracker') return trackerFeed(await getText(src.url), { home });
   if (src.kind === 'jsonld') return structuredFeed(await getText(src.url), { tz, home, base: src.url });
   if (['luma', 'meetup', 'google'].includes(src.kind)) {
     const feed = await feedAddress(src, getText);
@@ -361,7 +363,8 @@ export function applyFeedTimes(r, refs) {
       out.start = t.start.day;
       out.end = t.lastDay;
       out.feedEnd = Boolean(t.end);
-      if (!t.start.clock) out.time = '';
+      if (ref.time) out.time = ref.time; // a list of events by others gives it as words
+      else if (!t.start.clock) out.time = '';
       return out;
     }
     // An online event names no place, so its zone is a guess. A short call in the middle of the night there is a wrong one.
