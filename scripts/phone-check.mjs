@@ -10,7 +10,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { listedEvents } from '../lib/listed.js';
 import { answer, homePage } from '../lib/pages.js';
-import { offeredPlaces, searchPlaces } from '../lib/geo.js';
+import { cityNear, offeredPlaces, searchPlaces } from '../lib/geo.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import ORGS from '../orgs.js';
 
@@ -47,6 +47,7 @@ const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const SHORT = new RegExp(`^${shortLinks.source.replace(':org', '').replace('{/}?', '/?')}$`);
 let broken = false; // makes the events fail to load, as when the database is down
+const asked = []; // rough positions
 const sent = []; // feedback that arrived; nothing is emailed
 let feedbackFails = false;
 const server = createServer(async (req, res) => {
@@ -54,6 +55,7 @@ const server = createServer(async (req, res) => {
   if (pathname === '/api/cities') {
     const q = searchParams.get('q') || '';
     res.writeHead(200, { 'content-type': 'application/json' });
+    if (searchParams.has('near')) { asked.push(searchParams.get('near')); return res.end(JSON.stringify({ city: cityNear(asked.at(-1).split(',').map(Number)) })); }
     return res.end(JSON.stringify(searchPlaces(q)));
   }
   if (pathname === '/api/count') return res.writeHead(204).end();
@@ -248,8 +250,46 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits();
     await page.locator('[data-day="2027-03-16"]').tap();
   });
+  await step('first visit', async () => {
+    const first = page.locator('#first');
+    const fresh = async (path = '/') => { await open('/?place='); await page.evaluate(() => localStorage.clear()); await open(path); };
+    await fresh();
+    must(await first.isVisible(), 'a first visit is not asked for a location');
+    await count(ROWS.length); // the events are there all the same
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-first.png` });
+    for (const path of ['/?place=c:Germany', '/?type=talk', '/?online=0']) { await fresh(path); must(await first.isHidden(), `${path} asks for a location`); }
+    await fresh();
+    await page.locator('#first-all').tap();
+    must(await first.isHidden(), 'the question stays after an answer');
+    await open('/');
+    must(await first.isHidden(), 'the question comes back on the next visit');
+    await fresh();
+    await page.locator('#first-choose').tap();
+    await fits('#place-sheet');
+    await page.keyboard.press('Escape');
+    must(await first.isVisible(), 'closing the list without a choice puts the question away');
+    await page.locator('#first-choose').tap();
+    await page.locator('#place-list [data-place="@online"]').tap();
+    must(await first.isHidden(), 'the question stays after a place is chosen');
+    // The position is refused, then given.
+    await fresh();
+    await page.locator('#first-near').tap();
+    await first.getByText('Choose one instead').waitFor();
+    must(await page.locator('#first-near').isEnabled(), 'a refused position cannot be tried again');
+    await context.grantPermissions(['geolocation'], { origin: SITE });
+    await context.setGeolocation({ latitude: 52.4871, longitude: 13.4249 });
+    await page.locator('#first-near').tap();
+    await first.waitFor({ state: 'hidden' });
+    must(asked.at(-1) === '52.5,13.4', `the position is sent as ${asked.at(-1)}`);
+    must(await page.locator('#where').innerText() === 'Within 50 miles of Berlin', `the button says ${await page.locator('#where').innerText()}`);
+    must(!/52\.487|13\.424/.test(await page.evaluate(() => location.href + JSON.stringify(localStorage))), 'the exact position is kept');
+    await shows('Berlin Reading Group');
+    await context.clearPermissions();
+    await fresh();
+  });
   await step('in person first', async () => {
-    const rows = [...ROWS, event({ title: 'Morning Call', start: '2027-03-12', online: true, time: '08:00 ET', organizer: 'PauseAI Sverige' }),
+    const rows = [...ROWS, event({ title: 'Morning Call', start: '2027-03-12', online: true, time: '08:00 ET', organizer: 'PauseAI Australia' }),
       event({ title: 'Berlin Lunch Call', start: '2027-03-12', online: true, time: '09:00 ET', organizer: 'AI Safety Berlin' }),
       event({ title: 'Conference Day Call', start: '2027-03-17', online: true, time: '08:00 ET', organizer: 'BlueDot Impact' })];
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
@@ -269,10 +309,12 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits();
     await page.locator('[data-day="2027-03-12"]').tap();
     await is('Friday|In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call');
-    await open('/?view=list&place=c:Sweden&online=all');
-    must(/^Online, in this region\|Morning Call\|Online, worldwide\|/.test(await names()), `the list for Sweden is ${await names()}`);
+    await open('/?view=list&place=c:Australia&online=all');
+    must(/^Online, in this region\|Morning Call\|Online, worldwide\|/.test(await names()), `the list for Australia is ${await names()}`);
     await open('/?place=p:Germany%7CMunich&online=all');
-    must(!/this region/.test(await names()), 'a call of a group in Berlin counts as one in Munich');
+    must(/Online, in this region\|Berlin Lunch Call\|Online, worldwide\|Morning Call/.test(await names()), 'a call of a group in Berlin is not one of the region of Munich');
+    await open('/?place=c:France&online=all');
+    must(/Online, in this region\|Berlin Lunch Call\|Online, worldwide\|/.test(await names()), 'a German call is not one of the region of France');
     // Each online part has its own switch while a place is chosen. The page begins with the region's alone.
     await page.evaluate(() => localStorage.clear());
     await open('/');
@@ -314,7 +356,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await open('/');
     await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call');
     // With nothing there, the page offers the online events worldwide.
-    await page.goto(`${SITE}/?place=c:Spain`);
+    await page.goto(`${SITE}/?place=c:Japan`);
     await page.locator('#status .link', { hasText: 'Show online events worldwide' }).waitFor();
     await fits();
     await page.screenshot({ path: `${OUT}/${label}-nothing-here.png` });
@@ -738,6 +780,10 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents([...ROWS, ...busy]), placeNames: PLACE_NAMES, orgs: [] } }));
     await page.goto(`${SITE}/`);
     await page.locator('#status').waitFor({ state: 'hidden' });
+    must(await page.locator('#first').isVisible(), 'a first visit is not asked for a location');
+    await page.screenshot({ path: `${OUT}/${label}-first.png` });
+    // In a low window the question of a first visit pushes the end of the month down, until it is answered.
+    if (height < 800) await page.locator('#first-all').click();
     const cal = await page.locator('#cal').boundingBox();
     must(cal.width > width * 0.6, `the month is ${Math.round(cal.width)}px wide in a window of ${width}px`);
     must(cal.y + cal.height <= height, 'the month does not fit in the window');

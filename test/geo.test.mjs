@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areasOf, distanceKm, eventPlaces, groupAreas, groupPlaces, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { ALIKE, areasOf, cityNear, distanceKm, eventPlaces, groupAreas, groupPlaces, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters, publishedEvents } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -182,8 +183,30 @@ test('several places add up, in the filters, the feed and its name', () => {
   assert.equal(names({ place: 's:USA|California;s:USA|Georgia', online: '0' }), 'abd');
   assert.equal(names({ place: 'n:34.05,-118.24,40|Los Angeles, CA, USA;n:37.34,-121.89,40|San Jose, CA, USA', online: '0' }), 'd');
   assert.equal(names({ place: 's:USA|Texas;c:Deutschland;c:Germany', online: 'region' }), 'cecall');
-  assert.equal(names({ place: 's:USA|Texas;c:France', online: 'region' }), 'e');
+  assert.equal(names({ place: 'c:Japan;c:India', online: 'region' }), '');
   assert.equal(parseFilters({ place: 'c:United States; p:USA|NYC;c:USA;' }).place, 'c:USA;p:USA|New York');
   assert.equal(calendarName(parseFilters({ place: 's:USA|California;s:USA|Georgia' })), 'AI Safety Events — California and Georgia');
   assert.equal(calendarName(parseFilters({ place: 'n:34.05,-118.24,40|Los Angeles, CA, USA;c:UK;c:Germany' })), 'AI Safety Events — Los Angeles, UK and Germany');
+});
+
+test('a rough position gets the name of the big city there', () => {
+  assert.equal(cityNear([43.8, -79.3]).name.split(',')[0], 'Toronto', 'a suburb');
+  assert.equal(cityNear([52.5, 13.4]).name, 'Berlin, Germany');
+  assert.match(cityNear([42.3, -83.0]).name, /^Windsor, .*Canada$/, 'not Detroit across the river');
+  assert.equal(cityNear([0, -140]), null, 'the open sea');
+});
+
+test('the address for a rough position takes nothing finer than a tenth of a degree', async () => {
+  const { default: handler } = await import('../api/cities.js');
+  const ask = (near) => { const res = { setHeader() {}, status(n) { this.code = n; return this; }, json(b) { this.body = b; return this; } }; return handler({ method: 'GET', query: { near } }, res); };
+  assert.equal(ask('52.5,13.4').body.city.name, 'Berlin, Germany');
+  for (const bad of ['52.5200,13.4050', '95.0,1.0', '1.0,200.0', 'x', '']) assert.equal(ask(bad).code, 400, bad);
+});
+
+test('the countries that are alike are known ones, each in one group, and the page has the same', () => {
+  const names = ALIKE.flat();
+  assert.equal(new Set(names).size, names.length);
+  for (const n of names) assert.ok(suggestCountries(n).includes(n), n);
+  const inPage = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8').match(/var ALIKE=(\[\[.*?\]\]);/)[1];
+  assert.deepEqual(JSON.parse(inPage.replaceAll("'", '"')), ALIKE);
 });
