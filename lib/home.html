@@ -113,7 +113,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .near-range{margin:.9rem 0 0}
 .near-range input{display:block;width:100%;height:2rem;margin:0;accent-color:var(--blue)}
 .near-range .count{margin:.1rem 0 .7rem;color:var(--muted);font-size:.9375rem}
-.near-range .sub-btn{width:100%;min-height:2.6rem}
+#place-chosen{margin:.9rem 0 .4rem}
+.place-foot{position:sticky;bottom:-1.25rem;margin:0 -1.25rem -1.25rem;padding:.75rem 1.25rem 1.25rem;background:var(--card)}
+.place-foot .sub-btn{width:100%;min-height:2.6rem}
 
 .sheet-back{position:fixed;inset:0;z-index:20;background:var(--scrim);animation:fade .18s}
 @keyframes fade{from{opacity:0}}
@@ -127,7 +129,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-list{display:flex;flex-direction:column}
 .place-list button{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:calc(100% + 1.5rem);min-height:var(--h);margin:0 -.75rem;padding:.35rem .75rem;border-radius:var(--round);font-size:.9375rem;text-align:left}
 @media (hover:hover){.place-list button:hover{background:var(--fill)}}
-.place-list button[aria-current="true"]{color:var(--blue);font-weight:500}
+.place-list button[aria-pressed="true"]{color:var(--blue);font-weight:500}
 .place-list .chev{width:.7rem;height:.45rem;margin-right:.15rem;color:var(--muted);flex:none;transition:transform .2s}
 .place-list .tick{width:1rem;height:.75rem;flex:none}
 .place-list [aria-expanded="true"]{font-weight:500}
@@ -305,6 +307,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .sheet,.sheet.menu{inset:auto 0 0;margin:0;width:100%;max-height:min(82vh,38rem);border-radius:16px 16px 0 0;padding:1.25rem 1rem max(1.25rem,env(safe-area-inset-bottom));animation:rise .26s cubic-bezier(.2,0,0,1)}
   html:has(.sheet:not([hidden])){overflow:hidden}
   .day{height:3.1rem}
+  .place-foot{margin:0 -1rem;padding-left:1rem;padding-right:1rem}
   .n{width:2.25rem;height:2.25rem;font-size:.9375rem}
   /* The time moves under the title, in front of the place. */
 }
@@ -434,13 +437,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Search" aria-label="Search locations">
       <div class="near-hits" id="near-hits" aria-live="polite" hidden></div>
       <div class="near-range" id="near-range" hidden>
-        <label for="near-km">How far would you go? <span id="near-text"></span></label>
+        <label for="near-km"><span id="near-ask">How far would you go?</span> <span id="near-text"></span></label>
         <input id="near-km" type="range" min="0" step="1">
         <p class="count" id="near-count" role="status"></p>
-        <button class="sub-btn" id="near-done" type="button">Show events</button>
       </div>
     </div>
+    <div class="chips" id="place-chosen" role="group" aria-label="Chosen locations" hidden></div>
     <div class="place-list" id="place-list"></div>
+    <div class="place-foot" id="place-foot" hidden><button class="sub-btn" id="near-done" type="button">Show events</button></div>
   </div>
   <div class="card sheet sub-panel" id="sub-panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="sub-cover">
     <p class="sub-cover" id="sub-cover">All events</p>
@@ -622,7 +626,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
   // "n:52.52,13.40,80|Berlin, Germany" is everything within 80 km of there.
   function nearOf(p){
-    var m=/^n:(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?),(\d{1,5})\|(.{1,80})$/.exec(p||'');
+    var m=/^n:(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?),(\d{1,5})\|([^;]{1,80})$/.exec(p||'');
     return m?{lat:+m[1],lon:+m[2],km:+m[3],name:m[4]}:null;
   }
   function distance(aLat,aLon,bLat,bLon){
@@ -631,7 +635,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   var MILES=/-(US|GB|LR|MM)\b/i.test(navigator.language||'');
   function farText(km){var n=MILES?Math.round(km/1.609):km;return n.toLocaleString('en-US')+(MILES?(n===1?' mile':' miles'):' km')}
-  function isAt(e,p){
+  // Several places have ";" between them: "s:USA|California;s:USA|Georgia".
+  function placesIn(p){return (p||'').split(';').filter(Boolean)}
+  function isAt(e,place){return placesIn(place).some(function(p){return isAtOne(e,p)})}
+  function isAtOne(e,p){
     var near=p.charAt(0)==='n'&&nearOf(p);
     if(near)return e.at.some(function(x){return distance(near.lat,near.lon,x[0],x[1])<=near.km});
     var kind=p.charAt(0),name=p.slice(2);
@@ -642,9 +649,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&isAt(e,p))}
   // An online event of the chosen place: the group behind it (groupPlaces in lib/geo.js) is there, or is for a whole state or
   // country that the place lies in. Of a group whose place is not known, nothing is assumed.
-  function isLocal(e){
-    var p=state.place,near=nearOf(p);
-    if(!p||p==='@online'||isHere(e))return false;
+  function isLocal(e){return hasRegion()&&!isHere(e)&&placesIn(state.place).some(function(p){return isFrom(e,p)})}
+  function isFrom(e,p){
+    var near=nearOf(p);
     var name=near?near.name.split(', '):p.slice(2).split('|'),country=near?name[name.length-1]:name[0],first=p.charAt(0);
     return e.from.some(function(f){
       if(f.country!==country)return false;
@@ -837,8 +844,44 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     }
     return null;
   }
+  function isChosen(value){return value?placesIn(state.place).some(function(p){return samePlace(p,value)}):!state.place}
+  // Every place in the tree below a value, or the value alone.
+  function below(value,rows){
+    var out=[],all=function(r){out.push(r.value);(r.kids||[]).forEach(all)};
+    (function find(rows){rows.forEach(function(r){if(r.value===value)all(r);else find(r.kids||[])})})(rows);
+    return out;
+  }
+  // A place is added to the chosen ones, or taken off. All of California takes the place of its cities, and one of its cities that of
+  // all of it, because together they would be the same as the larger one.
+  function togglePlace(value,keep){
+    var now=placesIn(state.place).filter(function(p){return p!=='@online'}),on=isChosen(value);
+    if(on&&keep){setPlaces(now);return}
+    if(!on)spot=nearOf(value)||spot;   // the slider is for the city chosen last
+    var gone=on?[]:below(value,state.tree).concat(pathTo(value,state.tree)||[]);
+    now=now.filter(function(p){return !samePlace(p,value)&&!gone.some(function(g){return samePlace(g,p)})});
+    if(!on)now.push(value);
+    setPlaces(now);
+  }
+  function setPlaces(list){
+    state.place=list.join(';');state.sel='';state.open='';
+    var near=list.map(nearOf).filter(Boolean);
+    spot=near.filter(function(n){return spot&&n.name===spot.name})[0]||near.pop()||null;
+    savePlace();render();showNear();
+  }
+  // The chosen places stand above the list, each with a cross, so that none stays on unseen in a closed country.
+  function showChosen(){
+    var box=$('place-chosen'),list=placesIn(state.place).filter(function(p){return p!=='@online'});box.replaceChildren();
+    list.forEach(function(p){
+      var name=nameOf(p),b=el('button',null,name);b.type='button';b.setAttribute('aria-label','Remove '+name);
+      b.appendChild(icon('M1 1l8 8M9 1 1 9','0 0 10 10'));
+      b.addEventListener('click',function(){setPlaces(placesIn(state.place).filter(function(x){return x!==p}));(box.querySelector('button')||$('place-sheet')).focus({preventScroll:true})});
+      box.appendChild(b);
+    });
+    box.hidden=!list.length;$('place-foot').hidden=!list.length;
+  }
   // state.unfolded has the open country and the open state. Opening one closes the other of its level.
   function listPlaces(){
+    showChosen();
     var list=$('place-list');list.replaceChildren();
     var row=function(label,depth){
       var b=el('button',depth?'sub':null,label);b.type='button';if(depth>1)b.style.paddingLeft=.75+depth*1.1+'rem';
@@ -846,8 +889,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     };
     var choice=function(value,label,depth,none){
       var b=row(label,depth);b.dataset.place=value;if(none)b.appendChild(el('small',null,'No events yet'));
-      if(samePlace(value,state.place)){b.setAttribute('aria-current','true');var t=icon('M1.5 6.5 5.5 10.5 14 1.5','0 0 15.5 12');t.setAttribute('class','tick');b.appendChild(t)}
-      b.addEventListener('click',function(){choosePlace(value)});
+      b.setAttribute('aria-pressed',String(isChosen(value)));
+      if(isChosen(value)){var t=icon('M1.5 6.5 5.5 10.5 14 1.5','0 0 15.5 12');t.setAttribute('class','tick');b.appendChild(t)}
+      b.addEventListener('click',function(){
+        if(!value||value==='@online'){choosePlace(value);return}
+        inHand(function(b){return b.dataset.place===value},function(){togglePlace(value)});
+      });
     };
     var rows=function(items,depth){
       items.forEach(function(r){
@@ -860,15 +907,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       });
     };
     choice('','All locations',0);choice('@online','Online only',0);
-    if(state.place&&!nearOf(state.place)&&state.place!=='@online'&&!pathTo(state.place,state.tree))choice(state.place,placePillText(),0);
     rows(state.tree,0);
   }
   function unfold(value,depth,open){
-    var find=function(){return Array.prototype.filter.call($('place-list').children,function(b){return b.dataset.group===value})[0]};
+    inHand(function(b){return b.dataset.group===value},function(){
+      state.unfolded=state.unfolded.slice(0,depth).concat(open?[]:[value]);
+      listPlaces();
+    });
+  }
+  // The tapped line stays under the finger, also when what is above it grows or closes.
+  function inHand(is,change){
+    var find=function(){return Array.prototype.filter.call($('place-list').children,is)[0]};
     var top=find().getBoundingClientRect().top;
-    state.unfolded=state.unfolded.slice(0,depth).concat(open?[]:[value]);
-    listPlaces();
-    // The tapped line stays under the finger, also when a longer list above it closed.
+    change();
     var b=find();$('place-sheet').scrollTop+=b.getBoundingClientRect().top-top;b.focus({preventScroll:true});
   }
   function choosePlace(value){
@@ -909,8 +960,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var name=p.slice(2).split('|').pop();
     return p.charAt(0)==='s'&&/^(New York|Washington)$/.test(name)?name+' State':name;
   }
+  // The name of one of several places, and all of them together: "California and Georgia".
+  function nameOf(p){var near=nearOf(p);return near?near.name.split(',')[0]:placeName(p)}
+  function withThe(p){return /^c:(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(p)||/^r:.*(area|northwest)$/i.test(p)?'the '+nameOf(p):nameOf(p)}
+  function listed(names){return names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0]||''}
   function placePillText(){
-    var p=state.place;
+    var p=state.place,all=placesIn(p);
+    if(all.length>1)return all.length>2?nameOf(all[0])+' + '+(all.length-1)+' more':listed(all.map(nameOf));
     if(p==='@online')return 'Online only';
     if(!p)return 'All locations';
     var near=nearOf(p);if(near)return 'Within '+farText(near.km)+' of '+near.name.split(',')[0];
@@ -918,9 +974,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // "in Berlin", "in the UK" or "within 50 miles of New York".
   function inPlace(p){
+    var all=placesIn(p);
+    if(all.length>3)return 'in '+all.length+' places';
+    if(all.length>1)return (all.some(nearOf)?'in or near ':'in ')+listed(all.map(withThe));
     var near=nearOf(p);if(near)return 'within '+farText(near.km)+' of '+near.name.split(',')[0];
-    var name=placeName(p);
-    return 'in '+(/^(USA|UK|Netherlands|Czech Republic|Philippines|United .*)$/.test(name)&&p.charAt(0)==='c'||/^r:.*(area|northwest)$/i.test(p)?'the ':'')+name;
+    return 'in '+withThe(p);
   }
   // The subscribe panel still says what the feed covers: "in Berlin and online".
   function whereText(){
@@ -962,6 +1020,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function calendarTitle(){
     var bits=[],p=state.place;
     if(p==='@online')bits.push('Online');
+    else if(placesIn(p).length>1)bits.push(listed(placesIn(p).map(nameOf)));
     else if(nearOf(p))bits.push('Near '+nearOf(p).name);
     else if(/^[cspr]:/.test(p))bits.push(placeName(p));
     else if(!state.incOnline)bits.push('In person');
@@ -1050,9 +1109,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   function fold(s){return s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()}
   // Countries first, then regions, states and cities, then places with events that the city list does not have.
+  function pickPlace(value){nearAsk++;$('near-city').value='';nearHits([]);togglePlace(value,true);state.unfolded=pathTo(value,state.tree)||state.unfolded;listPlaces()}
   function placeHits(q,found){
     var want=fold(q),hits=[],countries=found.countries||[],areas=found.areas||[],states=found.states||[],cities=found.cities||[];
-    var go=function(name,value,note){hits.push({name:name,note:note,pick:function(){choosePlace(value)}})};
+    var go=function(name,value,note){hits.push({name:name,note:note,pick:function(){pickPlace(value)}})};
     var whole=function(value,label){
       var c=upcoming().filter(function(e){return isIrl(e)&&isAt(e,value)}).length;
       go(label,value,c?plural(c):'No events yet');
@@ -1086,18 +1146,20 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       .catch(function(){return show({},'The search could not load. Try again.')});
   }
   function pickNear(c){
-    nearAsk++;spot={name:c.name,lat:c.lat,lon:c.lon,km:spot?spot.km:STEPS[3]};
-    $('near-city').value=c.name;nearHits([]);applyNear();$('near-km').focus();
+    spot={name:c.name,lat:c.lat,lon:c.lon,km:spot?spot.km:STEPS[3]};
+    pickPlace(spotPlace());$('near-km').focus();
   }
+  function spotPlace(){return 'n:'+spot.lat+','+spot.lon+','+spot.km+'|'+spot.name}
+  // The slider is for one city: the one chosen last.
   function applyNear(){
-    state.place='n:'+spot.lat+','+spot.lon+','+spot.km+'|'+spot.name;state.sel='';state.open='';
-    savePlace();render();showNear();
+    setPlaces(placesIn(state.place).map(function(p){return samePlace(p,spotPlace())?spotPlace():p}));
   }
   function showNear(){
     $('near-range').hidden=!spot;
     if(!spot)return;
     var i=0;STEPS.forEach(function(km,k){if(Math.abs(km-spot.km)<Math.abs(STEPS[i]-spot.km))i=k});
-    var n=upcoming().filter(function(e){return isIrl(e)&&isAt(e,state.place)}).length;
+    var n=upcoming().filter(function(e){return isIrl(e)&&isAt(e,spotPlace())}).length;
+    $('near-ask').textContent=placesIn(state.place).length>1?'How far from '+spot.name.split(',')[0]+'?':'How far would you go?';
     $('near-km').value=i;$('near-km').setAttribute('aria-valuetext',farText(spot.km));
     $('near-text').textContent=farText(spot.km);
     $('near-count').textContent=(n?plural(n):'No events')+' in person';
@@ -1113,7 +1175,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(this.value.trim().length>1)askPlaces(this.value.trim()).then(function(hits){if(hits[0])hits[0].pick()});
   });
   $('near-km').addEventListener('input',function(){spot.km=STEPS[+this.value];applyNear()});
-  $('near-done').addEventListener('click',function(){closeSheets()});
+  $('near-done').addEventListener('click',function(){dismiss()});
 
   function renderCal(today){
     var y=state.y,m=state.m,prefix=y+'-'+pad(m+1)+'-',map={};
@@ -1270,7 +1332,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   // With a place chosen the list has three parts. In one part alone, everything in person, the look of the rows says enough.
   function partsOf(events){
     if(!state.place||state.place==='@online')return [{label:'',events:events}];
-    var parts=['In person','Online, in this region','Online, worldwide'].map(function(label,i){return {label:label,events:events.filter(function(e){return rank(e)===i})}})
+    var parts=['In person',placesIn(state.place).length>1?'Online, in these regions':'Online, in this region','Online, worldwide'].map(function(label,i){return {label:label,events:events.filter(function(e){return rank(e)===i})}})
       .filter(function(p){return p.events.length});
     if(parts.length===1&&isHere(parts[0].events[0]))parts[0].label='';
     return parts;
@@ -1434,12 +1496,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         state.orgs=data.orgs||[];
         if(data.offer)state.offer=data.offer;
         // A link or a saved choice may still have another spelling of a place, such as New York City.
-        var names=data.placeNames,at=/^([cp]):([^|]*)(?:\|(.*))?$/.exec(state.place);
-        if(names&&at){
+        var names=data.placeNames;
+        if(names)state.place=placesIn(state.place).map(function(p){
+          var at=/^([cp]):([^|]*)(?:\|(.*))?$/.exec(p);
+          if(!at)return p;
           var known=function(list,n){return list[n.trim().toLowerCase()]||n.trim()};
-          state.place=at[1]+':'+known(names.countries,at[2])+(at[1]==='p'?'|'+known(names.cities,at[3]||''):'');
-        }
-        if(state.place==='p:USA|Bay Area')state.place='r:USA|Bay Area';   // a region now
+          p=at[1]+':'+known(names.countries,at[2])+(at[1]==='p'?'|'+known(names.cities,at[3]||''):'');
+          return p==='p:USA|Bay Area'?'r:USA|Bay Area':p;   // a region now
+        }).join(';');
         var linked=!state.got&&state.org&&state.orgs.map(function(o){return o.name}).concat(state.events.map(function(e){return e.org}))
           .filter(function(n){return orgSlug(n)===slugify(state.org)})[0];
         if(linked)state.org=linked;
@@ -1487,7 +1551,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('sheet-back').hidden=false;
     btn.setAttribute('aria-expanded','true');
     if(id==='sub-panel')renderSubscribe();
-    if(id==='place-sheet'){spot=nearOf(state.place);$('near-city').value=spot?spot.name:'';nearHits([]);showNear();state.unfolded=pathTo(state.place,state.tree)||[];listPlaces()}
+    if(id==='place-sheet'){spot=placesIn(state.place).map(nearOf).filter(Boolean).pop()||null;$('near-city').value='';nearHits([]);showNear();state.unfolded=placesIn(state.place).map(function(p){return pathTo(p,state.tree)}).filter(Boolean)[0]||[];listPlaces()}
     // On a phone the search is not focused, because the keyboard would cover the list.
     (id==='place-sheet'&&matchMedia('(hover:hover)').matches?$('near-city'):$(id)).focus({preventScroll:true});
   }

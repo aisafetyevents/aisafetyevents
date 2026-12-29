@@ -173,3 +173,17 @@ test('the location list offers regions and main cities where there are events', 
   // A link to one gets a preview only when the search knows it by that name.
   for (const c of cities) assert.ok(suggest(c.name).some((x) => x.name === c.name), c.name);
 });
+
+test('several places add up, in the filters, the feed and its name', () => {
+  const at = (id, city, country) => ({ id, title: id, start: '2027-01-09', end: '2027-01-09', city, country, online: false, type: 'Talk', url: 'https://example.org/' + id });
+  const events = publishedEvents([at('a', 'Berkeley', 'USA'), at('b', 'Atlanta', 'USA'), at('c', 'Berlin', 'Germany'), at('d', 'Santa Clara', 'USA'), at('e', 'Houston', 'USA'),
+    { ...at('call', '', ''), online: true, host: 'PauseAI Georgia', organizer: 'PauseAI Berlin' }]);
+  const names = (query) => events.filter((e) => eventPasses(e, parseFilters(query))).map((e) => e.id).join('');
+  assert.equal(names({ place: 's:USA|California;s:USA|Georgia', online: '0' }), 'abd');
+  assert.equal(names({ place: 'n:34.05,-118.24,40|Los Angeles, CA, USA;n:37.34,-121.89,40|San Jose, CA, USA', online: '0' }), 'd');
+  assert.equal(names({ place: 's:USA|Texas;c:Deutschland;c:Germany', online: 'region' }), 'cecall');
+  assert.equal(names({ place: 's:USA|Texas;c:France', online: 'region' }), 'e');
+  assert.equal(parseFilters({ place: 'c:United States; p:USA|NYC;c:USA;' }).place, 'c:USA;p:USA|New York');
+  assert.equal(calendarName(parseFilters({ place: 's:USA|California;s:USA|Georgia' })), 'AI Safety Events — California and Georgia');
+  assert.equal(calendarName(parseFilters({ place: 'n:34.05,-118.24,40|Los Angeles, CA, USA;c:UK;c:Germany' })), 'AI Safety Events — Los Angeles, UK and Germany');
+});
