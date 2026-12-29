@@ -35,6 +35,7 @@ dt{color:var(--muted)}
 .save span{flex-basis:100%;color:var(--muted)}
 .places{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 0;font-size:.9375rem}
 .places a{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;padding:0 .85rem;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.places span{flex-basis:100%;color:var(--muted);font-size:.875rem}
 .places small{color:var(--muted);font-size:inherit}
 .more summary{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--blue);font-size:.9375rem;cursor:pointer;list-style:none}
 .more summary::-webkit-details-marker{display:none}
