@@ -633,24 +633,49 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('filter by type', async () => {
     await page.evaluate(() => localStorage.removeItem('aise-place')); // the step before turned online events off
     await open('/?place=');
-    await page.locator('#filters').tap();
-    await fits('#panel');
-    await page.locator('#types button', { hasText: 'Conference' }).tap();
+    const type = (name) => page.locator('#types').getByRole('button', { name, exact: true });
+    must(await type('Get involved').isVisible() && await type('Meetups').isVisible(), 'the types are not in view');
+    await type('Get involved').tap();
+    await count(ROWS.filter((e) => ['Meetup', 'Protest', 'Action'].includes(e.type)).length);
+    must(await page.locator('#types [aria-pressed="true"]').count() === 4, 'Get involved does not turn its three types on');
+    await page.screenshot({ path: `${OUT}/${label}-get-involved.png` });
+    await type('Get involved').tap();
+    await count(ROWS.length);
+    await type('Conferences').tap();
     await count(1);
     await shows('Three Day Conference');
-    await page.locator('#types button', { hasText: 'Talk' }).tap();
+    await type('Talks').tap();
     await count(2);
-    await page.screenshot({ path: `${OUT}/${label}-types.png` });
     must(/type=conference%2Ctalk/.test(page.url()), 'the types are not in the link');
     must((await page.locator('#sub-url').textContent()).includes('type=conference%2Ctalk'), 'the calendar feed does not follow the types');
-    must(await page.locator('#filters').innerText() === 'Filters (1)', 'the button does not say that a filter is on');
     await page.reload();
     await page.locator('#status').waitFor({ state: 'hidden' });
     await count(2);
     await fits();
-    await page.locator('#chips button').tap();
+    const box = await type('Conferences').boundingBox();
+    must(box.x >= 0 && box.x + box.width <= phone.width, 'a type from the link is past the edge of the screen');
+    await type('Conferences').tap();
+    await type('Talks').tap();
     await count(ROWS.length);
     must(!/type=/.test(page.url()), 'the types stay in the link');
+  });
+  await step('a drive away, and longer programs', async () => {
+    const at = (title, city, type, x = {}) => event({ title, start: '2027-03-15', city, country: 'USA', type, ...x });
+    const rows = [at('Fellowship', 'Berkeley', 'Fellowship', { end: '2027-05-20' }), at('Berkeley Social', 'Berkeley', 'Meetup', { start: '2027-03-22' }),
+      at('Capitol Vigil', 'Sacramento', 'Protest'), at('Sacramento Social', 'Sacramento', 'Meetup'), at('Los Angeles March', 'Los Angeles', 'Protest')];
+    await page.route('**/api/events', (route) => { const events = listedEvents(rows); return route.fulfill({ json: { events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs: [] } }); });
+    const is = async (want) => { const got = (await page.locator('#list .name, #list .grp h3').allInnerTexts()).join('|'); must(got === want, `the list is ${got} and not ${want}`); };
+    for (const place of ['p:USA|Berkeley', 'r:USA|Bay Area', 'n:37.87,-122.27,40|Berkeley, CA, USA']) {
+      await open(`/?place=${encodeURIComponent(place)}`);
+      await is('Capitol Vigil|Berkeley Social|Courses and programs|Fellowship');
+    }
+    must(/Sacramento, USA · \d+ miles away/.test(await page.locator('.ev', { hasText: 'Capitol Vigil' }).innerText()), 'the distance is not named');
+    await page.screenshot({ path: `${OUT}/${label}-drive.png`, fullPage: true });
+    await fits();
+    await open(`/?place=${encodeURIComponent('n:37.87,-122.27,16|Berkeley, CA, USA')}`);
+    await is('Berkeley Social|Courses and programs|Fellowship');
+    await page.unroute('**/api/events');
+    await open('/?place=');
   });
   await step('description', async () => {
     await open('/?place=');

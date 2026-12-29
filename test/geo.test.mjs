@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALIKE, areasOf, cityNear, distanceKm, eventPlaces, groupAreas, groupPlaces, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { ALIKE, areasOf, cityNear, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters, publishedEvents } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -209,4 +209,13 @@ test('the countries that are alike are known ones, each in one group, and the pa
   for (const n of names) assert.ok(suggestCountries(n).includes(n), n);
   const inPage = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8').match(/var ALIKE=(\[\[.*?\]\]);/)[1];
   assert.deepEqual(JSON.parse(inPage.replaceAll("'", '"')), ALIKE);
+});
+
+test('a protest or an action counts from a drive away, other events do not', () => {
+  const at = (type, city) => ({ type, country: 'USA', city, at: pointsOf({ city, country: 'USA' }) });
+  const vigil = at('Protest', 'Sacramento');
+  for (const place of ['p:USA|Berkeley', 'p:USA|San Jose', 'r:USA|Bay Area', 'n:37.87,-122.27,40|Berkeley, CA, USA']) assert.ok(isDrive(vigil, place), place);
+  for (const place of ['', '@online', 'c:USA', 's:USA|Nevada', 'p:USA|Los Angeles', 'r:USA|Southern California', 'n:37.87,-122.27,16|Berkeley, CA, USA']) assert.ok(!isDrive(vigil, place), place);
+  assert.ok(isDrive(at('Action', 'Sacramento'), 'p:USA|Berkeley'));
+  assert.ok(!isDrive(at('Meetup', 'Sacramento'), 'p:USA|Berkeley'));
 });
