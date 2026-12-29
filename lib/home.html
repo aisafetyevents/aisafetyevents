@@ -24,7 +24,6 @@ try{var t=localStorage.getItem('aise-theme');if(t){document.documentElement.data
 :root{
   --bg:#fff; --card:#fff; --ink:#1f1f1f; --muted:#5f6368; --line:#dadce0; --fill:#f1f3f4;
   --blue:#0b57d0; --on-blue:#fff; --pick:#d3e3fd; --on-pick:#041e49;
-  --meet:#0b57d0; --act:#c5221f; --talk:#137a3a; --learn:#b85a00; --other:#5f6368; --on:#fff;   /* the kinds of event, see .k-meet */
   --shadow:0 1px 2px rgba(60,64,67,.3),0 2px 6px 2px rgba(60,64,67,.15); --scrim:rgba(0,0,0,.32);
   --h:2.75rem; --round:8px; --pill:99px; --press:color-mix(in srgb,var(--ink) 12%,transparent);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -34,7 +33,6 @@ try{var t=localStorage.getItem('aise-theme');if(t){document.documentElement.data
   :root:where(:not([data-theme="light"])){
     --bg:#131314; --card:#1e1f20; --ink:#e3e3e3; --muted:#a2a6aa; --line:#3c4043; --fill:#282a2c;
     --blue:#a8c7fa; --on-blue:#062e6f; --pick:#004a77; --on-pick:#d3e3fd;
-    --meet:#8ab4f8; --act:#f28b82; --talk:#81c995; --learn:#fcad70; --other:#bdc1c6; --on:#1f1f1f;
     --shadow:0 1px 3px rgba(0,0,0,.5),0 4px 12px 3px rgba(0,0,0,.35); --scrim:rgba(0,0,0,.55);
     color-scheme:dark;
   }
@@ -42,7 +40,6 @@ try{var t=localStorage.getItem('aise-theme');if(t){document.documentElement.data
 :root[data-theme="dark"]{
   --bg:#131314; --card:#1e1f20; --ink:#e3e3e3; --muted:#a2a6aa; --line:#3c4043; --fill:#282a2c;
   --blue:#a8c7fa; --on-blue:#062e6f; --pick:#004a77; --on-pick:#d3e3fd;
-  --meet:#8ab4f8; --act:#f28b82; --talk:#81c995; --learn:#fcad70; --other:#bdc1c6; --on:#1f1f1f;
   --shadow:0 1px 3px rgba(0,0,0,.5),0 4px 12px 3px rgba(0,0,0,.35); --scrim:rgba(0,0,0,.55);
   color-scheme:dark;
 }
@@ -62,35 +59,31 @@ button:active,.acts a:active,.sub-acts a:active{opacity:.7}
 .link{color:var(--blue)}
 @media (hover:hover){.link:hover,.plain a:hover{text-decoration:underline;text-underline-offset:.18em}}
 
-header{display:flex;align-items:center;gap:.6rem;max-width:75rem;margin:0 auto;padding:.75rem 1.5rem 0}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;max-width:75rem;margin:0 auto;padding:.75rem 1.5rem 0}
 header h1{font-size:1.375rem;line-height:1.3;font-weight:500;letter-spacing:-.01em}
-.logo{flex:none;width:1.5rem;height:1.5rem}
-/* Event color is the hosting organization, set on each item as --c, --on and --mark. Type colors stay on the mark and the type tabs. */
-.k-meet{--c:var(--meet)}.k-act{--c:var(--act)}.k-talk{--c:var(--talk)}.k-learn{--c:var(--learn)}.k-other{--c:var(--other)}
 .post-btn{flex:none;min-height:var(--h);margin:0 -.75rem 0 auto;padding:0 .75rem;border-radius:var(--pill);color:var(--blue);font-size:.875rem;font-weight:500}
 @media (hover:hover){.post-btn:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
 main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .intro{margin:.15rem 0 1rem;max-width:60rem;color:var(--muted);font-size:.875rem;text-wrap:pretty}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-.toolbar{display:flex;align-items:center;gap:.5rem;margin:0 0 .25rem}
-/* Where is the one question that matters, so it is the one filled control, like a search box. */
-.place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--h);padding:0 1rem;border-radius:var(--pill);color:var(--ink);font-size:.875rem;font-weight:500}
-@media (hover:hover){.filters-btn:hover{background:var(--fill)}.place-pill:hover{background:color-mix(in srgb,var(--fill) 94%,var(--ink))}}
-.place-pill{min-width:18rem;max-width:100%;background:var(--fill);font-size:.9375rem;text-align:left}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0 0 .75rem}
+.place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--h);padding:0 .95rem;border:1px solid var(--line);border-radius:var(--round);color:var(--ink);font-size:.875rem;font-weight:500}
+@media (hover:hover){.place-pill:hover,.filters-btn:hover{background:var(--fill)}}
+.place-pill{justify-content:space-between;min-width:14rem;max-width:100%;font-size:.9375rem;text-align:left}
 .place-pill .pin{flex:none;width:.95rem;height:1.2rem;color:var(--muted)}
 .place-pill .chev{margin-left:auto;width:.6rem;height:.4rem;color:var(--muted);flex:none}
 .place-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filters-btn svg,.seg svg{flex:none;width:1.125rem;height:1.125rem}
-.filters-btn[aria-expanded="true"]{background:var(--fill)}
-.place-pill[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--blue)}
+.filters-btn[aria-expanded="true"],.place-pill[aria-expanded="true"]{border-color:var(--blue)}
+.filters-btn.on{border-color:var(--blue);color:var(--blue)}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.25rem}
 .chips button{display:inline-flex;align-items:center;gap:.45rem;min-width:0;min-height:2.2rem;padding:.3rem .85rem;border-radius:var(--pill);background:var(--fill);font-size:.875rem;overflow-wrap:anywhere;text-align:left}
 .chips svg{flex:none;width:.6rem;height:.6rem;color:var(--muted)}
 .seg{display:flex;margin-left:auto}
 .seg button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:var(--h);padding:0 1.1rem;border:1px solid var(--line);color:var(--ink);font-weight:500;font-size:.875rem}
-.seg button:first-child{border-radius:var(--pill) 0 0 var(--pill)}
-.seg button:last-child{margin-left:-1px;border-radius:0 var(--pill) var(--pill) 0}
+.seg button:first-child{border-radius:var(--round) 0 0 4px}
+.seg button:last-child{margin-left:-1px;border-radius:0 var(--round) var(--round) 0}
 @media (hover:hover){.seg button:hover{background:var(--fill)}}
 .seg button[aria-pressed="true"]{background:var(--pick);color:var(--on-pick)}
 
@@ -171,15 +164,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .card{background:var(--card)}
 .sheet.panel{padding-bottom:.6rem}
 .sheet.panel h2{margin-bottom:.25rem}
-/* One line that moves sideways by itself and reaches to the edge of the screen, so that a cut name shows there is more. */
-.types{display:flex;gap:1.5rem;margin:0 -1.5rem 1.25rem;padding:0 1.5rem;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;box-shadow:inset 0 -1px var(--line)}
-.types::-webkit-scrollbar{display:none}
-.types button{position:relative;display:flex;align-items:center;gap:.45rem;flex:none;min-height:var(--h);color:var(--muted);font-size:.875rem;font-weight:500;white-space:nowrap}
-.types button::before{display:none}
-.types button:focus-visible{outline-offset:-3px;border-radius:4px}
-@media (hover:hover){.types button:hover{color:var(--ink)}}
-.types button[aria-pressed="true"]{color:var(--blue)}
-.types button[aria-pressed="true"]::after{content:"";position:absolute;inset:auto 0 0;height:3px;border-radius:3px 3px 0 0;background:var(--blue)}
+.types{display:flex;flex-wrap:wrap;gap:.5rem;padding:.35rem 0 .75rem}
+.types button{min-height:var(--h);padding:0 .8rem;border:1px solid var(--line);border-radius:var(--round);font-size:.875rem;font-weight:500}
+@media (hover:hover){.types button:hover{background:var(--fill)}}
+.types button[aria-pressed="true"]{border-color:transparent;background:var(--pick);color:var(--on-pick)}
 .opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.25rem;font-size:.9375rem}
 .opt>span:first-child,.opt>label:first-child{flex:none}
 .opt select{appearance:none;-webkit-appearance:none;min-width:0;max-width:62%;border:0;background:none;color:var(--muted);text-align:right;text-align-last:right;text-overflow:ellipsis;min-height:var(--h);padding:0 1.35rem 0 0;border-radius:4px;cursor:pointer}
@@ -214,8 +202,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sel .n,.sel .day:hover .n{background:var(--pick);color:var(--on-pick);font-weight:500}
 .today.sel .n,.today.sel .day:hover .n{background:var(--blue);color:var(--on-blue);box-shadow:0 0 0 3px var(--pick)}
 .dots{display:flex;align-items:center;gap:3px;height:5px;margin-top:2px}
-.dots i{width:5px;height:5px;border:1.25px solid var(--mark,var(--c,var(--muted)));border-radius:50%}
-.dots .in{border:0;background:var(--c,var(--muted))}
+.dots i{width:5px;height:5px;border:1px solid var(--muted);border-radius:50%}
+.dots .in{border:0;background:var(--blue)}
 /* A later day of an event that began before: a short grey line, not a dot. */
 .dots .going{width:7px;height:2px;border:0;border-radius:1px;background:var(--muted)}
 .past .dots{opacity:.6}
@@ -223,6 +211,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
 .legend .dots{height:auto;margin:0}
 .legend .dots .in,.legend .dots .past{width:1.1rem;height:.7rem;border-radius:3px}
+.legend .dots .in{background:var(--pick)}
 .legend .dots .past{border:0;background:var(--muted);opacity:.45}
 
 /* Its rows follow the width of the schedule and not that of the window. */
@@ -255,18 +244,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .when b{display:block;font-weight:400}
 .when .tz{font-size:.75rem;line-height:1rem}
 .row .at .t{display:none}
-.dot{width:10px;height:10px;margin-top:.45rem;border:2px solid var(--mark,var(--c));border-radius:50%}
-/* In person has the advantage: a block in the color of its organizer, with text that meets contrast. */
-.irl{border-radius:var(--round);background:var(--c);color:var(--on);transition:background .22s ease,color .22s ease}
-.irl .row{grid-template-columns:calc(5.75rem + 10px) minmax(0,1fr) .7rem}
-.irl .dot{display:none}
-.irl .row{outline-color:currentColor}
-/* Opened, the fill stays, so the text does not jump from light on a solid block to dark on a pale one. */
-.irl.open{background:var(--c);color:var(--on)}
-.irl.open .acts .go{background:var(--on);color:var(--c)}
-@media (hover:hover){.irl .row:hover{background:none}.irl:has(.row:hover){background:color-mix(in srgb,var(--c) 90%,var(--on))}}
+.dot{width:8px;height:8px;margin-top:.5rem;border:1.5px solid var(--muted);border-radius:50%}
+/* In person has the advantage: a soft blue block, as an event in a calendar has, and its place in full ink. */
+.irl{border-radius:var(--round);background:color-mix(in srgb,var(--pick) 45%,transparent)}
+@media (hover:hover){.irl .row:hover{background:none}.irl:has(.row:hover){background:color-mix(in srgb,var(--pick) 60%,transparent)}}
 .irl+.ev{margin-top:4px}
+.irl .dot{border:0;background:var(--blue)}
 .irl .name{font-weight:500}
+.irl .where{color:var(--ink)}
 .past-tag{display:inline-block;margin-left:.4rem;padding:0 .35rem;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.75rem;font-weight:500;letter-spacing:.01em;vertical-align:.05em}
 .going .dot{height:2px;margin-top:calc(.5rem + 3px);border:0;border-radius:1px;background:var(--muted)}
 .going .name{color:var(--muted)}
@@ -288,12 +273,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .acts{display:flex;flex-wrap:wrap;gap:.25rem 0;padding:.9rem .75rem 1rem var(--in);font-size:.875rem}
 .acts a,.acts button{display:inline-flex;align-items:center;min-height:var(--h);margin:0 .5rem 0 -.6rem;padding:0 .6rem;border-radius:var(--pill);color:var(--blue);font-weight:500}
 .acts .go{margin:0 1.1rem 0 0;padding:0 1.35rem;background:var(--blue);color:var(--on-blue)}
-/* These come after the muted rules above, so text on a filled event keeps the contrast color. */
-.irl .at,.irl .when,.irl .row>svg,.irl.open .facts dt,.irl.open .about,.irl.open .detail,.irl.open .link,.irl.open .acts a,.irl.open .acts button{color:inherit;opacity:1}
 @media (hover:hover){.acts a:hover,.acts button:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
 @media (hover:hover){.acts .go:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
 .ended .row{color:var(--muted)}
-.ended.irl{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--ink)}
+.ended.irl{background:color-mix(in srgb,var(--pick) 22%,transparent)}
 .ended.irl .past-tag{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .more{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.9rem 0 0;font-size:.9375rem}
 .more button{min-height:var(--h);padding:0 1.25rem;border:1px solid var(--line);border-radius:var(--pill);color:var(--blue);font-weight:500}
@@ -356,16 +339,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .acts{flex-direction:column;align-items:stretch;gap:.15rem;padding-left:.75rem}
   .acts .go{width:100%;margin:0 0 .35rem;justify-content:center}
   .acts a,.acts button{margin:0;justify-content:flex-start}
-  /* One line: the location, Filters, and the view that is not on. The last two are signs here, with their names for a screen reader. */
-  .toolbar{gap:.25rem}
+  /* Location and Filters fill one line, Calendar and List the next. Filters keeps its name, so it can be found. */
+  .toolbar{gap:.5rem}
   .toolbar .place-pill{flex:1;min-width:0}
-  .toolbar .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .toolbar .filters-btn,.toolbar .seg button{position:relative;justify-content:center;width:var(--h);padding:0;border:0;border-radius:50%;color:var(--muted)}
-  .toolbar .seg{margin:0 -.6rem 0 0}
-  .toolbar .seg button[aria-pressed="true"]{display:none}
-  .toolbar .filters-btn svg,.toolbar .seg svg{width:1.35rem;height:1.35rem}
-  .toolbar .filters-btn.on::after{content:"";position:absolute;top:.55rem;right:.55rem;width:.5rem;height:.5rem;border-radius:50%;background:var(--blue)}
-  .types{gap:1.35rem;margin-left:-1rem;margin-right:-1rem;padding:0 1rem}
+  .toolbar .seg{flex:1 0 100%}
+  .toolbar .seg button{flex:1}
+  .toolbar .seg .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .sheet,.sheet.menu{inset:auto 0 0;margin:0;width:100%;max-height:min(82vh,38rem);border-radius:16px 16px 0 0;padding:1.25rem 1rem max(1.25rem,env(safe-area-inset-bottom));animation:rise .26s cubic-bezier(.2,0,0,1)}
   html:has(.sheet:not([hidden])){overflow:hidden}
   .day{height:3.1rem}
@@ -378,8 +357,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .row .when{display:none}
   .row .at .t{display:inline}
   .ev{--in:calc(1.45rem + 10px)}
-  .irl{--in:.75rem}
-  .irl .row{grid-template-columns:minmax(0,1fr) .7rem}
+  .irl .where{color:var(--ink)}
 }
 /* On a computer the month is the page: it fills the window, its days name their events, and the schedule scrolls beside it.
    WIDE in the script below is the same width. */
@@ -388,7 +366,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .month{padding:0}
   .intro{margin:0 0 .6rem}
   .toolbar{margin-bottom:.5rem}
-  .types{margin-bottom:.5rem}
   .cols{grid-template-columns:minmax(0,1fr) clamp(21rem,26vw,30rem);gap:0 2rem;align-items:stretch}
   /* It starts and ends on the lines of the month, and fades out where it goes on. */
   .agenda{position:relative;contain:size;margin:calc(var(--h) + .4rem) 0 2.75rem;padding-bottom:2rem;-webkit-mask:linear-gradient(#000 calc(100% - 2.5rem),transparent);mask:linear-gradient(#000 calc(100% - 2.5rem),transparent);overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -418,16 +395,16 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .other:not(.today) .n{color:var(--muted)}
   /* A name takes a second and a third line where its day has room (nameDays in the script). */
   .chip{flex:none;position:relative;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;margin-bottom:.125rem;padding:0 .4rem 0 1.15rem;border:solid transparent;border-width:.1875rem 0;border-radius:4px;overflow:hidden;color:var(--ink);font-size:.75rem;line-height:1rem;overflow-wrap:anywhere}
-  .chip::before{content:"";position:absolute;left:.4rem;top:calc(.5rem - 3.5px);box-sizing:border-box;width:7px;height:7px;border:1.5px solid var(--c);border-radius:50%}
+  .chip::before{content:"";position:absolute;left:.4rem;top:calc(.5rem - 3.5px);box-sizing:border-box;width:7px;height:7px;border:1.5px solid var(--muted);border-radius:50%}
   .chip.going{color:var(--muted)}
   .chip.going::before{top:calc(.5rem - 1px);height:2px;border:0;border-radius:1px;background:var(--muted)}
   .chip.in,.chip.rest{padding-left:.4rem}
-  .chip.in{background:var(--c);color:var(--on);font-weight:500}
+  .chip.in{background:var(--pick);color:var(--on-pick);font-weight:500}
   .chip.in::before{display:none}
   .chip.rest{color:var(--muted);font-weight:500}
   .chip.rest::before{display:none}
   .past .chip:not(.rest,.in),.other .chip:not(.rest,.in){opacity:.75}
-  .past .chip.in{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--ink)}
+  .past .chip.in{background:color-mix(in srgb,var(--pick) 45%,transparent);color:var(--ink)}
   .legend{min-height:var(--h);margin:0}
   .legend .dots{height:auto;margin:0}
   .legend .dots i:not(.going,.in,.past){width:7px;height:7px}
@@ -435,7 +412,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 }
 @media (min-width:1100px) and (hover:hover){
   .chip:hover{background:var(--fill)}
-  .chip.in:hover{filter:brightness(.94)}
+  .chip.in:hover{background:color-mix(in srgb,var(--pick) 88%,var(--ink))}
 }
 /* A very wide window is a large screen seen from further away. */
 @media (min-width:2200px){html{font-size:112.5%}body{font-size:1rem}}
@@ -446,7 +423,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 </head>
 <body>
 <header>
-  <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--meet)"/><circle cx="18" cy="6" r="5" fill="var(--act)"/><circle cx="6" cy="18" r="5" fill="#f29900"/><circle cx="18" cy="18" r="3.75" fill="none" stroke="var(--talk)" stroke-width="2.5"/></svg>
   <h1>AI safety events</h1>
   <button class="post-btn" id="go-post" type="button">Post an event</button>
 </header>
@@ -472,7 +448,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <button id="view-list" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10.5M7 10h10.5M7 15h10.5M2.8 5h.01M2.8 10h.01M2.8 15h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="label">List</span></button>
       </span>
     </div>
-    <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="chips" id="chips" hidden></div>
 
     <p class="status" id="missing" role="status" hidden>No organization has that link. Here are all events.</p>
@@ -556,6 +531,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
   <div class="card sheet menu panel" id="panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="filters-title">
     <h2 id="filters-title">Filters</h2>
+    <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
     <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
     <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
@@ -706,34 +682,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
     return e;
   }
-  // Type tabs still use k-meet and the others. An event's color is its organizer, from paint().
-  var KIND={Meetup:'meet',Protest:'act',Action:'act',Conference:'talk',Workshop:'talk',Talk:'talk',Course:'learn',Fellowship:'learn',Competition:'learn'};
-  function kind(type){return ' k-'+(KIND[type]||'other')}
-  function hexOf(h){var s=String(h||'').replace('#','');if(s.length===3)s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2];return [0,2,4].map(function(i){return parseInt(s.slice(i,i+2),16)})}
-  function toHex(rgb){return '#'+rgb.map(function(n){return Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')}).join('')}
-  function lum(h){return hexOf(h).map(function(c){c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)}).reduce(function(sum,c,i){return sum+c*[0.2126,0.7152,0.0722][i]},0)}
-  function contrast(a,b){var x=lum(a),y=lum(b);if(x<y){var t=x;x=y;y=t}return (x+0.05)/(y+0.05)}
-  function mix(a,b,t){var A=hexOf(a),B=hexOf(b);return toHex(A.map(function(c,i){return c+(B[i]-c)*t}))}
-  function hsl(h,s,l){s/=100;l/=100;var a=s*Math.min(l,1-l);function f(n){var k=(n+h/30)%12;return l-a*Math.max(Math.min(k-3,9-k,1),-1)}return toHex([f(0),f(8),f(4)].map(function(x){return x*255}))}
-  function fallbackColor(name){var h=0,s=String(name||'Other');for(var i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return hsl(h%360,42,38)}
-  function knownColor(name){
-    var o=state.orgs.filter(function(x){return x.name===name})[0];
-    if(o&&o.color)return o.color;
-    var c=String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
-    if(c.indexOf('pauseai')>=0||c.indexOf('pauseia')===0){o=state.orgs.filter(function(x){return x.name==='PauseAI Global'||x.name==='PauseAI US'})[0];return o&&o.color||'#ff9416'}
-    return '';
-  }
-  function sourceColor(name){return knownColor(name)||fallbackColor(name)}
-  function pair(fill,ink){var white=contrast(fill,'#ffffff'),dark=contrast(fill,ink);if(white>=4.5&&white>=dark)return {fill:fill,on:'#ffffff'};if(dark>=4.5)return {fill:fill,on:ink};return null}
-  function paint(name){
-    var dark=isDark(),ink=dark?'#e3e3e3':'#1f1f1f',source=sourceColor(name),got=pair(source,ink),t;
-    for(t=0.08;!got&&t<=0.8;t+=0.08)got=pair(mix(source,'#000000',t),ink)||pair(mix(source,'#ffffff',t),ink);
-    if(!got)got=dark?{fill:'#8ab4f8',on:'#062e6f'}:{fill:'#0b57d0',on:'#ffffff'};
-    var page=dark?'#131314':'#ffffff',line=source;
-    for(t=0;contrast(line,page)<3&&t<=0.85;t+=0.1)line=mix(source,dark?'#ffffff':'#000000',Math.min(1,t+0.1));
-    return {fill:got.fill,on:got.on,line:line};
-  }
-  function tint(e){var p=paint(e.org);return '--c:'+p.fill+';--on:'+p.on+';--mark:'+p.line}
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
   // "n:52.52,13.40,80|Berlin, Germany" is everything within 80 km of there.
   function nearOf(p){
@@ -1152,10 +1100,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       b.appendChild(icon('M1 1l8 8M9 1 1 9','0 0 10 10'));b.addEventListener('click',clear);chips.appendChild(b);
     };
     var by=state.orgs.filter(function(o){return o.slug===state.endorser})[0];
+    if(state.types.length){
+      if(isJoining())add('Get involved',function(){state.types=[];state.sel='';state.open='';render()});
+      else state.types.forEach(function(t){add(t,function(){state.types=state.types.filter(function(x){return x!==t});state.sel='';state.open='';render()})});
+    }
     if(state.org)add('Run by '+(state.orgs.length?state.org:'…'),function(){filterOrg('')});
     if(state.endorser)add('Endorsed by '+(by?by.name:'…'),function(){state.endorser='';renderEndorsers();state.sel='';state.open='';render()});
     chips.hidden=!chips.children.length;
-    var n=(state.org?1:0)+(state.endorser?1:0)+(state.sort==='org'?1:0);
+    var n=(state.org?1:0)+(state.endorser?1:0)+(state.sort==='org'?1:0)+state.types.length;
     $('filters-label').textContent=n?'Filters ('+n+')':'Filters';$('filters').classList.toggle('on',n>0);
     $('by-org').checked=state.sort==='org';
     Array.prototype.forEach.call($('types').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.type?state.types.indexOf(b.dataset.type)>=0:isJoining()))});
@@ -1364,8 +1316,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var dots=el('span','dots'),irl=[],on=[],going=0,shown=0;
       // Only the first day of an event has its dot. On the days after it there is a line, where there is room for one.
       evs.forEach(function(ev){if(ev.start<key)going++;else (isHere(ev)?irl:on).push(ev)});
-      for(var k=0;k<Math.min(irl.length,on.length?2:3);k++){var din=el('i','in');din.style.cssText=tint(irl[k]);dots.appendChild(din);shown++}
-      var open=Math.min(on.length,3-shown);for(k=0;k<open;k++){var dout=el('i','out');dout.style.cssText=tint(on[k]);dots.appendChild(dout);shown++}
+      for(var k=0;k<Math.min(irl.length,on.length?2:3);k++){dots.appendChild(el('i','in'));shown++}
+      var open=Math.min(on.length,3-shown);for(k=0;k<open;k++){dots.appendChild(el('i','out'));shown++}
       for(k=Math.min(going,3-shown);k>0;k--)dots.appendChild(el('i','going'));
       if(!irl.length&&!on.length)td.classList.add('quiet');
       if(!WIDE.matches)b.appendChild(dots);
@@ -1395,7 +1347,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var evs=map[b.dataset.day]||[],some=evs.length>room?room-1:evs.length;
       evs.slice(0,some).forEach(function(e){
         var chip=el('span','chip'+(e.start<b.dataset.day?' going':isHere(e)?' in':''),e.title);
-        chip.style.cssText=tint(e);
         chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' '+e.zone+' · ':'')+e.title+' · '+placeHere(e)+(e.end<todayKey()?' · Past':'');
         chip.setAttribute('aria-hidden','true');b.appendChild(chip);
       });
@@ -1417,7 +1368,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function row(e,today,dated){
     var going=dated==='until'||dated&&e.start<today&&e.end>=today;
     var open=state.open===e.id,li=el('li','ev'+(going?' going':isHere(e)?' irl':'')+(e.end<today?' ended':'')+(open?' open':''));
-    li.style.cssText=tint(e);
     var btn=el('button','row');btn.type='button';btn.setAttribute('aria-expanded',String(open));
     var when=el('span','when');
     if(going){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
@@ -1798,8 +1748,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   JOIN.concat(TYPES.filter(function(t){return JOIN.indexOf(t)<0})).forEach(function(t){
     typeButton(t==='Other'?t:t+'s',t,function(){return TYPES.filter(function(x){return (state.types.indexOf(x)>=0)!==(x===t)})});
   });
-  // A type from a link can stand past the edge of a phone.
-  (function(){var b=state.types.length&&!isJoining()&&$('types').querySelector('[data-type="'+state.types[0]+'"]');if(b)$('types').scrollLeft=b.offsetLeft-$('types').offsetLeft-60})();
   $('org').addEventListener('change',function(e){filterOrg(e.target.value)});
   $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){

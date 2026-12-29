@@ -642,11 +642,16 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   await step('filter by type', async () => {
     await page.evaluate(() => localStorage.removeItem('aise-place')); // the step before turned online events off
     await open('/?place=');
+    must(await page.locator('#types').isHidden(), 'the types are still a row under the controls');
+    must((await page.locator('#filters').innerText()).includes('Filters'), 'Filters is not named');
+    await page.locator('#filters').tap();
+    await fits('#panel');
     const type = (name) => page.locator('#types').getByRole('button', { name, exact: true });
-    must(await type('Get involved').isVisible() && await type('Meetups').isVisible(), 'the types are not in view');
+    must(await type('Get involved').isVisible() && await type('Meetups').isVisible(), 'the types are not in Filters');
     await type('Get involved').tap();
     await count(ROWS.filter((e) => ['Meetup', 'Protest', 'Action'].includes(e.type)).length);
     must(await page.locator('#types [aria-pressed="true"]').count() === 4, 'Get involved does not turn its three types on');
+    must((await page.locator('#filters').innerText()).includes('Filters (3)'), 'Filters does not say that a type is on');
     await page.screenshot({ path: `${OUT}/${label}-get-involved.png` });
     await type('Get involved').tap();
     await count(ROWS.length);
@@ -657,16 +662,21 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await count(2);
     must(/type=conference%2Ctalk/.test(page.url()), 'the types are not in the link');
     must((await page.locator('#sub-url').textContent()).includes('type=conference%2Ctalk'), 'the calendar feed does not follow the types');
+    await page.keyboard.press('Escape');
     await page.reload();
     await page.locator('#status').waitFor({ state: 'hidden' });
     await count(2);
     await fits();
+    must((await page.locator('#filters').innerText()).includes('Filters (2)'), 'a type from the link is not shown on Filters');
+    await page.locator('#filters').tap();
+    await fits('#panel');
     const box = await type('Conferences').boundingBox();
     must(box.x >= 0 && box.x + box.width <= phone.width, 'a type from the link is past the edge of the screen');
     await type('Conferences').tap();
     await type('Talks').tap();
     await count(ROWS.length);
     must(!/type=/.test(page.url()), 'the types stay in the link');
+    await page.keyboard.press('Escape');
   });
   await step('a drive away, and longer programs', async () => {
     const at = (title, city, type, x = {}) => event({ title, start: '2027-03-15', city, country: 'USA', type, ...x });
