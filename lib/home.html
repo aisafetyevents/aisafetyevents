@@ -460,7 +460,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <button class="link" id="first-all" type="button">Show everywhere</button>
       <button class="sub-btn" id="first-near" type="button">Use my location</button>
       <button class="filters-btn" id="first-choose" type="button" aria-haspopup="dialog" aria-controls="place-sheet">Choose a location</button>
-      <p id="first-msg" role="status">Only used to find events near you. The position is rounded and not stored.</p>
+      <p id="first-msg" role="status">Only used to find events near you. A rough position stays on this device and in the link.</p>
     </section>
     <div class="toolbar">
       <button class="place-pill" id="place-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="place-sheet">
@@ -833,14 +833,18 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(e.online)return p?'Online and '+p:'Online';
     return p||'Location to be announced';
   }
+  function cityKey(name){return String(name||'').split(',')[0].trim().toLowerCase()}
+  // City points and a position rounded to about 10 km make a distance inside the visitor's own city noise.
   function nearKm(e){
     if(!isIrl(e)||!(e.at||[]).length)return 0;
-    var km=Infinity;
+    var km=Infinity,same=false;
     placesIn(state.place).forEach(function(p){
-      var n=nearOf(p);
-      if(n)e.at.forEach(function(x){km=Math.min(km,distance(n.lat,n.lon,x[0],x[1]))});
+      var n=nearOf(p);if(!n)return;
+      var here=cityKey(n.name),cities=[e.city].concat((e.places||[]).map(function(x){return x.city}));
+      if(cities.some(function(c){return cityKey(c)===here}))same=true;
+      e.at.forEach(function(x){km=Math.min(km,distance(n.lat,n.lon,x[0],x[1]))});
     });
-    return km<Infinity?Math.max(1,Math.round(km)):0;
+    return !same&&km<Infinity?Math.max(1,Math.round(km)):0;
   }
   function placeHere(e){
     var km=driveTo(e)||(isHere(e)?nearKm(e):0);

@@ -312,7 +312,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     must(/place=n%3A52\.5%2C13\.4%2C/.test(page.url()), `the link is not from the visitor: ${page.url()}`);
     must(!/52\.487|13\.424/.test(await page.evaluate(() => location.href + JSON.stringify(localStorage))), 'the exact position is kept');
     await shows('Berlin Reading Group');
-    must(/away/.test(await page.locator('#list .ev', { hasText: 'Berlin Reading Group' }).innerText()), 'a nearby event does not say how far it is');
+    must(!/away/.test(await page.locator('#list .ev', { hasText: 'Berlin Reading Group' }).innerText()), 'an event in the visitor\'s own city names a distance');
     await page.locator('#place-btn').tap();
     must(await page.locator('#here-btn').isVisible(), 'Use my location is gone after the first visit');
     await page.keyboard.press('Escape');
