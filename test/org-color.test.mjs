@@ -38,6 +38,7 @@ test('the homepage uses the same fallback and contrast rule as lib/org-color.js'
   assert.match(home, /function fallbackColor\(/);
   assert.match(home, /function paint\(/);
   assert.match(home, /h\*33\+s\.charCodeAt/);
-  assert.match(home, />Past</);
+  assert.match(home, /Past days/);
+  assert.match(home, /past-tag','Past'/);
   assert.match(home, /indexOf\('pauseai'\)/);
 });

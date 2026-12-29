@@ -21,7 +21,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:1rem;pa
 h1{margin:1rem 0 .35rem;font-size:1.625rem;line-height:1.25;font-weight:400;letter-spacing:-.01em;text-wrap:pretty}
 h2{margin:1.75rem 0 .5rem;font-size:1rem;font-weight:500}
 .lead,footer{color:var(--muted)}
-.card{border:solid var(--line);border-width:1px 0}
+.card{border:0}
 .event{margin-top:.5rem;padding:1.5rem 0}
 .event h1{margin:0 0 1rem}
 .about{margin:0 0 1.1rem;text-wrap:pretty}
@@ -44,12 +44,12 @@ dt{color:var(--muted)}
 .more summary::-webkit-details-marker{display:none}
 .more[open] summary{display:none}
 .more .places{margin-top:.4rem}
-li+li{border-top:1px solid var(--line)}
+li+li{margin-top:.85rem}
 li a{display:block;padding:.75rem 0;color:var(--ink)}
 li b{display:block;font-weight:400}
 /* Events as in the schedule of the homepage: a block in the color of its organizer in person, a plain row with a ring online. */
 .k-meet{--c:var(--meet)}.k-act{--c:var(--act)}.k-talk{--c:var(--talk)}.k-learn{--c:var(--learn)}.k-other{--c:var(--other)}
-.evs{border-width:1px 0 0;padding-top:.35rem}
+.evs{border:0;padding-top:.15rem}
 .evs li{border:0;border-radius:8px}
 .evs li a{position:relative;padding:.625rem .75rem .625rem calc(1.45rem + 10px);border-radius:8px}
 .evs li a::before{content:"";position:absolute;left:.75rem;top:1.05rem;box-sizing:border-box;width:10px;height:10px;border:2px solid var(--mark,var(--c));border-radius:50%}

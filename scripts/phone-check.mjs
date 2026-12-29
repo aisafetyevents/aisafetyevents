@@ -180,7 +180,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   await step('shared event', async () => {
     const res = await page.goto(shared);
     must(res.status() === 200, `the page of the event answers ${res.status()}`);
-    must(/, \d{1,2} [A-Z][a-z]+ 2027/.test(await page.title()), `the title of the event has no date: ${await page.title()}`);
+    must(/ · \d{1,2} [A-Z][a-z]+ 2027/.test(await page.title()), `the title of the event has no date: ${await page.title()}`);
     must((await page.locator('.go').getAttribute('href')).startsWith('https://example.org/'), 'no link to the organizer');
     await fits();
   });
@@ -642,8 +642,9 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   await step('filter by type', async () => {
     await page.evaluate(() => localStorage.removeItem('aise-place')); // the step before turned online events off
     await open('/?place=');
+    await page.locator('#filters').tap();
     const type = (name) => page.locator('#types').getByRole('button', { name, exact: true });
-    must(await type('Get involved').isVisible() && await type('Meetups').isVisible(), 'the types are not in view');
+    must(await type('Get involved').isVisible() && await type('Meetups').isVisible(), 'the types are not in Filters');
     await type('Get involved').tap();
     await count(ROWS.filter((e) => ['Meetup', 'Protest', 'Action'].includes(e.type)).length);
     must(await page.locator('#types [aria-pressed="true"]').count() === 4, 'Get involved does not turn its three types on');
@@ -661,6 +662,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#status').waitFor({ state: 'hidden' });
     await count(2);
     await fits();
+    await page.locator('#filters').tap();
     const box = await type('Conferences').boundingBox();
     must(box.x >= 0 && box.x + box.width <= phone.width, 'a type from the link is past the edge of the screen');
     await type('Conferences').tap();

@@ -73,11 +73,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .intro{margin:.15rem 0 1rem;max-width:60rem;color:var(--muted);font-size:.875rem;text-wrap:pretty}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-.toolbar{display:flex;align-items:center;gap:.5rem;margin:0 0 .25rem}
+.toolbar{display:flex;align-items:center;gap:.35rem;margin:.35rem 0 .15rem}
 /* Where is the one question that matters, so it is the one filled control, like a search box. */
-.place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--h);padding:0 1rem;border-radius:var(--pill);color:var(--ink);font-size:.875rem;font-weight:500}
+.place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--h);padding:0 .85rem;border-radius:var(--pill);color:var(--ink);font-size:.875rem;font-weight:500}
 @media (hover:hover){.filters-btn:hover{background:var(--fill)}.place-pill:hover{background:color-mix(in srgb,var(--fill) 94%,var(--ink))}}
-.place-pill{min-width:18rem;max-width:100%;background:var(--fill);font-size:.9375rem;text-align:left}
+.place-pill{min-width:0;flex:1;max-width:22rem;background:var(--fill);font-size:.9375rem;text-align:left}
 .place-pill .pin{flex:none;width:.95rem;height:1.2rem;color:var(--muted)}
 .place-pill .chev{margin-left:auto;width:.6rem;height:.4rem;color:var(--muted);flex:none}
 .place-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -88,7 +88,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .chips button{display:inline-flex;align-items:center;gap:.45rem;min-width:0;min-height:2.2rem;padding:.3rem .85rem;border-radius:var(--pill);background:var(--fill);font-size:.875rem;overflow-wrap:anywhere;text-align:left}
 .chips svg{flex:none;width:.6rem;height:.6rem;color:var(--muted)}
 .seg{display:flex;margin-left:auto}
-.seg button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:var(--h);padding:0 1.1rem;border:1px solid var(--line);color:var(--ink);font-weight:500;font-size:.875rem}
+.seg button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:var(--h);padding:0 1.1rem;border:0;color:var(--ink);font-weight:500;font-size:.875rem}
 .seg button:first-child{border-radius:var(--pill) 0 0 var(--pill)}
 .seg button:last-child{margin-left:-1px;border-radius:0 var(--pill) var(--pill) 0}
 @media (hover:hover){.seg button:hover{background:var(--fill)}}
@@ -102,7 +102,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 }
 .sub-btn{min-height:var(--h);padding:0 1.5rem;border-radius:var(--pill);background:var(--blue);color:var(--on-blue);font-weight:500}
 @media (hover:hover){.sub-btn:hover,.mail button:hover,#p-send:hover,#c-send:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
-.join{margin:3.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
+.join{margin:3.5rem 0 0;padding:2rem 0 0}
 .join h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
 .join p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
 .join .link{min-height:var(--h);font-size:.9375rem}
@@ -172,7 +172,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sheet.panel{padding-bottom:.6rem}
 .sheet.panel h2{margin-bottom:.25rem}
 /* One line that moves sideways by itself and reaches to the edge of the screen, so that a cut name shows there is more. */
-.types{display:flex;gap:1.5rem;margin:0 -1.5rem 1.25rem;padding:0 1.5rem;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;box-shadow:inset 0 -1px var(--line)}
+.types{display:flex;flex-wrap:wrap;gap:.35rem .85rem;margin:.35rem 0 1rem;padding:0}
+.tip-btn{min-height:var(--h);padding:0;color:var(--blue);font-size:.875rem}
+.tip{margin:.25rem 0 .75rem;color:var(--muted);font-size:.875rem;line-height:1.4}
 .types::-webkit-scrollbar{display:none}
 .types button{position:relative;display:flex;align-items:center;gap:.45rem;flex:none;min-height:var(--h);color:var(--muted);font-size:.875rem;font-weight:500;white-space:nowrap}
 .types button::before{display:none}
@@ -194,14 +196,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .switch input:focus-visible+i{outline:2px solid var(--blue);outline-offset:2px}
 .switch input:disabled+i{opacity:.5}
 
-.month{padding:0 0 1rem}
-.monthbar{display:flex;align-items:center;margin:0 0 .25rem}
-.monthbar h2{flex:1;font-size:1.125rem;font-weight:400}
+.month{padding:0 0 .5rem}
+.monthbar{display:flex;align-items:center;margin:.15rem 0 .35rem}
+.monthbar h2{flex:1;font-size:1.75rem;line-height:1.15;font-weight:400;letter-spacing:-.02em}
 .now{min-height:var(--h);padding:0 .75rem;color:var(--blue);font-size:.875rem;font-weight:500}
 .step{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;color:var(--muted)}
 @media (hover:hover){.step:hover{background:var(--fill)}}
 .step svg{width:.5rem;height:.85rem}
-.cal{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
+.cal{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
 .cal th{padding:.3rem 0 .45rem;color:var(--muted);font-size:.75rem;font-weight:500}
 .cal th .d3{display:none}
 .cal td{padding:0}
@@ -219,7 +221,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 /* A later day of an event that began before: a short grey line, not a dot. */
 .dots .going{width:7px;height:2px;border:0;border-radius:1px;background:var(--muted)}
 .past .dots{opacity:.6}
-.legend{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1.25rem;min-height:1.6rem;margin:.55rem 0 0;padding:0;color:var(--muted);font-size:.8125rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
 .legend .dots{height:auto;margin:0}
 .legend .dots .in,.legend .dots .past{width:1.1rem;height:.7rem;border-radius:3px}
@@ -236,11 +238,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .grp h3,.grp h3 button{font-size:1rem;font-weight:500}
 .grp span{color:var(--muted);font-size:.875rem}
 .grp .link{margin-left:auto;min-height:var(--h);font-size:.9375rem}
-.evs{border:solid var(--line);border-width:1px 0;padding:.35rem 0}
+.evs{border:0;padding:.15rem 0}
 .ahead:not(:last-child) .evs{border-bottom:0}
 /* A schedule: the day stands on the left, its events beside it. */
-.date{display:grid;grid-template-columns:3.5rem minmax(0,1fr);border-top:1px solid var(--line)}
-.date:last-child{border-bottom:1px solid var(--line)}
+.date{display:grid;grid-template-columns:3.5rem minmax(0,1fr);margin:0 0 1.15rem;border:0}
 .date .evs{border:0}
 .date h3{padding:.6rem 0;width:2.5rem;color:var(--muted);font-size:.75rem;line-height:1.2;font-weight:500;text-align:center}
 .date h3 b{display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;color:var(--ink);font-size:1.375rem;font-weight:400}
@@ -305,14 +306,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .more button{min-height:var(--h);padding:0 1.25rem;border:1px solid var(--line);border-radius:var(--pill);color:var(--blue);font-weight:500}
 @media (hover:hover){.more button:hover{background:var(--fill)}}
 
-.plain{margin:3rem 0 0;padding:1.5rem 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
+.plain{margin:3rem 0 0;padding:1.5rem 0 0;color:var(--muted);font-size:.875rem}
 .plain summary{display:inline-flex;align-items:center;min-height:2.25rem;cursor:pointer;color:var(--blue);list-style:none}
 .plain summary::-webkit-details-marker{display:none}
 .plain ul{display:flex;flex-wrap:wrap;gap:.2rem 1.5rem;max-width:46rem;margin:.2rem 0 1rem}
 .plain li a{display:inline-block;padding:.35rem 0;color:var(--ink)}
 /* Written on the server (homePage in lib/pages.js). */
 .plain .next{display:block;max-width:none}
-.plain .next li{border-top:1px solid var(--line)}
+.plain .next li{margin:0 0 .85rem}
 .plain .next li a{display:block;padding:.75rem 0;color:var(--muted);overflow-wrap:anywhere}
 .plain .next b{display:block;color:var(--ink);font-weight:500}
 .plain .next .meta{display:flex;flex-wrap:wrap;gap:0 .75rem}
@@ -372,7 +373,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .toolbar .seg button[aria-pressed="true"]{display:none}
   .toolbar .filters-btn svg,.toolbar .seg svg{width:1.35rem;height:1.35rem}
   .toolbar .filters-btn.on::after{content:"";position:absolute;top:.55rem;right:.55rem;width:.5rem;height:.5rem;border-radius:50%;background:var(--blue)}
-  .types{gap:1.35rem;margin-left:-1rem;margin-right:-1rem;padding:0 1rem}
+  .types{gap:.5rem .85rem}
   .sheet,.sheet.menu{inset:auto 0 0;margin:0;width:100%;max-height:min(82vh,38rem);border-radius:16px 16px 0 0;padding:1.25rem 1rem max(1.25rem,env(safe-area-inset-bottom));animation:rise .26s cubic-bezier(.2,0,0,1)}
   html:has(.sheet:not([hidden])){overflow:hidden}
   .day{height:3.1rem}
@@ -398,21 +399,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .types{margin-bottom:.5rem}
   .cols{grid-template-columns:minmax(0,1fr) clamp(21rem,26vw,30rem);gap:0 2rem;align-items:stretch}
   /* It starts and ends on the lines of the month, and fades out where it goes on. */
-  .agenda{position:relative;contain:size;margin:calc(var(--h) + .4rem) 0 2.75rem;padding-bottom:2rem;-webkit-mask:linear-gradient(#000 calc(100% - 2.5rem),transparent);mask:linear-gradient(#000 calc(100% - 2.5rem),transparent);overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .agenda{position:relative;contain:size;margin:calc(var(--h) + .55rem) 0 2.75rem;padding-bottom:1rem;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
   .listed .agenda{contain:none;overflow:visible;max-width:64rem;margin:0;-webkit-mask:none;mask:none}
   .cols #list>:first-child .grp{margin-top:0}
   .monthbar{margin-bottom:.4rem}
-  .monthbar h2{order:1;margin-left:.75rem;font-size:1.375rem}
+  .monthbar h2{order:1;margin-left:.75rem;font-size:2rem}
   .now{margin-right:.5rem;padding:0 1.35rem;border:1px solid var(--line);border-radius:var(--pill);color:var(--ink)}
   .step{width:var(--h);height:var(--h)}
-  .cal{border:1px solid var(--line);border-radius:var(--round);border-collapse:separate;border-spacing:0}
+  .cal{border:1px solid var(--line);border-radius:var(--round)}
   .cal th{padding:.45rem 0 0}
   .cal th .d1{display:none}
   .cal th .d3{display:inline}
-  .cal th,.cal td{border:solid var(--line);border-width:0 1px 0 0}
-  .cal td{border-bottom-width:1px}
-  .cal tr>:last-child{border-right-width:0}
-  .cal tr:last-child td{border-bottom-width:0}
+  .cal th,.cal td{border:0}
+  .cal td{background:transparent}
   .day{align-items:stretch;justify-content:flex-start;height:max(5.5rem,calc((100vh - 21.25rem)/var(--weeks,5)));padding:.2rem .25rem 0;overflow:hidden;border-radius:0;text-align:left}
   /* The question of a first visit is one row here, and the month leaves room for it. */
   .first{display:flex;gap:.75rem;width:fit-content;max-width:none}
@@ -462,8 +461,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     <section class="first" id="first" aria-labelledby="first-title" hidden>
       <h2 id="first-title">Where are you?</h2>
       <button class="link" id="first-all" type="button">Show everywhere</button>
-      <button class="sub-btn" id="first-near" type="button" title="Used only to find a nearby city">Use my location</button>
+      <button class="sub-btn" id="first-near" type="button">Use my location</button>
       <button class="filters-btn" id="first-choose" type="button" aria-haspopup="dialog" aria-controls="place-sheet">Choose a location</button>
+      <button class="tip-btn" id="first-privacy" type="button" aria-expanded="false" aria-controls="first-privacy-note">Location privacy</button>
+      <p class="tip" id="first-privacy-note" hidden>Used only to find a nearby city. The exact position is not stored.</p>
       <p id="first-msg" role="status" hidden></p>
     </section>
     <div class="toolbar">
@@ -479,7 +480,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <button id="view-list" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10.5M7 10h10.5M7 15h10.5M2.8 5h.01M2.8 10h.01M2.8 15h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="label">List</span></button>
       </span>
     </div>
-    <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="chips" id="chips" hidden></div>
 
     <p class="status" id="missing" role="status" hidden>No organization has that link. Here are all events.</p>
@@ -498,7 +498,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <span class="dots-key"><span class="dots"><i class="in"></i></span>In person</span>
         <span class="dots-key"><span class="dots"><i></i></span>Online</span>
         <span class="dots-key"><span class="dots"><i class="going"></i></span>Under way</span>
-        <span class="dots-key"><span class="dots"><i class="past"></i></span>Past</span>
+        <span class="dots-key"><span class="dots"><i class="past"></i></span>Past days</span>
       </div>
     </section>
 
@@ -515,9 +515,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <p id="join-cover" hidden>everywhere</p>
       <form class="mail" novalidate>
         <label class="sr" for="join-email">Email address</label>
-        <input id="join-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Email address" title="Used only to open the right calendar. Not stored.">
+        <input id="join-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Email address">
         <button type="submit">Subscribe</button>
       </form>
+      <button class="tip-btn" id="join-privacy" type="button" aria-expanded="false" aria-controls="join-privacy-note">Why email?</button>
+      <p class="tip" id="join-privacy-note" hidden>Used only to open the right calendar. Not stored, and you get no email.</p>
       <p class="mail-msg" role="status" aria-live="polite"></p>
       <button class="link" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Choose a calendar app</button>
     </section>
@@ -549,9 +551,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     <p id="sub-note" hidden></p>
     <form class="mail" novalidate>
       <label class="sr" for="sub-email">Email address</label>
-      <input id="sub-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Email address" title="Used only to open the right calendar. Not stored.">
+      <input id="sub-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Email address">
       <button type="submit">Subscribe</button>
     </form>
+    <button class="tip-btn" id="sub-privacy" type="button" aria-expanded="false" aria-controls="sub-privacy-note">Why email?</button>
+    <p class="tip" id="sub-privacy-note" hidden>Used only to open the right calendar. Not stored, and you get no email.</p>
     <p class="mail-msg" role="status" aria-live="polite"></p>
     <div class="sub-acts">
       <a id="sub-google" href="#" target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -565,6 +569,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
   <div class="card sheet menu panel" id="panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="filters-title">
     <h2 id="filters-title">Filters</h2>
+    <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
     <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
     <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
@@ -608,7 +613,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     </form>
     <form id="cal-form" novalidate hidden>
       <div class="f"><label for="c-name">Group</label><input id="c-name" type="text" maxlength="80" required></div>
-      <div class="f"><label for="c-url">Calendar address</label><input id="c-url" type="url" inputmode="url" maxlength="500" placeholder="https://" aria-describedby="c-hint" title="Luma, Meetup, Google Calendar, Eventbrite, an iCal feed, or an events page" required>
+      <div class="f"><label for="c-url">Calendar address</label><input id="c-url" type="url" inputmode="url" maxlength="500" placeholder="https://" required>
+        <button class="tip-btn" id="c-help" type="button" aria-expanded="false" aria-controls="c-help-note">Which calendars work?</button>
+        <p class="tip" id="c-help-note" hidden>Luma, Meetup, Google Calendar, Eventbrite, an iCal feed, or an events page.</p>
         <p class="hint" id="c-hint" hidden></p></div>
       <div class="f"><label for="c-place">Where the group meets</label><input id="c-place" type="text" maxlength="80" placeholder="City and country, or online"></div>
       <div class="f"><label for="c-tz">Time zone</label><input id="c-tz" type="text" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="Europe/Berlin"></div>
@@ -1162,7 +1169,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.org)add('Run by '+(state.orgs.length?state.org:'…'),function(){filterOrg('')});
     if(state.endorser)add('Endorsed by '+(by?by.name:'…'),function(){state.endorser='';renderEndorsers();state.sel='';state.open='';render()});
     chips.hidden=!chips.children.length;
-    var n=(state.org?1:0)+(state.endorser?1:0)+(state.sort==='org'?1:0);
+    var n=(state.org?1:0)+(state.endorser?1:0)+(state.sort==='org'?1:0)+(state.types.length?1:0);
     $('filters-label').textContent=n?'Filters ('+n+')':'Filters';$('filters').classList.toggle('on',n>0);
     $('by-org').checked=state.sort==='org';
     Array.prototype.forEach.call($('types').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.type?state.types.indexOf(b.dataset.type)>=0:isJoining()))});
@@ -1192,7 +1199,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       bits.push('Endorsed by '+(o?(o.short||o.name):state.endorser));
     }
     if(hasRegion()&&onlineMode())bits.push({0:'In person',region:'Online in this region',worldwide:'Online worldwide'}[onlineMode()]);
-    return bits.length?'AI Safety Events, '+bits.join(', '):'AI Safety Events';
+    return bits.length?'AI Safety Events — '+bits.join(' · '):'AI Safety Events';
   }
   function subscribeLinks(httpsUrl,name){
     var webcal=httpsUrl.replace(/^https?:\/\//,'webcal://');
@@ -1758,6 +1765,15 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     // On a phone the search is not focused, because the keyboard would cover the list.
     (id==='place-sheet'&&matchMedia('(hover:hover)').matches?$('near-city'):$(id)).focus({preventScroll:true});
   }
+  function bindTip(btn,note){
+    $(btn).addEventListener('click',function(){
+      var open=$(note).hidden;$(note).hidden=!open;$(btn).setAttribute('aria-expanded',String(open));
+    });
+  }
+  bindTip('first-privacy','first-privacy-note');
+  bindTip('join-privacy','join-privacy-note');
+  bindTip('sub-privacy','sub-privacy-note');
+  bindTip('c-help','c-help-note');
   $('filters').addEventListener('click',function(){openSheet('panel',this)});
   $('subscribe').addEventListener('click',function(){openSheet('sub-panel',this)});
   $('place-btn').addEventListener('click',function(){openSheet('place-sheet',this)});
@@ -1841,6 +1857,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var c=calendarSource(this.value);
     var hint=c.error&&this.value.trim().length>12?c.error:c.label||'';
     $('c-hint').hidden=!hint;$('c-hint').textContent=hint;
+    if(hint)$('c-url').setAttribute('aria-describedby','c-hint');else $('c-url').removeAttribute('aria-describedby');
   });
   $('cal-form').addEventListener('submit',function(ev){
     ev.preventDefault();
