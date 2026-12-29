@@ -39,6 +39,9 @@ const ROWS = [
 // A meeting that repeats. Only the pages of events know it, so that the numbers of the other steps stay as they are.
 const REPEATS = ['2027-03-03', '2027-03-17', '2027-03-24', '2027-03-31', '2027-04-07']
   .map((start) => event({ title: 'Weekly Evening of the Reading Group', start, city: 'Berlin', country: 'Germany', time: '18:30 CET', organizer: 'AI Safety Berlin' }));
+// Two cities within 80 km of Berlin and one that is not. Only the pages of cities know them.
+const NEARBY = [['Potsdam', 'Potsdam Talk'], ['Oranienburg', 'Oranienburg Walk'], ['Leipzig', 'Leipzig Social']]
+  .map(([city, title]) => event({ title, start: '2027-03-19', city, country: 'Germany' }));
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon' };
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
@@ -70,7 +73,7 @@ const server = createServer(async (req, res) => {
   const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
-    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(own[1] === 'event' ? [...ROWS, ...REPEATS] : ROWS), NOW.getTime());
+    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(own[1] === 'event' ? [...ROWS, ...REPEATS] : own[1] === 'in' && b ? [...ROWS, ...NEARBY] : ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
   if (pathname === '/action' || pathname === '/developers') {
@@ -195,6 +198,15 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('li a').tap();
     await page.locator('h1', { hasText: 'Berlin Reading Group' }).waitFor();
     await fits();
+    await page.locator('.acts a', { hasText: 'More events in Berlin' }).tap();
+    await page.locator('h1', { hasText: 'in Berlin' }).waitFor();
+    const near = page.locator('.places', { hasText: 'Nearby' }).locator('a');
+    must((await near.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join() === 'Oranienburg 1,Potsdam 1', 'the page of a city does not name the ones nearby');
+    must((await page.locator('li a').first().boundingBox()).y < phone.height, 'the links to other places push the events off the first screen');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${phone.name}-city.png`, fullPage: true });
+    await near.last().tap();
+    await page.locator('h1', { hasText: 'in Potsdam' }).waitFor();
     await open('/');
   });
   await step('organizer', async () => {

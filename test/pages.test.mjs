@@ -247,6 +247,26 @@ test('USA is the first country on the page of places, even when another has more
   assert.deepEqual([...new Set(body.match(/\/in\/(?:usa|germany|austria)(?=")/g))], ['/in/usa', '/in/germany', '/in/austria']);
 });
 
+test('the page of a city names the busiest cities near it, also across a border and when nothing is coming up there', () => {
+  const at = (title, city, country, x = {}) => ({ title, city, country, start: '2027-03-12', end: '2027-03-12', time: '', type: 'Meetup', online: false, url: `https://example.org/${title}`, id: title, via: 'auto', status: 'published', ...x });
+  const events = listedEvents([
+    at('a', 'Malmö', 'Sweden'), at('b', 'Copenhagen', 'Denmark'), at('c', 'Copenhagen', 'Denmark', { start: '2027-03-13', end: '2027-03-13' }), at('d', 'Stockholm', 'Sweden'),
+    at('e', 'Lund', 'Sweden', { start: '2027-02-20', end: '2027-02-20' }), at('f', 'Berkeley', 'USA'), at('g', 'Bay Area', 'USA'), at('h', 'Berkeley and London', 'USA'),
+    at('i', 'San Francisco', 'USA'), at('j', 'Oakland', 'USA'), at('k', 'Stanford', 'USA'), at('l', 'Santa Clara', 'USA'), at('m', 'Santa Clara', 'USA', { start: '2027-03-15', end: '2027-03-15' }), at('n', 'San Jose', 'USA'),
+    at('o', 'San Francisco', 'USA', { start: '2027-02-21', end: '2027-02-21' }), at('p', 'Paris', 'France'),
+  ]);
+  const near = (country, city) => [...(get({ country, city }, events).body.split('<span>Nearby</span>')[1] || '').split('</p>')[0].matchAll(/href="([^"]+)">([^<]+) <small>(\d+)/g)].map((m) => m.slice(1).join(' '));
+  assert.deepEqual(near('sweden', 'malmo'), ['/in/denmark/copenhagen Copenhagen, Denmark 2']); // nothing is coming up in Lund
+  assert.deepEqual(near('sweden', 'lund'), ['/in/denmark/copenhagen Copenhagen, Denmark 2', '/in/sweden/malmo Malmö 1']);
+  assert.deepEqual(near('usa', 'berkeley'), ['/in/usa/santa-clara Santa Clara 2', '/in/usa/oakland Oakland 1', '/in/usa/san-francisco San Francisco 1', '/in/usa/san-jose San Jose 1']);
+  for (const [country, city] of [['france', 'paris'], ['sweden', 'stockholm'], ['usa', ''], ['sweden', '']]) assert.ok(!get({ country, city }, events).body.includes('Nearby'), country + city);
+  // The number is the one that the page behind the link gives.
+  for (const link of near('usa', 'berkeley')) {
+    const [path, n] = [link.split(' ')[0], link.split(' ').pop()];
+    assert.ok(get({ country: 'usa', city: path.split('/')[3] }, events).body.includes(`>${n} coming up.<`), link);
+  }
+});
+
 const group = (org, title, x = {}) => make({ title, org, host: org, organizer: org, start: '2027-03-14', city: 'Lyon', country: 'France', ...x });
 
 test('an organizer has a page with its events, its feed and its place in the data', () => {
