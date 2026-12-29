@@ -269,7 +269,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await is('Wednesday|Two Day Summit|Already under way|Running Residency|Long Fellowship');
     must(await page.locator('.ev.going').count() === 3 && await page.locator('.ev.irl').count() === 0, 'an event is as loud on a later day as on its first');
     await page.locator('[data-day="2027-03-11"]').tap();
-    await is('Thursday|Long Fellowship|Already under way|Running Residency');
+    await is('Tomorrow|Long Fellowship|Already under way|Running Residency');
     must(await page.locator('.ev.irl').count() === 1, 'a program is not in blue on its first day');
     await page.unroute('**/api/events');
     await open('/?place=');
