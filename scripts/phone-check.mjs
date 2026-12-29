@@ -156,9 +156,9 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     must(await page.locator('#cal .dots i').count() > 0, 'no day has a dot');
     const day = page.locator('.date', { hasText: 'Berlin Reading Group' });
     must(/Friday, March 12/.test(await day.locator('h3').textContent()), 'the day of an event has no full name');
-    must(/6:30\sPM CET · Berlin/.test(await day.locator('.at').first().innerText()), 'a phone does not show the time of an event with its zone');
+    must(/6:30\sPM CET/.test(await day.locator('.at').first().innerText()) && /Berlin/.test(await day.locator('.at').first().innerText()), 'a phone does not show the time of an event with its zone');
     const call = await page.locator('#list .ev', { hasText: 'Weekly Online Call' }).locator('.at').first().innerText();
-    must(/10:00\sPM ET · Online/.test(call), `an online event does not show the time and zone of the visitor: ${call}`); // 19:00 PT
+    must(/10:00\sPM ET/.test(call) && /Online/.test(call), `an online event does not show the time and zone of the visitor: ${call}`); // 19:00 PT
     await fits();
   });
   await step('open event', async () => {
@@ -180,7 +180,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   await step('shared event', async () => {
     const res = await page.goto(shared);
     must(res.status() === 200, `the page of the event answers ${res.status()}`);
-    must(/ · \d{1,2} [A-Z][a-z]+ 2027/.test(await page.title()), `the title of the event has no date: ${await page.title()}`);
+    must(/, \d{1,2} [A-Z][a-z]+ 2027/.test(await page.title()), `the title of the event has no date: ${await page.title()}`);
     must((await page.locator('.go').getAttribute('href')).startsWith('https://example.org/'), 'no link to the organizer');
     await fits();
   });
@@ -194,7 +194,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   await step('place', async () => {
     await page.goto(`${SITE}/in/world`);
     must(await page.locator('li').count() === ROWS.length, 'not every event is listed');
-    must(await page.locator('h2').first().innerText() === 'Friday, March 12, 2027' && /^6:30 PM CET · Berlin/.test((await page.locator('li a > span').first().innerText()).replace(/\s/g, ' ')), 'dates and times are not in the style of the homepage');
+    must(await page.locator('h2').first().innerText() === 'Friday, March 12, 2027' && /6:30 PM CET/.test((await page.locator('li a > span').first().innerText()).replace(/\s/g, ' ')) && /Berlin/.test(await page.locator('li a > span').first().innerText()), 'dates and times are not in the style of the homepage');
     await fits();
     await page.locator('.places a', { hasText: 'Germany' }).tap();
     await page.locator('h1', { hasText: 'in Germany' }).waitFor();
@@ -678,7 +678,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
       await open(`/?place=${encodeURIComponent(place)}`);
       await is('Capitol Vigil|Berkeley Social|Courses and programs|Fellowship');
     }
-    must(/Sacramento, USA · \d+ miles away/.test(await page.locator('.ev', { hasText: 'Capitol Vigil' }).innerText()), 'the distance is not named');
+    must(/Sacramento, USA/.test(await page.locator('.ev', { hasText: 'Capitol Vigil' }).innerText()) && /\d+ miles away/.test(await page.locator('.ev', { hasText: 'Capitol Vigil' }).innerText()), 'the distance is not named');
     await page.screenshot({ path: `${OUT}/${label}-drive.png`, fullPage: true });
     await fits();
     await open(`/?place=${encodeURIComponent('n:37.87,-122.27,16|Berkeley, CA, USA')}`);
@@ -832,7 +832,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   });
   await step('feedback from an event page', async () => {
     await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
-    await page.locator('footer a', { hasText: 'Please leave feedback!' }).tap();
+    await page.locator('footer a', { hasText: 'Send feedback' }).tap();
     await page.locator('#fb-panel').waitFor();
     await fits('#fb-panel');
   });

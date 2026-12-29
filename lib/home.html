@@ -150,13 +150,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .place-list{display:flex;flex-direction:column}
 .place-list button{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:calc(100% + 1.5rem);min-height:var(--h);margin:0 -.75rem;padding:.35rem .75rem;border-radius:var(--round);font-size:.9375rem;text-align:left}
 @media (hover:hover){.place-list button:hover{background:var(--fill)}}
-.place-list button[aria-pressed="true"]{color:var(--blue);font-weight:500}
+.place-list button[aria-pressed="true"]{color:var(--blue)}
 .place-list .chev{width:1.2rem;height:.45rem;color:var(--muted);flex:none;transition:transform .2s}
 .place-list .tick{width:1rem;height:.75rem;flex:none}
 .place-list .box{display:grid;place-items:center;flex:none;width:1.2rem;height:1.2rem;border:1.5px solid var(--muted);border-radius:4px}
 .place-list .box.on{border-color:var(--blue);background:var(--blue);color:var(--on-blue)}
 .place-list .box .tick{width:.75rem;height:.6rem}
-.place-list [aria-expanded="true"]{font-weight:500}
+.place-list [aria-expanded="true"]{color:var(--ink)}
 .place-list [aria-expanded="true"] .chev{transform:rotate(180deg)}
 .place-list small{position:relative;top:.06rem;margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8125rem;font-weight:400}
 .place-list .sub{padding-left:1.85rem}
@@ -210,8 +210,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .past .day,.quiet .day{color:var(--muted)}
 .day:hover .n{background:var(--fill)}
 .day:hover .n,.sel .n{transition:background .15s}
-.today .n,.today .day:hover .n{background:var(--blue);color:var(--on-blue);font-weight:500}
-.sel .n,.sel .day:hover .n{background:var(--pick);color:var(--on-pick);font-weight:500}
+.today .n,.today .day:hover .n{background:var(--blue);color:var(--on-blue)}
+.sel .n,.sel .day:hover .n{background:var(--pick);color:var(--on-pick)}
 .today.sel .n,.today.sel .day:hover .n{background:var(--blue);color:var(--on-blue);box-shadow:0 0 0 3px var(--pick)}
 .dots{display:flex;align-items:center;gap:3px;height:5px;margin-top:2px}
 .dots i{width:5px;height:5px;border:1.25px solid var(--mark,var(--c,var(--muted)));border-radius:50%}
@@ -228,6 +228,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 /* Its rows follow the width of the schedule and not that of the window. */
 .agenda{container-type:inline-size}
 .status{padding:1.25rem 0;color:var(--muted)}
+.skel{display:grid;gap:.65rem;padding:.35rem 0 1rem}
+.skel i{display:block;height:3.1rem;border-radius:var(--round);background:var(--fill)}
+.skel-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hint-tip{margin-left:.35rem;color:var(--muted);font-size:.8125rem;font-weight:400}
 .grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;margin:1.75rem 0 .5rem}
 .grp h3,.grp h3 button{font-size:1rem;font-weight:500}
 .grp span{color:var(--muted);font-size:.875rem}
@@ -267,14 +271,16 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 @media (hover:hover){.irl .row:hover{background:none}.irl:has(.row:hover){background:color-mix(in srgb,var(--c) 90%,var(--on))}}
 .irl+.ev{margin-top:4px}
 .irl .name{font-weight:500}
-.past-tag{display:inline-block;margin-left:.4rem;padding:0 .35rem;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.75rem;font-weight:500;letter-spacing:.01em;vertical-align:.05em}
+.past-tag{margin-left:.4rem;color:var(--muted);font-size:.875rem;font-weight:400}
 .going .dot{height:2px;margin-top:calc(.5rem + 3px);border:0;border-radius:1px;background:var(--muted)}
 .going .name{color:var(--muted)}
 .ev h4{font:inherit}
 .row span{display:block}
 .row .spot{display:inline-block}   /* the place moves to the next line whole */
 .name{font-size:1rem;line-height:1.5rem;overflow-wrap:anywhere;text-wrap:pretty}
-.ev .at{color:var(--muted);font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+.ev .at{display:flex;flex-wrap:wrap;gap:0 .75rem;color:var(--muted);font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+.ev .at .t{display:none}
+.ev .at .spot,.ev .at .far{display:inline}
 
 .row>svg{width:.7rem;height:.45rem;margin-top:.55rem;color:var(--muted);opacity:.7;transition:transform .25s}
 .open .row>svg{transform:rotate(180deg)}
@@ -294,7 +300,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 @media (hover:hover){.acts .go:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
 .ended .row{color:var(--muted)}
 .ended.irl{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--ink)}
-.ended.irl .past-tag{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.ended .past-tag,.ended.irl .past-tag{color:inherit}
 .more{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.9rem 0 0;font-size:.9375rem}
 .more button{min-height:var(--h);padding:0 1.25rem;border:1px solid var(--line);border-radius:var(--pill);color:var(--blue);font-weight:500}
 @media (hover:hover){.more button:hover{background:var(--fill)}}
@@ -309,6 +315,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .plain .next li{border-top:1px solid var(--line)}
 .plain .next li a{display:block;padding:.75rem 0;color:var(--muted);overflow-wrap:anywhere}
 .plain .next b{display:block;color:var(--ink);font-weight:500}
+.plain .next .meta{display:flex;flex-wrap:wrap;gap:0 .75rem}
 .plain p{display:flex;align-items:center;gap:.25em;min-height:2.25rem}
 .plain p>a{display:inline-flex;align-items:center;min-height:2.25rem}
 .plain button{min-height:2.25rem;text-align:left}
@@ -455,9 +462,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     <section class="first" id="first" aria-labelledby="first-title" hidden>
       <h2 id="first-title">Where are you?</h2>
       <button class="link" id="first-all" type="button">Show everywhere</button>
-      <button class="sub-btn" id="first-near" type="button">Use my location</button>
+      <button class="sub-btn" id="first-near" type="button" title="Used only to find a nearby city">Use my location</button>
       <button class="filters-btn" id="first-choose" type="button" aria-haspopup="dialog" aria-controls="place-sheet">Choose a location</button>
-      <p id="first-msg" role="status">Only used to find a city near you.</p>
+      <p id="first-msg" role="status" hidden></p>
     </section>
     <div class="toolbar">
       <button class="place-pill" id="place-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="place-sheet">
@@ -491,27 +498,28 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <span class="dots-key"><span class="dots"><i class="in"></i></span>In person</span>
         <span class="dots-key"><span class="dots"><i></i></span>Online</span>
         <span class="dots-key"><span class="dots"><i class="going"></i></span>Under way</span>
-        <span class="dots-key"><span class="dots"><i class="past"></i></span>Faded = past</span>
+        <span class="dots-key"><span class="dots"><i class="past"></i></span>Past</span>
       </div>
     </section>
 
     </div>
     <div class="agenda" id="agenda">
-    <p class="status" id="status">Loading events…</p>
+    <p class="status" id="status" role="status"><span class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="skel-label">Loading events</span></p>
     <div id="list"></div>
     <div class="more"><button id="earlier-btn" type="button" hidden></button><button id="more-btn" type="button" hidden></button></div>
     </div>
     </div>
 
     <section class="join" aria-labelledby="join-title">
-      <h2 id="join-title">Get these events in your own calendar</h2>
-      <p>Subscribe once, and new events <span id="join-cover">everywhere</span> appear there by themselves.</p>
+      <h2 id="join-title">Subscribe</h2>
+      <p id="join-cover" hidden>everywhere</p>
       <form class="mail" novalidate>
-        <input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email address" aria-label="Your email address">
+        <label class="sr" for="join-email">Email address</label>
+        <input id="join-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Email address" title="Used only to open the right calendar. Not stored.">
         <button type="submit">Subscribe</button>
       </form>
-      <p class="mail-msg" role="status" aria-live="polite">Only used to open the right calendar. Not stored, and you get no email.</p>
-      <button class="link" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Choose a calendar app instead</button>
+      <p class="mail-msg" role="status" aria-live="polite"></p>
+      <button class="link" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Choose a calendar app</button>
     </section>
   </div>
 
@@ -538,18 +546,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
   <div class="card sheet sub-panel" id="sub-panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="sub-cover">
     <p class="sub-cover" id="sub-cover">All events</p>
-    <p id="sub-note">Subscribe once. New events for this selection then appear in your calendar by themselves.</p>
+    <p id="sub-note" hidden></p>
     <form class="mail" novalidate>
-      <input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email address" aria-label="Your email address">
+      <label class="sr" for="sub-email">Email address</label>
+      <input id="sub-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Email address" title="Used only to open the right calendar. Not stored.">
       <button type="submit">Subscribe</button>
     </form>
-    <p class="mail-msg" role="status" aria-live="polite">Only used to open the right calendar. Not stored. Or choose your app:</p>
+    <p class="mail-msg" role="status" aria-live="polite"></p>
     <div class="sub-acts">
       <a id="sub-google" href="#" target="_blank" rel="noopener noreferrer">Google Calendar</a>
       <a id="sub-apple" href="#">Apple Calendar</a>
       <a id="sub-outlook" href="#" target="_blank" rel="noopener noreferrer">Outlook</a>
       <a id="sub-office" href="#" target="_blank" rel="noopener noreferrer">Outlook 365</a>
-      <button id="sub-copy" type="button">Copy feed URL</button>
+      <button id="sub-copy" type="button">Copy calendar link</button>
       <a id="sub-download" href="#" download="ai-safety-events.ics">Download .ics</a>
     </div>
     <code class="sub-url" id="sub-url"></code>
@@ -562,21 +571,20 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
 
   <div class="card sheet fb-panel" id="fb-panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="fb-title">
-    <h2 id="fb-title">What would make this site better?</h2>
-    <p>Events that are often missing, a wrong date, something you wish it could do.</p>
+    <h2 id="fb-title">Send feedback</h2>
     <form id="fb" novalidate>
-      <div class="f"><label for="fb-text">Your message</label><textarea id="fb-text" maxlength="4000" required></textarea></div>
-      <div class="f"><label for="fb-email">Your email <small>optional, for a reply</small></label><input id="fb-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200"></div>
+      <div class="f"><label for="fb-text">Message</label><textarea id="fb-text" maxlength="4000" required></textarea></div>
+      <div class="f"><label for="fb-email">Email for a reply</label><input id="fb-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200"></div>
       <div class="hp" aria-hidden="true"><label for="fb-website">Leave this empty</label><input id="fb-website" type="text" tabindex="-1" autocomplete="off"></div>
-      <button class="sub-btn" id="fb-send" type="submit">Send</button>
+      <button class="sub-btn" id="fb-send" type="submit">Send feedback</button>
     </form>
-    <p id="fb-msg" role="status" aria-live="polite">It goes to the person who runs the site, by email.</p>
+    <p id="fb-msg" role="status" aria-live="polite"></p>
   </div>
 
   <div id="post-sec" hidden>
     <div class="post-head">
       <h2 id="post-title">Post an event</h2>
-      <p id="post-sub">Free, and no account needed.</p>
+      <p id="post-sub" hidden></p>
     </div>
     <div class="seg pick" role="group" aria-label="What to add">
       <button id="pick-event" type="button" aria-pressed="true">One event</button>
@@ -587,7 +595,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <div class="f"><label for="p-url">Event page</label><input id="p-url" type="url" inputmode="url" maxlength="400" placeholder="https://"></div>
       <div class="two">
         <div class="f"><label for="p-start">Starts</label><input id="p-start" type="date" required></div>
-        <div class="f"><label for="p-end">Ends <small>optional</small></label><input id="p-end" type="date"></div>
+        <div class="f"><label for="p-end">Ends</label><input id="p-end" type="date"></div>
       </div>
       <div class="f"><label for="p-time">Time and time zone</label><input id="p-time" type="text" maxlength="80" placeholder="18:30 PT"></div>
       <div class="f combo"><label for="p-city">Nearest city</label><input id="p-city" type="text" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="p-cities">
@@ -600,9 +608,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     </form>
     <form id="cal-form" novalidate hidden>
       <div class="f"><label for="c-name">Group</label><input id="c-name" type="text" maxlength="80" required></div>
-      <div class="f"><label for="c-url">Calendar address</label><input id="c-url" type="url" inputmode="url" maxlength="500" placeholder="https://" aria-describedby="c-hint" required>
-        <p class="hint" id="c-hint">Luma, Meetup, Google Calendar, Eventbrite, an iCal feed or your events page.</p></div>
-      <div class="f"><label for="c-place">Where the group meets <small>optional</small></label><input id="c-place" type="text" maxlength="80" placeholder="City and country, or online"></div>
+      <div class="f"><label for="c-url">Calendar address</label><input id="c-url" type="url" inputmode="url" maxlength="500" placeholder="https://" aria-describedby="c-hint" title="Luma, Meetup, Google Calendar, Eventbrite, an iCal feed, or an events page" required>
+        <p class="hint" id="c-hint" hidden></p></div>
+      <div class="f"><label for="c-place">Where the group meets</label><input id="c-place" type="text" maxlength="80" placeholder="City and country, or online"></div>
       <div class="f"><label for="c-tz">Time zone</label><input id="c-tz" type="text" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="Europe/Berlin"></div>
       <button id="c-send" type="submit">Continue on GitHub</button>
       <p id="cal-msg" role="status" aria-live="polite"></p>
@@ -611,7 +619,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   <footer class="plain">
     <p class="ways"><a class="link" href="/action">Take action</a><a class="link" href="/in/world">Events by place</a></p>
-    <p class="ask"><button class="link" id="feedback" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb-panel">Do you notice some events are missing or is there a way you think the site can be improved upon? Please leave feedback!</button></p>
+    <p class="ask"><button class="link" id="feedback" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb-panel">Send feedback</button></p>
     <details id="orgcals">
       <summary>More AI safety calendars</summary>
       <ul>
@@ -633,7 +641,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       </ul>
     </details>
 <!-- next -->
-    <p>Confirm dates and venues on the organizer’s page.</p>
     <noscript><p>The calendar needs JavaScript. <a href="/in/world">All events as a plain list</a>.</p></noscript>
     <p class="small"><a href="/developers">For developers</a><button id="theme" type="button">Dark appearance</button><a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">City locations by GeoNames</a><a href="/">aisafetyevents.com</a></p>
   </footer>
@@ -829,9 +836,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     return p||'Location to be announced';
   }
   function placeHere(e){
-    var km=driveTo(e);
-    return isIrl(e)&&!isHere(e)?'Online, or in person in '+[e.city,e.country].filter(Boolean).join(', '):place(e)+(km?' · '+farText(km)+' away':'');
+    return isIrl(e)&&!isHere(e)?'Online, or in person in '+[e.city,e.country].filter(Boolean).join(', '):place(e);
   }
+  function farHere(e){var km=driveTo(e);return km?farText(km)+' away':''}
   function pass(e, skipOrg){
     if(!state.incOnline&&isOnlineOnly(e))return false;
     if(!skipOrg&&state.org&&e.org!==state.org)return false;
@@ -1185,7 +1192,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       bits.push('Endorsed by '+(o?(o.short||o.name):state.endorser));
     }
     if(hasRegion()&&onlineMode())bits.push({0:'In person',region:'Online in this region',worldwide:'Online worldwide'}[onlineMode()]);
-    return bits.length?'AI Safety Events — '+bits.join(' · '):'AI Safety Events';
+    return bits.length?'AI Safety Events, '+bits.join(', '):'AI Safety Events';
   }
   function subscribeLinks(httpsUrl,name){
     var webcal=httpsUrl.replace(/^https?:\/\//,'webcal://');
@@ -1200,11 +1207,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function renderSubscribe(){
     var url=feedUrl(),name=calendarTitle(),links=subscribeLinks(url,name);
     var cover=whereText();
-    if(state.types.length)cover+=' · '+typeText();
-    if(state.org)cover+=' · run by '+state.org;
+    if(state.types.length)cover+=', '+typeText();
+    if(state.org)cover+=', run by '+state.org;
     if(state.endorser){
       var o=state.orgs.filter(function(x){return x.slug===state.endorser})[0];
-      cover+=' · endorsed by '+(o?o.name:state.endorser);
+      cover+=', endorsed by '+(o?o.name:state.endorser);
     }
     $('sub-cover').textContent='Events '+cover;
     $('sub-url').textContent=url;
@@ -1214,7 +1221,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('sub-outlook').href=links.outlook;
     $('sub-office').href=links.office365;
     $('sub-download').href=url;
-    $('sub-copy').textContent='Copy feed URL';
+    $('sub-copy').textContent='Copy calendar link';
   }
 
   // The address only tells which calendar to open. It stays in the page, except that a Google link names the account.
@@ -1396,7 +1403,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       evs.slice(0,some).forEach(function(e){
         var chip=el('span','chip'+(e.start<b.dataset.day?' going':isHere(e)?' in':''),e.title);
         chip.style.cssText=tint(e);
-        chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' '+e.zone+' · ':'')+e.title+' · '+placeHere(e)+(e.end<todayKey()?' · Past':'');
+        chip.dataset.event=e.id;chip.title=[e.clock?clockText(e)+' '+e.zone:'',e.title,placeHere(e),farHere(e),e.end<todayKey()?'Past':''].filter(Boolean).join(', ');
         chip.setAttribute('aria-hidden','true');b.appendChild(chip);
       });
       if(some<evs.length){var rest=el('span','chip rest',some?'+'+(evs.length-some)+' more':plural(evs.length));rest.setAttribute('aria-hidden','true');b.appendChild(rest)}
@@ -1435,8 +1442,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var what=el('span');
     var title=el('span','name',e.title);if(e.end<today)title.appendChild(el('span','past-tag','Past'));
     what.appendChild(title);
-    var at=el('span','at where');at.appendChild(el('span','spot',placeHere(e)));var short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
-    if(short)at.prepend(el('span','t',short+' · '));   // for a phone, where the column of times is hidden
+    var at=el('span','at where');at.appendChild(el('span','spot',placeHere(e)));
+    if(farHere(e))at.appendChild(el('span','far',farHere(e)));
+    var short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
+    if(short)at.prepend(el('span','t',short));   // for a phone, where the column of times is hidden
     what.appendChild(at);
     if(e.host)what.appendChild(el('span','at',e.host));
     btn.appendChild(what);btn.appendChild(icon('M1.5 1.5 6 6l4.5-4.5','0 0 12 8'));
@@ -1449,8 +1458,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
     var detail=el('div','detail'),inner=el('div'),facts=el('dl','facts');
     var fact=function(k,v){if(!v)return null;facts.appendChild(el('dt',null,k));var dd=el('dd',null,typeof v==='string'?v:null);if(typeof v!=='string')dd.appendChild(v);facts.appendChild(dd);return dd};
-    fact('Date',rangeText(e));
-    fact('Time',clockStyle(e.time,LANG));
+    if(dated==='range'||dated==='until'||e.span)fact('Date',rangeText(e));
+    if(!e.clock)fact('Time',clockStyle(e.time,LANG));
     if(!e.span)fact('Length',e.duration);
     fact('Type',e.type);
     fact('Cost',e.cost);
@@ -1633,12 +1642,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     }
 
     var s=$('status'),msg='';
-    if(!state.got)msg=state.failed?'The events could not load. Check your connection and reload the page.':'Loading events…';
-    else if(!state.events.length)msg='No events are listed yet.';
-    else if(!shown.length)msg=mode==='day'?'Nothing on '+fmt(toDate(state.sel),{weekday:'long',day:'numeric',month:'long'})+'.'
-      :mode==='month'?'Nothing '+(earlier.length?'more ':'')+'listed for '+monthLabel(state.y,state.m)+'.'
-      :'No upcoming events match. Try another location or fewer filters.';
-    s.hidden=!msg;s.textContent=msg;
+    if(!state.got&&!state.failed){
+      s.hidden=false;s.replaceChildren();
+      var sk=el('span','skel');sk.setAttribute('aria-hidden','true');
+      for(var si=0;si<4;si++)sk.appendChild(el('i'));
+      s.appendChild(sk);s.appendChild(el('span','skel-label','Loading events'));
+    }else{
+      if(!state.got)msg='The events could not load. Check your connection and reload the page.';
+      else if(!state.events.length)msg='No events are listed yet.';
+      else if(!shown.length)msg=mode==='day'?'Nothing on '+fmt(toDate(state.sel),{weekday:'long',day:'numeric',month:'long'})+'.'
+        :mode==='month'?'Nothing '+(earlier.length?'more ':'')+'listed for '+monthLabel(state.y,state.m)+'.'
+        :'No upcoming events match. Try another location or fewer filters.';
+      s.hidden=!msg;s.textContent=msg;
+    }
     // Nothing here, but the switch for online events worldwide is off and would bring some.
     if(state.got&&!shown.length&&onlineMode()==='region'){
       state.part='all';
@@ -1767,10 +1783,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   // The browser asks for permission, and only after this tap. The position is rounded to about 10 km before it leaves the device,
   // and what is kept is the city.
   $('first-near').addEventListener('click',function(){
-    var b=this,tell=function(t){$('first-msg').textContent=t;b.disabled=false};
+    var b=this,tell=function(t){$('first-msg').hidden=!t;$('first-msg').textContent=t;b.disabled=false};
     var failed=function(){tell('Your location could not be found. Choose one instead.')};
     if(!navigator.geolocation){failed();return}
-    b.disabled=true;$('first-msg').textContent='Finding a city near you…';
+    b.disabled=true;tell('Finding a city near you…');b.disabled=true;
     navigator.geolocation.getCurrentPosition(function(p){
       fetch('/api/cities?near='+p.coords.latitude.toFixed(1)+','+p.coords.longitude.toFixed(1))
         .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
@@ -1815,15 +1831,16 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function pick(cal){
     $('pick-event').setAttribute('aria-pressed',String(!cal));$('pick-cal').setAttribute('aria-pressed',String(cal));
     $('post').hidden=cal;$('cal-form').hidden=!cal;
-    $('post-title').textContent=cal?'Submit a calendar':'Post an event';
-    $('post-sub').textContent=cal?'Send it once. After a short review, new events on it appear here by themselves.':'Free, and no account needed.';
+    $('post-title').textContent=cal?'Add a calendar':'Post an event';
+    $('post-sub').hidden=true;$('post-sub').textContent='';
     if(cal&&!$('c-tz').value)try{$('c-tz').value=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
   }
   $('pick-event').addEventListener('click',function(){pick(false)});
   $('pick-cal').addEventListener('click',function(){pick(true)});
   $('c-url').addEventListener('input',function(){
     var c=calendarSource(this.value);
-    $('c-hint').textContent=c.error&&this.value.trim().length>12?c.error:c.label||'Luma, Meetup, Google Calendar, Eventbrite, an iCal feed or your events page.';
+    var hint=c.error&&this.value.trim().length>12?c.error:c.label||'';
+    $('c-hint').hidden=!hint;$('c-hint').textContent=hint;
   });
   $('cal-form').addEventListener('submit',function(ev){
     ev.preventDefault();

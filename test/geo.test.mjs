@@ -92,7 +92,7 @@ test('a distance filter works on the page and in the calendar feed', () => {
   assert.deepEqual(names(parseFilters({ place, online: '0' }, events)), ['Oakland']);
   assert.deepEqual(names(parseFilters({ place }, events)), ['Oakland', 'call']);
   assert.deepEqual(names(parseFilters({ place: place.replace(',80|', ',200|'), online: '0' }, events)), ['Oakland', 'Sacramento']);
-  assert.equal(calendarName(parseFilters({ place }, events)), 'AI Safety Events — Near San Francisco, CA, USA');
+  assert.equal(calendarName(parseFilters({ place }, events)), 'AI Safety Events, Near San Francisco, CA, USA');
   assert.match(buildCalendar(events, parseFilters({ place }, events)), /SUMMARY:Oakland/);
   assert.equal(nearPlace('n:abc|x'), null);
   assert.equal(isNear({ at: [] }, nearPlace(place)), false);
@@ -151,9 +151,9 @@ test('a state works as a place in the calendar feed', () => {
   const names = (query) => events.filter((e) => eventPasses(e, parseFilters(query, events))).map((e) => e.id);
   assert.deepEqual(names({ place: 's:USA|California', online: '0' }), ['Oakland']);
   assert.deepEqual(names({ place: 's:United States|Washington' }), ['Seattle', 'call']);
-  assert.equal(calendarName(parseFilters({ place: 's:USA|California' })), 'AI Safety Events — California');
-  assert.equal(calendarName(parseFilters({ place: 's:USA|New York' })), 'AI Safety Events — New York State');
-  assert.equal(calendarName(parseFilters({ place: 'p:USA|New York' })), 'AI Safety Events — New York');
+  assert.equal(calendarName(parseFilters({ place: 's:USA|California' })), 'AI Safety Events, California');
+  assert.equal(calendarName(parseFilters({ place: 's:USA|New York' })), 'AI Safety Events, New York State');
+  assert.equal(calendarName(parseFilters({ place: 'p:USA|New York' })), 'AI Safety Events, New York');
 });
 
 test('regions: Northern and Southern California, the Bay Area and those across states', () => {
@@ -209,8 +209,8 @@ test('several places add up, in the filters, the feed and its name', () => {
   assert.equal(names({ place: 's:USA|Texas;c:Deutschland;c:Germany', online: 'region' }), 'cecall');
   assert.equal(names({ place: 'c:Japan;c:India', online: 'region' }), '');
   assert.equal(parseFilters({ place: 'c:United States; p:USA|NYC;c:USA;' }).place, 'c:USA;p:USA|New York');
-  assert.equal(calendarName(parseFilters({ place: 's:USA|California;s:USA|Georgia' })), 'AI Safety Events — California and Georgia');
-  assert.equal(calendarName(parseFilters({ place: 'n:34.05,-118.24,40|Los Angeles, CA, USA;c:UK;c:Germany' })), 'AI Safety Events — Los Angeles, UK and Germany');
+  assert.equal(calendarName(parseFilters({ place: 's:USA|California;s:USA|Georgia' })), 'AI Safety Events, California and Georgia');
+  assert.equal(calendarName(parseFilters({ place: 'n:34.05,-118.24,40|Los Angeles, CA, USA;c:UK;c:Germany' })), 'AI Safety Events, Los Angeles, UK and Germany');
 });
 
 test('a rough position gets the name of the big city there', () => {

@@ -36,7 +36,7 @@ const page = (words) => (r) => [r.status !== 200 && `HTTP ${r.status}`, !r.text.
 
 await check('/', (r) => [...page('AI safety events')(r), !/rel="canonical"/.test(r.headers.get('link') || '') && 'no canonical address for search engines']);
 await check('/?endorsedBy=stair', page('AI safety events endorsed by Stop The AI Race'));
-await check('/in/world', page('coming up'));
+await check('/in/world', page('Open in the calendar'));
 await check('/action', page('Take action'));
 await check('/developers', page('/api/v1/events'));
 await check('/sitemap.xml', page('/event/'));

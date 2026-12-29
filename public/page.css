@@ -60,10 +60,11 @@ li b{display:block;font-weight:400}
 .irl+li{margin-top:4px}
 .going b{color:var(--muted)}
 .irl b{font-weight:500}
-.past-tag{display:inline-block;margin-left:.4rem;padding:0 .35rem;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.75rem;font-weight:500}
+.past-tag{margin-left:.4rem;font-size:.875rem;font-weight:400}
 @media (hover:hover){li a:hover{background:var(--fill)}.irl a:hover{background:color-mix(in srgb,var(--on) 10%,transparent)}}
 li a>span{display:block;color:var(--muted);font-size:.875rem}
-.irl a>span{color:inherit}
+li a>.meta{display:flex;flex-wrap:wrap;gap:.15rem .85rem}
+.irl a>span,.irl a>.meta{color:inherit}
 @media (max-width:520px){.acts{flex-direction:column;align-items:stretch}.acts .go{width:100%;margin:0 0 .35rem;justify-content:center}.acts a{margin:0}}
 footer{padding-top:3rem;padding-bottom:3.5rem;font-size:.875rem}
 footer p{display:flex;align-items:center;min-height:2.25rem}

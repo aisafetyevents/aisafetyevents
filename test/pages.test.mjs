@@ -21,7 +21,7 @@ const get = (q, events = EVENTS) => answer(q, events, NOW);
 test('the page of an event has its facts, its data and the link to the organizer', () => {
   const { status, body } = get({ event: berlin.id });
   assert.equal(status, 200);
-  for (const x of ['<title>Reading Group · 12 Mar 2027 · Berlin</title>', 'Friday, 12 March 2027', '18:30–20:00 CET', 'Berlin, Germany', 'href="https://example.org/x"', 'href="/in/germany/berlin"', `rel="canonical" href="https://aisafetyevents.com${eventPath(berlin)}"`]) assert.ok(body.includes(x), x);
+  for (const x of ['<title>Reading Group, 12 Mar 2027, Berlin</title>', 'Friday, 12 March 2027', '18:30–20:00 CET', 'Berlin, Germany', 'href="https://example.org/x"', 'href="/in/germany/berlin"', `rel="canonical" href="https://aisafetyevents.com${eventPath(berlin)}"`]) assert.ok(body.includes(x), x);
   const data = dataIn(body);
   assert.deepEqual([data.startDate, data.endDate, data.location.address.addressLocality], ['2027-03-12T18:30', '2027-03-12T20:00', 'Berlin']);
 });
@@ -33,15 +33,15 @@ test('the title of an event page says when and where, also in a link preview', (
     assert.ok(body.includes(`<meta property="og:title" content="${shown}">`));
     return shown;
   };
-  assert.equal(title({ ...call, id: 'x' }), 'Weekly Call · 13 Mar 2027 · Online');
-  assert.equal(title({ end: '2027-03-14' }), 'Reading Group · 12 to 14 Mar 2027 · Berlin');
-  assert.equal(title({ end: '2027-04-02' }), 'Reading Group · 12 Mar to 2 Apr 2027 · Berlin');
-  assert.equal(title({ start: '2027-12-30', end: '2028-01-02' }), 'Reading Group · 30 Dec 2027 to 2 Jan 2028 · Berlin');
-  assert.equal(title({ title: 'Cancelled: Reading Group' }), 'Cancelled: Reading Group · 12 Mar 2027 · Berlin');
-  assert.equal(title({ title: 'Reading Group in BERLIN' }), 'Reading Group in BERLIN · 12 Mar 2027'); // not twice
-  assert.equal(title({ title: 'Berliners Meet' }), 'Berliners Meet · 12 Mar 2027 · Berlin');
-  assert.equal(title({ city: '' }), 'Reading Group · 12 Mar 2027 · Germany');
-  assert.equal(title({ city: '', country: '' }), 'Reading Group · 12 Mar 2027');
+  assert.equal(title({ ...call, id: 'x' }), 'Weekly Call, 13 Mar 2027, Online');
+  assert.equal(title({ end: '2027-03-14' }), 'Reading Group, 12 to 14 Mar 2027, Berlin');
+  assert.equal(title({ end: '2027-04-02' }), 'Reading Group, 12 Mar to 2 Apr 2027, Berlin');
+  assert.equal(title({ start: '2027-12-30', end: '2028-01-02' }), 'Reading Group, 30 Dec 2027 to 2 Jan 2028, Berlin');
+  assert.equal(title({ title: 'Cancelled: Reading Group' }), 'Cancelled: Reading Group, 12 Mar 2027, Berlin');
+  assert.equal(title({ title: 'Reading Group in BERLIN' }), 'Reading Group in BERLIN, 12 Mar 2027'); // not twice
+  assert.equal(title({ title: 'Berliners Meet' }), 'Berliners Meet, 12 Mar 2027, Berlin');
+  assert.equal(title({ city: '' }), 'Reading Group, 12 Mar 2027, Germany');
+  assert.equal(title({ city: '', country: '' }), 'Reading Group, 12 Mar 2027');
 });
 
 test('an event page adds the event to a calendar, unless it is over or cancelled', () => {
@@ -264,7 +264,7 @@ test('the page of a city names the busiest cities near it, also across a border 
   // The number is the one that the page behind the link gives.
   for (const link of near('usa', 'berkeley')) {
     const [path, n] = [link.split(' ')[0], link.split(' ').pop()];
-    assert.ok(get({ country: 'usa', city: path.split('/')[3] }, events).body.includes(`>${n} coming up.<`), link);
+    assert.equal((get({ country: 'usa', city: path.split('/')[3] }, events).body.match(/<li class="/g) || []).length, Number(n), link);
   }
 });
 
@@ -275,7 +275,7 @@ test('an organizer has a page with its events, its feed and its place in the dat
   assert.equal(orgPath('Stop The AI Race'), '/by/stair');
   const { status, body } = get({ org: 'stair' }, events);
   assert.equal(status, 200);
-  for (const x of ['<h1>Stop The AI Race events</h1>', '2 coming up.', 'href="/?org=stair"', 'webcal://aisafetyevents.com/api/events.ics?org=stair"', 'STAIR Lyon', 'rel="canonical" href="https://aisafetyevents.com/by/stair"']) assert.ok(body.includes(x), x);
+  for (const x of ['<h1>Stop The AI Race events</h1>', 'March', 'Sign Making', 'href="/?org=stair"', 'webcal://aisafetyevents.com/api/events.ics?org=stair"', 'STAIR Lyon', 'rel="canonical" href="https://aisafetyevents.com/by/stair"']) assert.ok(body.includes(x), x);
   assert.ok(!body.includes('Old March') && !body.includes('Reading Group'));
   assert.deepEqual(dataIn(body)['@graph'][0].itemListElement.map((x) => x.name), ['AI safety events', 'Stop The AI Race']);
   assert.equal(get({ org: 'nobody' }, events).status, 404);

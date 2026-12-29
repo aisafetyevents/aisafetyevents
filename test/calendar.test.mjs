@@ -88,19 +88,19 @@ test('with a place chosen, a feed can have only the online events of that region
   assert.equal(ids('', 'region'), 'berlin,de,muc,wi,any', 'without a place there is no region');
   const f = parseFilters({ place: 'c:Germany', online: 'region' }, events, orgs);
   assert.equal(feedQuery(f, orgs), 'place=c%3AGermany&online=region');
-  assert.equal(calendarName(f, orgs), 'AI Safety Events — Germany · Online in this region');
+  assert.equal(calendarName(f, orgs), 'AI Safety Events, Germany, Online in this region');
 });
 
 test('calendar names say which region and filters the feed covers', () => {
   assert.equal(calendarName({ place: '', org: '', endorser: '', incOnline: true }, orgs), 'AI Safety Events');
-  assert.equal(calendarName({ place: 'p:USA|San Francisco', org: '', endorser: '', incOnline: true }, orgs), 'AI Safety Events — San Francisco');
-  assert.equal(calendarName({ place: 'c:Germany', org: '', endorser: '', incOnline: false }, orgs), 'AI Safety Events — Germany · In person');
-  assert.equal(calendarName({ place: '@online', org: '', endorser: 'stair', incOnline: true }, orgs), 'AI Safety Events — Online · Endorsed by STAIR');
+  assert.equal(calendarName({ place: 'p:USA|San Francisco', org: '', endorser: '', incOnline: true }, orgs), 'AI Safety Events, San Francisco');
+  assert.equal(calendarName({ place: 'c:Germany', org: '', endorser: '', incOnline: false }, orgs), 'AI Safety Events, Germany, In person');
+  assert.equal(calendarName({ place: '@online', org: '', endorser: 'stair', incOnline: true }, orgs), 'AI Safety Events, Online, Endorsed by STAIR');
 });
 
 test('subscribe links keep query params and use webcal for Google Calendar', () => {
   const feed = 'https://aisafetyevents.com/api/events.ics?place=p%3AUSA%7CSan+Francisco&online=0';
-  const links = subscribeLinks(feed, 'AI Safety Events — San Francisco');
+  const links = subscribeLinks(feed, 'AI Safety Events, San Francisco');
   assert.equal(links.webcal, 'webcal://aisafetyevents.com/api/events.ics?place=p%3AUSA%7CSan+Francisco&online=0');
   assert.equal(links.google, 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(links.webcal));
   assert.match(links.google, /webcal%3A%2F%2Faisafetyevents.com%2Fapi%2Fevents.ics%3Fplace%3D/);
@@ -124,7 +124,7 @@ test('ICS escaping, folding, UIDs, and required calendar properties', () => {
   assert.match(ics, /\r\nPRODID:-\/\/aisafetyevents.com\/\/AI Safety Events\/\/EN\r\n/);
   assert.match(ics, /\r\nCALSCALE:GREGORIAN\r\n/);
   assert.match(ics, /\r\nMETHOD:PUBLISH\r\n/);
-  assert.match(ics, /\r\nX-WR-CALNAME:AI Safety Events — Germany\r\n/);
+  assert.match(ics, /\r\nX-WR-CALNAME:AI Safety Events\\, Germany\r\n/);
   assert.match(ics, /\r\nREFRESH-INTERVAL;VALUE=DURATION:PT6H\r\n/);
   assert.match(ics, /\r\nX-PUBLISHED-TTL:PT6H\r\n/);
   assert.match(ics, /\r\nUID:event-2027-01-12-berlin-meetup@aisafetyevents.com\r\n/);
