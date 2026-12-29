@@ -67,7 +67,7 @@ const server = createServer(async (req, res) => {
   }
   if (pathname === '/api/events') {
     if (broken) return res.writeHead(500).end('{}');
-    const orgs = ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue }));
+    const orgs = ORGS.map(({ slug, name, short, hue, color }) => ({ slug, name, short, hue, color }));
     res.writeHead(200, { 'content-type': 'application/json' });
     const events = listedEvents(ROWS);
     return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs }));
@@ -340,7 +340,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await open('/?place=p:Germany%7CMunich&online=all');
     must(/Online, in this region\|Berlin Lunch Call\|Online, worldwide\|Morning Call/.test(await names()), 'a call of a group in Berlin is not one of the region of Munich');
     await open('/?place=c:France&online=all');
-    must(/Online, in this region\|Berlin Lunch Call\|Online, worldwide\|/.test(await names()), 'a German call is not one of the region of France');
+    must((await names()).includes('Berlin Lunch Call') && (await names()).indexOf('Berlin Lunch Call') > (await names()).indexOf('Online, worldwide'), 'a Berlin chapter is not one of the region of France');
     // Each online part has its own switch while a place is chosen. The page begins with the region's alone.
     await page.evaluate(() => localStorage.clear());
     await open('/');
@@ -414,7 +414,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#place-btn').tap();
     must(await page.locator('#place-list .box').count() === await page.locator('#place-list button[data-place^="c:"]').count(), 'a line that stands alone has a box, or a country has none');
     await tap('USA');
-    const usa = 'USA 5|All of the USA 5|Houston, TX 1|New York, NY 1|San Francisco, CA 2|Washington, DC 1|By state';
+    const usa = 'USA 5|All of the USA 5|By state|Houston, TX 1|New York, NY 1|San Francisco, CA 2|Washington, DC 1';
     await is(`All locations|Online only|${usa}|France 2|Germany 2|UK 2`);
     await fits('#place-sheet');
     await page.screenshot({ path: `${OUT}/${label}-cities-open.png` });
@@ -424,7 +424,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await count(2); // Berkeley is under San Francisco
     await page.locator('#place-btn').tap();
     await tap('By state');
-    await is(`All locations|Online only|${usa}|California 2|New York 1|Texas 1|France 2|Germany 2|UK 2`);
+    await is(`All locations|Online only|USA 5|All of the USA 5|By state|California 2|New York 1|Texas 1|Houston, TX 1|New York, NY 1|San Francisco, CA 2|Washington, DC 1|France 2|Germany 2|UK 2`);
     await tap('California');
     must(await page.locator('#place-chosen button').allInnerTexts().then((t) => t.join()) === 'California', 'a state does not take the place of its city');
     await page.locator('#near-done').tap();

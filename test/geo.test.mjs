@@ -120,6 +120,21 @@ test('a group is where its name says, and nowhere when that is not clear', () =>
     ['BlueDot Impact', ''], ['', '']]) assert.equal(at(name), want, name);
 });
 
+test('an online group of one state is not in another state', async () => {
+  const { isFrom, onlineFrom } = await import('../lib/geo.js');
+  const from = onlineFrom({ host: 'ControlAI Wisconsin', title: 'Informal Member Meeting' });
+  assert.deepEqual(from.map((p) => p.state), ['Wisconsin']);
+  for (const place of ['s:USA|Wisconsin', 'p:USA|Milwaukee', 'c:USA', 'n:43.07,-89.40,40|Madison, WI, USA']) assert.ok(isFrom(from, place), place);
+  for (const place of ['s:USA|California', 'p:USA|San Francisco', 'r:USA|Bay Area', 'p:Canada|Toronto', 'c:Germany']) assert.ok(!isFrom(from, place), place);
+  const caps = onlineFrom({ host: 'California Advocacy for Pacing and Safeguards (CAPS)', title: 'Call' });
+  assert.ok(isFrom(caps, 's:USA|California') && isFrom(caps, 'p:USA|San Francisco') && !isFrom(caps, 's:USA|Wisconsin'));
+  const uk = onlineFrom({ host: 'PauseAI UK', title: 'All Hands' });
+  assert.ok(isFrom(uk, 'c:UK') && isFrom(uk, 'c:France') && isFrom(uk, 'p:Germany|Berlin') && !isFrom(uk, 'c:USA'));
+  const muc = onlineFrom({ host: 'PauseAI München', title: 'Call' });
+  assert.ok(isFrom(muc, 'p:Germany|Berlin') && isFrom(muc, 'c:Germany') && !isFrom(muc, 'c:France'));
+  assert.ok(!isFrom([], 'c:USA'), 'a group with no place is worldwide');
+});
+
 test('an online event is from the place of its group, or of the chapter in its title', () => {
   const from = (host, title) => onlineFrom({ host, title }).map((p) => p.city || p.state || p.country).join();
   assert.equal(from('PauseAI UK', 'All Hands'), 'UK');

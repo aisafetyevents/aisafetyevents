@@ -363,6 +363,7 @@ test('a type has the same color on every page, and each color can be read', () =
   const css = readFileSync(new URL('../public/page.css', import.meta.url), 'utf8');
   const own = Object.fromEntries([.../var KIND=\{([^}]*)\}/.exec(home)[1].matchAll(/(\w+):'(\w+)'/g)].map((m) => [m[1], m[2]]));
   assert.deepEqual(own, KIND);
+  assert.match(home, /function paint\(/);
   const colors = (text) => [...text.matchAll(/--meet:#[^/\n}]*?--on:#\w+/g)].map((m) => m[0].replace(/\s/g, ''));
   const [light, dark, chosen] = colors(home);
   assert.equal(dark, chosen);

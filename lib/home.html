@@ -65,7 +65,7 @@ button:active,.acts a:active,.sub-acts a:active{opacity:.7}
 header{display:flex;align-items:center;gap:.6rem;max-width:75rem;margin:0 auto;padding:.75rem 1.5rem 0}
 header h1{font-size:1.375rem;line-height:1.3;font-weight:500;letter-spacing:-.01em}
 .logo{flex:none;width:1.5rem;height:1.5rem}
-/* The kinds of event. Each has one color, in the month, in the schedule and in the line of types, which is the key to them. */
+/* Event color is the hosting organization, set on each item as --c, --on and --mark. Type colors stay on the mark and the type tabs. */
 .k-meet{--c:var(--meet)}.k-act{--c:var(--act)}.k-talk{--c:var(--talk)}.k-learn{--c:var(--learn)}.k-other{--c:var(--other)}
 .post-btn{flex:none;min-height:var(--h);margin:0 -.75rem 0 auto;padding:0 .75rem;border-radius:var(--pill);color:var(--blue);font-size:.875rem;font-weight:500}
 @media (hover:hover){.post-btn:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
@@ -175,8 +175,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .types{display:flex;gap:1.5rem;margin:0 -1.5rem 1.25rem;padding:0 1.5rem;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;box-shadow:inset 0 -1px var(--line)}
 .types::-webkit-scrollbar{display:none}
 .types button{position:relative;display:flex;align-items:center;gap:.45rem;flex:none;min-height:var(--h);color:var(--muted);font-size:.875rem;font-weight:500;white-space:nowrap}
-.types button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.types button:not([data-type])::before{display:none}
+.types button::before{display:none}
 .types button:focus-visible{outline-offset:-3px;border-radius:4px}
 @media (hover:hover){.types button:hover{color:var(--ink)}}
 .types button[aria-pressed="true"]{color:var(--blue)}
@@ -215,7 +214,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sel .n,.sel .day:hover .n{background:var(--pick);color:var(--on-pick);font-weight:500}
 .today.sel .n,.today.sel .day:hover .n{background:var(--blue);color:var(--on-blue);box-shadow:0 0 0 3px var(--pick)}
 .dots{display:flex;align-items:center;gap:3px;height:5px;margin-top:2px}
-.dots i{width:5px;height:5px;border:1.25px solid var(--c,var(--muted));border-radius:50%}
+.dots i{width:5px;height:5px;border:1.25px solid var(--mark,var(--c,var(--muted)));border-radius:50%}
 .dots .in{border:0;background:var(--c,var(--muted))}
 /* A later day of an event that began before: a short grey line, not a dot. */
 .dots .going{width:7px;height:2px;border:0;border-radius:1px;background:var(--muted)}
@@ -253,18 +252,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .when b{display:block;font-weight:400}
 .when .tz{font-size:.75rem;line-height:1rem}
 .row .at .t{display:none}
-.dot{width:10px;height:10px;margin-top:.45rem;border:2px solid var(--c);border-radius:50%}
-/* In person has the advantage: a block in the color of its kind, and its place in full ink. */
-.irl{border-radius:var(--round);background:var(--c);color:var(--on)}
+.dot{width:10px;height:10px;margin-top:.45rem;border:2px solid var(--mark,var(--c));border-radius:50%}
+/* In person has the advantage: a block in the color of its organizer, with text that meets contrast. */
+.irl{border-radius:var(--round);background:var(--c);color:var(--on);transition:background .22s ease,color .22s ease}
 .irl .row{grid-template-columns:calc(5.75rem + 10px) minmax(0,1fr) .7rem}
 .irl .dot{display:none}
-.irl:not(.open) .at,.irl:not(.open) .when,.irl:not(.open) .row>svg{color:inherit;opacity:1}
 .irl .row{outline-color:currentColor}
-/* Opened, it turns pale, so that its text and links read as on the page. */
-.irl.open{background:color-mix(in srgb,var(--c) 10%,transparent);color:inherit}
-@media (hover:hover){.irl .row:hover{background:none}.irl:not(.open):has(.row:hover){background:color-mix(in srgb,var(--c) 90%,var(--on))}}
+/* Opened, the fill stays, so the text does not jump from light on a solid block to dark on a pale one. */
+.irl.open{background:var(--c);color:var(--on)}
+.irl.open .acts .go{background:var(--on);color:var(--c)}
+@media (hover:hover){.irl .row:hover{background:none}.irl:has(.row:hover){background:color-mix(in srgb,var(--c) 90%,var(--on))}}
 .irl+.ev{margin-top:4px}
 .irl .name{font-weight:500}
+.past-tag{display:inline-block;margin-left:.4rem;padding:0 .35rem;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.75rem;font-weight:500;letter-spacing:.01em;vertical-align:.05em}
 .going .dot{height:2px;margin-top:calc(.5rem + 3px);border:0;border-radius:1px;background:var(--muted)}
 .going .name{color:var(--muted)}
 .ev h4{font:inherit}
@@ -285,9 +285,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .acts{display:flex;flex-wrap:wrap;gap:.25rem 0;padding:.9rem .75rem 1rem var(--in);font-size:.875rem}
 .acts a,.acts button{display:inline-flex;align-items:center;min-height:var(--h);margin:0 .5rem 0 -.6rem;padding:0 .6rem;border-radius:var(--pill);color:var(--blue);font-weight:500}
 .acts .go{margin:0 1.1rem 0 0;padding:0 1.35rem;background:var(--blue);color:var(--on-blue)}
+/* These come after the muted rules above, so text on a filled event keeps the contrast color. */
+.irl .at,.irl .when,.irl .row>svg,.irl.open .facts dt,.irl.open .about,.irl.open .detail,.irl.open .link,.irl.open .acts a,.irl.open .acts button{color:inherit;opacity:1}
 @media (hover:hover){.acts a:hover,.acts button:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
 @media (hover:hover){.acts .go:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
-.ended .row{opacity:.55}
+.ended .row{color:var(--muted)}
+.ended.irl{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--ink)}
+.ended.irl .past-tag{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .more{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.9rem 0 0;font-size:.9375rem}
 .more button{min-height:var(--h);padding:0 1.25rem;border:1px solid var(--line);border-radius:var(--pill);color:var(--blue);font-weight:500}
 @media (hover:hover){.more button:hover{background:var(--fill)}}
@@ -346,6 +350,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
 @media (max-width:520px){
   header,main{padding-left:1rem;padding-right:1rem}
+  .acts{flex-direction:column;align-items:stretch;gap:.15rem;padding-left:.75rem}
+  .acts .go{width:100%;margin:0 0 .35rem;justify-content:center}
+  .acts a,.acts button{margin:0;justify-content:flex-start}
   /* One line: the location, Filters, and the view that is not on. The last two are signs here, with their names for a screen reader. */
   .toolbar{gap:.25rem}
   .toolbar .place-pill{flex:1;min-width:0}
@@ -417,7 +424,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .chip.rest{color:var(--muted);font-weight:500}
   .chip.rest::before{display:none}
   .past .chip:not(.rest,.in),.other .chip:not(.rest,.in){opacity:.75}
-  .past .chip.in{background:color-mix(in srgb,var(--c) 16%,var(--bg));color:color-mix(in srgb,var(--c) 78%,var(--ink))}
+  .past .chip.in{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--ink)}
   .legend{min-height:var(--h);margin:0}
   .legend .dots{height:auto;margin:0}
   .legend .dots i:not(.going){width:7px;height:7px}
@@ -442,7 +449,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 </header>
 <main>
   <div id="browse">
-    <p class="intro">Meetups, talks, conferences, courses and protests around the world.</p>
     <section class="first" id="first" aria-labelledby="first-title" hidden>
       <h2 id="first-title">Where are you?</h2>
       <button class="link" id="first-all" type="button">Show everywhere</button>
@@ -482,6 +488,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <span class="dots-key"><span class="dots"><i class="in"></i></span>In person</span>
         <span class="dots-key"><span class="dots"><i></i></span>Online</span>
         <span class="dots-key"><span class="dots"><i class="going"></i></span>Under way</span>
+        <span class="dots-key">Past</span>
       </div>
     </section>
 
@@ -680,7 +687,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function isDark(){var t=root.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
   function themeLabel(){tbtn.textContent=isDark()?'Light appearance':'Dark appearance'}
   themeLabel();
-  tbtn.addEventListener('click',function(){root.dataset.theme=isDark()?'light':'dark';document.querySelectorAll('[name=theme-color]').forEach(function(m){m.content=isDark()?'#131314':'#ffffff'});try{localStorage.setItem('aise-theme',root.dataset.theme)}catch(_){}themeLabel()});
+  tbtn.addEventListener('click',function(){root.dataset.theme=isDark()?'light':'dark';document.querySelectorAll('[name=theme-color]').forEach(function(m){m.content=isDark()?'#131314':'#ffffff'});try{localStorage.setItem('aise-theme',root.dataset.theme)}catch(_){}themeLabel();if(state.got)render()});
 
   function norm(x){
     if(!x||!isDate(x.start)||!str(x.title))return null;
@@ -696,9 +703,28 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
     return e;
   }
-  // Its color: k-meet and the others in the styles.
+  // Type tabs still use k-meet and the others. An event's color is its organizer, from paint().
   var KIND={Meetup:'meet',Protest:'act',Action:'act',Conference:'talk',Workshop:'talk',Talk:'talk',Course:'learn',Fellowship:'learn',Competition:'learn'};
   function kind(type){return ' k-'+(KIND[type]||'other')}
+  function hexOf(h){var s=String(h||'').replace('#','');if(s.length===3)s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2];return [0,2,4].map(function(i){return parseInt(s.slice(i,i+2),16)})}
+  function toHex(rgb){return '#'+rgb.map(function(n){return Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')}).join('')}
+  function lum(h){return hexOf(h).map(function(c){c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)}).reduce(function(sum,c,i){return sum+c*[0.2126,0.7152,0.0722][i]},0)}
+  function contrast(a,b){var x=lum(a),y=lum(b);if(x<y){var t=x;x=y;y=t}return (x+0.05)/(y+0.05)}
+  function mix(a,b,t){var A=hexOf(a),B=hexOf(b);return toHex(A.map(function(c,i){return c+(B[i]-c)*t}))}
+  function hsl(h,s,l){s/=100;l/=100;var a=s*Math.min(l,1-l);function f(n){var k=(n+h/30)%12;return l-a*Math.max(Math.min(k-3,9-k,1),-1)}return toHex([f(0),f(8),f(4)].map(function(x){return x*255}))}
+  function fallbackColor(name){var h=0,s=String(name||'Other');for(var i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return hsl(h%360,42,38)}
+  function knownColor(name){var o=state.orgs.filter(function(x){return x.name===name})[0];return o&&o.color||''}
+  function sourceColor(name){return knownColor(name)||fallbackColor(name)}
+  function pair(fill,ink){var white=contrast(fill,'#ffffff'),dark=contrast(fill,ink);if(white>=4.5&&white>=dark)return {fill:fill,on:'#ffffff'};if(dark>=4.5)return {fill:fill,on:ink};return null}
+  function paint(name){
+    var dark=isDark(),ink=dark?'#e3e3e3':'#1f1f1f',source=sourceColor(name),got=pair(source,ink),t;
+    for(t=0.08;!got&&t<=0.8;t+=0.08)got=pair(mix(source,'#000000',t),ink)||pair(mix(source,'#ffffff',t),ink);
+    if(!got)got=dark?{fill:'#8ab4f8',on:'#062e6f'}:{fill:'#0b57d0',on:'#ffffff'};
+    var page=dark?'#131314':'#ffffff',line=source;
+    for(t=0;contrast(line,page)<3&&t<=0.85;t+=0.1)line=mix(source,dark?'#ffffff':'#000000',Math.min(1,t+0.1));
+    return {fill:got.fill,on:got.on,line:line};
+  }
+  function tint(e){var p=paint(e.org);return '--c:'+p.fill+';--on:'+p.on+';--mark:'+p.line}
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
   // "n:52.52,13.40,80|Berlin, Germany" is everything within 80 km of there.
   function nearOf(p){
@@ -748,10 +774,35 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   // neighbors with a similar political system, as in lib/geo.js. Of a group whose place is not known, nothing is assumed.
   var ALIKE=[['USA','Canada'],['Australia','New Zealand'],['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czech Republic','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden','Switzerland','UK']];
   function isLocal(e){return hasRegion()&&!isHere(e)&&placesIn(state.place).some(function(p){return isFrom(e,p)})}
+  function usStateOf(city,country,code){
+    if(country!=='USA')return '';
+    if(/^(Washington(, DC)?|DC)$/i.test(city||''))return 'District of Columbia';
+    var hit=(state.offer.cities||[]).filter(function(c){return c.country==='USA'&&c.city===city})[0];
+    if(hit&&hit.state)return hit.state;
+    var ev=state.events.filter(function(e){return e.country==='USA'&&e.city===city&&e.state})[0];
+    return ev?ev.state:(code==='DC'?'District of Columbia':'');
+  }
+  function scopeOf(p){
+    var near=nearOf(p);
+    if(near){var bits=near.name.split(', '),country=bits.pop();return {country:country,city:bits[0],state:usStateOf(bits[0],country,bits[1])}}
+    var kind=p.charAt(0),pair=p.slice(2).split('|'),country=pair[0],rest=pair[1];
+    if(kind==='c')return {country:country};
+    if(kind==='s')return {country:country,state:rest};
+    if(kind==='r'){var area=(state.offer.areas||[]).filter(function(a){return a.country===country&&a.name===rest})[0];return {country:country,state:area&&area.state||'',area:rest}}
+    if(kind==='p')return {country:country,city:rest,state:usStateOf(rest,country)};
+    return {country:''};
+  }
+  function groupState(f){return f.state|| (f.city?usStateOf(f.city,f.country):'')}
   function isFrom(e,p){
-    var near=nearOf(p),country=near?near.name.split(', ').pop():p.slice(2).split('|')[0];
-    var region=ALIKE.filter(function(g){return g.indexOf(country)>=0})[0]||[country];
-    return e.from.some(function(f){return region.indexOf(f.country)>=0});
+    var scope=scopeOf(p),region=ALIKE.filter(function(g){return g.indexOf(scope.country)>=0})[0]||[scope.country];
+    return e.from.some(function(f){
+      var theirs=groupState(f);
+      if(!theirs&&!f.city)return region.indexOf(f.country)>=0;
+      if(f.country!==scope.country)return false;
+      if(!scope.state&&!scope.city&&!scope.area)return true;
+      if(scope.state)return !!theirs&&theirs===scope.state;
+      return true;
+    });
   }
   // In person first, then online from the chosen place, then online from anywhere.
   function rank(e){return isHere(e)?0:isLocal(e)?1:2}
@@ -864,8 +915,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
 
   // What can be chosen, as a tree: countries, USA first and the rest by name, and in each its cities. Every event belongs to the
-  // closest larger city (offeredPlaces in lib/geo.js), so Berkeley is under San Francisco. In the USA the states follow the cities, in
-  // a line of their own. A country with a single city is one line, without a level below.
+  // closest larger city (offeredPlaces in lib/geo.js), so Berkeley is under San Francisco. In the USA, By state stands under All of
+  // the USA and above the cities (Michael, 29 December 2026). A country with a single city is one line, without a level below.
   function placeTree(up){
     var irl=up.filter(isIrl),by={},name=function(a,b){return a.label.localeCompare(b.label)};
     var line=function(o){o.n=irl.filter(function(e){return isAt(e,o.value)}).length;return o};
@@ -882,7 +933,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         return line({value:o.lat==null?'p:'+n+'|'+o.city:'n:'+o.lat+','+o.lon+',40|'+o.name,label:n==='USA'?o.name.replace(/, USA$/,''):o.city,state:o.state?'s:'+n+'|'+o.state:''});
       }).filter(function(o){return o.n}).sort(name);
       var states=Object.keys(by[n].states).map(function(s){return line({value:'s:'+n+'|'+s,label:s})}).sort(name);
-      if(states.length>1)kids.push({value:'states:'+n,label:'By state',kids:states});
+      if(states.length>1)kids.unshift({value:'states:'+n,label:'By state',kids:states});
       return line({value:'c:'+n,label:n,all:'All of '+(/^(USA|UK|Netherlands|Philippines|Czech Republic|United Arab Emirates)$/.test(n)?'the ':'')+n,cities:Object.keys(by[n].cities),kids:kids.length>1?kids:[]});
     }).sort(function(a,b){return (b.label==='USA')-(a.label==='USA')||name(a,b)});
   }
@@ -1304,8 +1355,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var dots=el('span','dots'),irl=[],on=[],going=0,shown=0;
       // Only the first day of an event has its dot. On the days after it there is a line, where there is room for one.
       evs.forEach(function(ev){if(ev.start<key)going++;else (isHere(ev)?irl:on).push(ev)});
-      for(var k=0;k<Math.min(irl.length,on.length?2:3);k++){dots.appendChild(el('i','in'+kind(irl[k].type)));shown++}
-      var open=Math.min(on.length,3-shown);for(k=0;k<open;k++){dots.appendChild(el('i','out'+kind(on[k].type)));shown++}
+      for(var k=0;k<Math.min(irl.length,on.length?2:3);k++){var din=el('i','in');din.style.cssText=tint(irl[k]);dots.appendChild(din);shown++}
+      var open=Math.min(on.length,3-shown);for(k=0;k<open;k++){var dout=el('i','out');dout.style.cssText=tint(on[k]);dots.appendChild(dout);shown++}
       for(k=Math.min(going,3-shown);k>0;k--)dots.appendChild(el('i','going'));
       if(!irl.length&&!on.length)td.classList.add('quiet');
       if(!WIDE.matches)b.appendChild(dots);
@@ -1334,8 +1385,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     Array.prototype.forEach.call(days,function(b){
       var evs=map[b.dataset.day]||[],some=evs.length>room?room-1:evs.length;
       evs.slice(0,some).forEach(function(e){
-        var chip=el('span','chip'+(e.start<b.dataset.day?' going':isHere(e)?' in':'')+kind(e.type),e.title);
-        chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' '+e.zone+' · ':'')+e.title+' · '+placeHere(e);
+        var chip=el('span','chip'+(e.start<b.dataset.day?' going':isHere(e)?' in':''),e.title);
+        chip.style.cssText=tint(e);
+        chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' '+e.zone+' · ':'')+e.title+' · '+placeHere(e)+(e.end<todayKey()?' · Past':'');
         chip.setAttribute('aria-hidden','true');b.appendChild(chip);
       });
       if(some<evs.length){var rest=el('span','chip rest',some?'+'+(evs.length-some)+' more':plural(evs.length));rest.setAttribute('aria-hidden','true');b.appendChild(rest)}
@@ -1355,7 +1407,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   // dated: 'until' for an event that began before the day it is shown on, 'range' for its first and last day, true for its first day.
   function row(e,today,dated){
     var going=dated==='until'||dated&&e.start<today&&e.end>=today;
-    var open=state.open===e.id,li=el('li','ev'+kind(e.type)+(going?' going':isHere(e)?' irl':'')+(e.end<today?' ended':'')+(open?' open':''));
+    var open=state.open===e.id,li=el('li','ev'+(going?' going':isHere(e)?' irl':'')+(e.end<today?' ended':'')+(open?' open':''));
+    li.style.cssText=tint(e);
     var btn=el('button','row');btn.type='button';btn.setAttribute('aria-expanded',String(open));
     var when=el('span','when');
     if(going){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
@@ -1371,7 +1424,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     btn.appendChild(el('span','dot'));
     btn.appendChild(when);
     var what=el('span');
-    what.appendChild(el('span','name',e.title));
+    var title=el('span','name',e.title);if(e.end<today)title.appendChild(el('span','past-tag','Past'));
+    what.appendChild(title);
     var at=el('span','at where');at.appendChild(el('span','spot',placeHere(e)));var short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
     if(short)at.prepend(el('span','t',short+' · '));   // for a phone, where the column of times is hidden
     what.appendChild(at);
@@ -1727,7 +1781,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   // One tap for what someone can simply go to, then each type. It turns the three on that follow it, or off again.
   function isJoining(){return state.types.length===3&&JOIN.every(function(t){return state.types.indexOf(t)>=0})}
   var typeButton=function(label,type,types){
-    var b=el('button',null,label);b.type='button';if(type){b.dataset.type=type;b.className=kind(type).trim()}
+    var b=el('button',null,label);b.type='button';if(type)b.dataset.type=type;
     b.addEventListener('click',function(){state.types=types();state.sel='';state.open='';render()});
     $('types').appendChild(b);
   };

@@ -47,12 +47,12 @@ dt{color:var(--muted)}
 li+li{border-top:1px solid var(--line)}
 li a{display:block;padding:.75rem 0;color:var(--ink)}
 li b{display:block;font-weight:400}
-/* Events as in the schedule of the homepage: a block in the color of its kind in person, a plain row with a ring online. */
+/* Events as in the schedule of the homepage: a block in the color of its organizer in person, a plain row with a ring online. */
 .k-meet{--c:var(--meet)}.k-act{--c:var(--act)}.k-talk{--c:var(--talk)}.k-learn{--c:var(--learn)}.k-other{--c:var(--other)}
 .evs{border-width:1px 0 0;padding-top:.35rem}
 .evs li{border:0;border-radius:8px}
 .evs li a{position:relative;padding:.625rem .75rem .625rem calc(1.45rem + 10px);border-radius:8px}
-.evs li a::before{content:"";position:absolute;left:.75rem;top:1.05rem;box-sizing:border-box;width:10px;height:10px;border:2px solid var(--c);border-radius:50%}
+.evs li a::before{content:"";position:absolute;left:.75rem;top:1.05rem;box-sizing:border-box;width:10px;height:10px;border:2px solid var(--mark,var(--c));border-radius:50%}
 .evs .going a::before{top:1.3rem;height:2px;border:0;border-radius:1px;background:var(--muted)}
 .evs .irl a{padding-left:.75rem;color:var(--on)}
 .evs .irl a::before{display:none}
@@ -60,9 +60,11 @@ li b{display:block;font-weight:400}
 .irl+li{margin-top:4px}
 .going b{color:var(--muted)}
 .irl b{font-weight:500}
+.past-tag{display:inline-block;margin-left:.4rem;padding:0 .35rem;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.75rem;font-weight:500}
 @media (hover:hover){li a:hover{background:var(--fill)}.irl a:hover{background:color-mix(in srgb,var(--on) 10%,transparent)}}
 li a>span{display:block;color:var(--muted);font-size:.875rem}
 .irl a>span{color:inherit}
+@media (max-width:520px){.acts{flex-direction:column;align-items:stretch}.acts .go{width:100%;margin:0 0 .35rem;justify-content:center}.acts a{margin:0}}
 footer{padding-top:3rem;padding-bottom:3.5rem;font-size:.875rem}
 footer p{display:flex;align-items:center;min-height:2.25rem}
 footer p>a{display:inline-flex;align-items:center;min-height:2.25rem}
