@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALIKE, areasOf, cityNear, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { ALIKE, areasOf, cityNear, cityOfGroup, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters, publishedEvents } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -218,4 +218,15 @@ test('a protest or an action counts from a drive away, other events do not', () 
   for (const place of ['', '@online', 'c:USA', 's:USA|Nevada', 'p:USA|Los Angeles', 'r:USA|Southern California', 'n:37.87,-122.27,16|Berkeley, CA, USA']) assert.ok(!isDrive(vigil, place), place);
   assert.ok(isDrive(at('Action', 'Sacramento'), 'p:USA|Berkeley'));
   assert.ok(!isDrive(at('Meetup', 'Sacramento'), 'p:USA|Berkeley'));
+});
+
+test('a city is never put into another state', () => {
+  assert.ok(distanceKm(spot('Oakland, PA', 'USA'), spot('Pittsburgh', 'USA')) < 10, 'the part of Pittsburgh, not the one in California');
+  assert.ok(distanceKm(spot('Oakland', 'USA'), spot('San Francisco', 'USA')) < 20);
+  assert.equal(spot('Oakland, OH', 'USA'), undefined, 'better no point than a wrong one');
+  assert.ok(distanceKm(spot('Portland, Maine', 'USA'), [43.66, -70.26]) < 10);
+  assert.equal(cityOfGroup('Milford', 'USA', 'ControlAI New Hampshire'), 'Milford, NH');
+  for (const [city, host] of [['Milford', 'ControlAI'], ['Milford', 'ControlAI Connecticut'], ['Chicago', 'ControlAI Wisconsin'], ['Bay Area', 'PauseAI Texas'], ['', 'ControlAI Ohio']]) assert.equal(cityOfGroup(city, 'USA', host), city, host);
+  const [e] = publishedEvents([{ id: 'm', title: 'ControlAI New Hampshire Meetup', start: '2027-01-19', end: '2027-01-19', city: 'Milford', country: 'USA', online: false, type: 'Meetup', organizer: 'ControlAI New Hampshire', url: 'https://example.org/m' }]);
+  assert.deepEqual([e.city, e.state, e.at], ['Milford, NH', 'New Hampshire', [[42.83, -71.65]]]);
 });
