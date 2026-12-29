@@ -250,6 +250,32 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await fits();
     await page.locator('[data-day="2027-03-16"]').tap();
   });
+  await step('events that repeat', async () => {
+    const weekly = ['03-11', '03-18', '03-25', '04-01', '04-08', '04-15', '04-22', '04-29']
+      .map((day) => event({ title: 'Weekly Walk', start: `2027-${day}`, city: 'Berlin', country: 'Germany', organizer: 'AI Safety Berlin' }));
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents([...ROWS, ...weekly]), placeNames: PLACE_NAMES, orgs: [] } }));
+    const walks = page.locator('#list .ev', { hasText: 'Weekly Walk' });
+    const has = async (n, last) => {
+      must(await walks.count() === n, `the list has ${await walks.count()} dates and not ${n}`);
+      const text = (await walks.allInnerTexts()).map((x) => /\d+ later dates?/.exec(x)?.[0] || '').join();
+      must(text === last, `the dates say "${text}" and not "${last}"`);
+    };
+    await open('/?view=list&place=c:Germany&online=0');
+    await has(3, ',,5 later dates');
+    await fits();
+    await walks.last().locator('.row').tap();
+    must(/Apr 1, Apr 8, Apr 15 and 2 more/.test(await walks.last().innerText()), 'an open event does not name its later dates');
+    await page.screenshot({ path: `${OUT}/${label}-repeats.png`, fullPage: true });
+    await open('/?place=c:Germany&online=0');
+    await has(3, ',,'); // March has no more of them
+    await page.locator('#next').tap();
+    must(await page.locator('#cal .dots .in').count() === 5, 'the month does not keep a dot for every date');
+    await has(3, ',,2 later dates');
+    await page.locator('[data-day="2027-04-29"]').tap();
+    await has(1, '');
+    await page.unroute('**/api/events');
+    await open('/?place=');
+  });
   await step('ongoing events', async () => {
     const at = { city: 'Berlin', country: 'Germany' };
     const rows = [...ROWS, event({ ...at, title: 'Long Fellowship', type: 'Fellowship', start: '2027-03-11', end: '2027-05-20' }),
