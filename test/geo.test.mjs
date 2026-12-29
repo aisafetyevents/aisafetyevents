@@ -66,7 +66,7 @@ test('typing finds the biggest city first, and a state or country narrows it dow
   assert.equal(suggest('washington')[0].name, 'Washington, DC, USA');
   assert.equal(suggest('sao paulo')[0].name, 'São Paulo, Brazil');
   assert.equal(suggest('göteborg')[0].name, 'Göteborg, Sweden');
-  for (const [typed, name] of [['cologne', 'Köln, Germany'], ['gothenburg', 'Göteborg, Sweden'], ['bangalore', 'Bengaluru, India'], ['nyc', 'New York, NY, USA'],
+  for (const [typed, name] of [['cologne', 'Cologne, Germany'], ['köln', 'Cologne, Germany'], ['gothenburg', 'Göteborg, Sweden'], ['bangalore', 'Bengaluru, India'], ['nyc', 'New York, NY, USA'],
     ['new york city', 'New York, NY, USA'], ['dc', 'Washington, DC, USA'], ['sf', 'San Francisco, CA, USA'], ['la', 'Los Angeles, CA, USA'], ['aarhus', 'Århus, Denmark']]) {
     assert.equal(suggest(typed)[0]?.name, name, typed);
   }
@@ -164,11 +164,20 @@ test('an event in two cities is in both, for the list, the filters and the feed'
   for (const place of ['c:Germany', 'r:USA|Southern California', 'p:USA|London']) assert.ok(!eventPasses(both, parseFilters({ place })), place);
 });
 
-test('the location list offers regions and main cities where there are events', () => {
-  const { areas, cities } = offeredPlaces([{ country: 'USA', state: 'California' }, { country: 'UK' }]);
-  const names = cities.map((c) => c.city);
-  for (const c of ['Los Angeles', 'San Jose', 'San Francisco', 'Manchester', 'Edinburgh']) assert.ok(names.includes(c), c);
-  for (const c of ['Long Beach', 'Houston', 'Berlin']) assert.ok(!names.includes(c), c);
+test('the location list has every event under its closest larger city', () => {
+  const at = (city, country) => ({ city, country, at: pointsOf({ city, country }), state: stateOf({ city, country }) });
+  const names = (...list) => offeredPlaces(list.map(([city, country]) => at(city, country))).cities.map((c) => c.name).join('; ');
+  assert.equal(names(['Berkeley', 'USA'], ['Oakland', 'USA'], ['San Francisco', 'USA'], ['Bay Area', 'USA']), 'San Francisco, CA, USA');
+  assert.equal(names(['Newark', 'USA'], ['New York', 'USA'], ['Edison, NJ', 'USA']), 'New York, NY, USA');
+  assert.equal(names(['Stanford', 'USA'], ['Santa Clara', 'USA']), 'San Jose, CA, USA');
+  assert.equal(names(['Washington, DC', 'USA'], ['Arlington, VA', 'USA']), 'Washington, DC, USA', 'DC is there once');
+  assert.equal(names(['Oakland, PA', 'USA']), 'Pittsburgh, PA, USA');
+  assert.equal(names(['Milford, NH', 'USA']), 'Manchester, NH, USA', 'not Lowell, Massachusetts, which is as close');
+  assert.equal(names(['Kirkland', 'USA']), 'Seattle, WA, USA');
+  assert.equal(names(['Utrecht', 'Netherlands'], ['Amsterdam', 'Netherlands'], ['The Hague', 'Netherlands']), 'Utrecht, Netherlands; Amsterdam, Netherlands; The Hague, Netherlands');
+  assert.equal(names(['Lagos', 'Portugal'], ['Nuremberg', 'Germany'], ['Bonn', 'Germany']), 'Lagos, Portugal; Nuremberg, Germany; Bonn, Germany');
+  assert.equal(names(['Nowhere, WY', 'USA'], ['', 'USA']), 'Nowhere, WY, USA');
+  const { areas, cities } = offeredPlaces([['Oakland', 'USA'], ['Bonn', 'Germany'], ['Collingwood', 'Canada']].map(([c, l]) => at(c, l)));
   assert.ok(areas.some((a) => a.name === 'Southern California') && !areas.some((a) => a.name === 'Upstate New York'));
   assert.deepEqual(offeredPlaces([]), { areas: [], cities: [] });
   // A link to one gets a preview only when the search knows it by that name.

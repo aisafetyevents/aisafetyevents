@@ -104,7 +104,7 @@ const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH
 const failures = [];
 let checks = 0;
 
-for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
+for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process.env.ONLY)) for (const colorScheme of ['light', 'dark']) {
   const label = `${phone.name}-${colorScheme}`;
   const context = await browser.newContext({
     viewport: { width: phone.width, height: phone.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
@@ -395,8 +395,8 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   });
   await step('location sheet', async () => {
     await page.locator('#place-btn').tap();
-    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).join();
-    must(await lines() === 'All locations,Online only,USA,France,Germany,UK', `the list is not the countries, USA first and then by name: ${await lines()}`);
+    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).join();
+    must(await lines() === 'All locations,Online only,USA 1,France 2,Germany 1,UK 2', `the list is not the countries, USA first and then by name: ${await lines()}`);
     await fits('#place-sheet');
   });
   await step('states and cities', async () => {
@@ -406,33 +406,42 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     const known = listedEvents([...ROWS, ...more]);
     // Several places add up, so a step that wants one alone starts from none.
     const none = async () => { await page.locator('#place-list').getByRole('button', { name: 'All locations' }).tap(); await page.locator('#place-btn').tap(); };
-    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).map((t) => t.replace(/\s*No events yet$/, '*')).join('|');
-    const tap = (name) => page.locator('#place-list button').filter({ hasText: new RegExp(`^${name}(No events yet)?$`) }).tap();
+    // A line with its count: "Boston, MA 3".
+    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).join('|');
+    const tap = (name) => page.locator('#place-list button').filter({ hasText: new RegExp(`^${name}\\s*\\d*$`) }).tap();
     const is = async (want) => must(await lines() === want, `the list is ${await lines()} and not ${want}`);
     await open('/?place=');
     await page.locator('#place-btn').tap();
+    must(await page.locator('#place-list .box').count() === await page.locator('#place-list button[data-place^="c:"]').count(), 'a line that stands alone has a box, or a country has none');
     await tap('USA');
-    await is('All locations|Online only|USA|All states|DC area|New England*|Pacific Northwest*|California|New York|Texas|Washington, DC|France|Germany|UK');
-    await tap('California');
-    await is('All locations|Online only|USA|All states|DC area|New England*|Pacific Northwest*|California|All of California|Bay Area|Northern California|Southern California*|Berkeley|Fresno*|Los Angeles*|Sacramento*|San Diego*|San Francisco|San Jose*|New York|Texas|Washington, DC|France|Germany|UK');
+    const usa = 'USA 5|All of the USA 5|Houston, TX 1|New York, NY 1|San Francisco, CA 2|Washington, DC 1|By state';
+    await is(`All locations|Online only|${usa}|France 2|Germany 2|UK 2`);
     await fits('#place-sheet');
-    await page.screenshot({ path: `${OUT}/${label}-states-open.png` });
-    await tap('All of California');
+    await page.screenshot({ path: `${OUT}/${label}-cities-open.png` });
+    await tap('San Francisco, CA');
+    must(await page.locator('#place-list .box.on').count() === 1, 'a chosen city has no tick in its box');
+    await page.locator('#near-done').tap();
+    await count(2); // Berkeley is under San Francisco
+    await page.locator('#place-btn').tap();
+    await tap('By state');
+    await is(`All locations|Online only|${usa}|California 2|New York 1|Texas 1|France 2|Germany 2|UK 2`);
+    await tap('California');
+    must(await page.locator('#place-chosen button').allInnerTexts().then((t) => t.join()) === 'California', 'a state does not take the place of its city');
     await page.locator('#near-done').tap();
     await page.locator('#place-sheet').waitFor({ state: 'hidden' });
     must(/place=s%3AUSA%7CCalifornia/.test(page.url()), 'the state is not in the link');
-    await count(2); // Berkeley and San Francisco
+    await count(2);
     must(await page.locator('#where').innerText() === 'California', 'the button does not name the state');
     must((await page.locator('#sub-url').textContent()).includes('place=s%3AUSA%7CCalifornia'), 'the calendar feed is not for the state');
     await page.locator('#place-btn').tap();
-    must(await page.locator('#place-list [aria-pressed="true"]').innerText() === 'All of California', 'the list does not open at the chosen state');
+    must(/^California/.test(await page.locator('#place-list [aria-pressed="true"]').innerText()), 'the list does not open at the chosen state');
     const before = (await page.locator('[data-group="c:Germany"]').boundingBox()).y;
     await tap('Germany');
-    await is('All locations|Online only|USA|France|Germany|All of Germany|Berlin|Bremen*|Essen*|Frankfurt am Main*|Hamburg*|Köln*|Munich|Stuttgart*|UK');
+    await is('All locations|Online only|USA 5|France 2|Germany 2|All of Germany 2|Berlin 1|Munich 1|UK 2');
     const box = await page.locator('[data-group="c:Germany"]').boundingBox();
     must(box.y <= before + 1 && box.y >= 0, 'the tapped country jumps away');
     await tap('Germany');
-    await is('All locations|Online only|USA|France|Germany|UK');
+    await is('All locations|Online only|USA 5|France 2|Germany 2|UK 2');
     await page.locator('#near-city').fill('texa');
     await page.locator('#near-hits button', { hasText: 'Texas, USA' }).tap();
     await shows('Houston Meetup');
@@ -450,13 +459,11 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     must(await page.locator('#list .ev', { hasText: 'Houston Meetup' }).count() === 0, 'an event far from the Bay Area is still listed');
     await page.screenshot({ path: `${OUT}/${label}-bay-area.png` });
     await page.locator('#place-btn').tap();
-    must(await page.locator('#place-list [aria-pressed="true"]').innerText() === 'Bay Area', 'the list does not open at the chosen region');
+    must((await page.locator('#place-chosen').innerText()).trim() === 'Bay Area', 'a region that is not in the list does not stand above it');
     await none();
-    await tap('USA');
-    await tap('California');
-    await tap('Los Angeles');
-    must(/^Within (25 miles|40 km) of Los Angeles$/.test(await page.locator('#where').innerText()), 'a main city without an event does not open');
-    must((await page.locator('#place-list [aria-pressed="true"]').innerText()).startsWith('Los Angeles'), 'the list does not open at the chosen city');
+    await page.locator('#near-city').fill('los angeles');
+    await page.locator('#near-hits button', { hasText: 'Los Angeles, CA, USA' }).first().tap();
+    must(/^Within (50 miles|80 km) of Los Angeles$/.test(await page.locator('#where').innerText()), 'a main city without an event does not open');
     await none();
     await page.locator('#near-city').fill('socal');
     await page.locator('#near-hits button', { hasText: 'Southern California, USA' }).tap();
@@ -470,7 +477,6 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#place-btn').tap();
   });
   await step('choose a city', async () => {
-    await page.locator('#place-list button[data-group="c:Germany"]').tap(); // it has more cities than the one with an event
     await page.locator('#place-list button[data-place="c:Germany"]').tap();
     await page.locator('#near-done').tap();
     await page.locator('#place-sheet').waitFor({ state: 'hidden' });
@@ -490,9 +496,9 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#place-btn').tap();
     must(await page.locator('#place-foot').isHidden(), 'there is a button to go on before anything is chosen');
     await page.locator('[data-group="c:USA"]').tap();
-    await page.locator('[data-group="s:USA|California"]').tap();
+    await page.locator('[data-group="states:USA"]').tap();
     await row('s:USA|California').tap();
-    await page.locator('[data-group="s:USA|Georgia"]').tap();
+    await row('s:USA|Georgia').evaluate((n) => n.scrollIntoView({ block: 'center' }));
     const before = (await row('s:USA|Georgia').boundingBox()).y;
     await row('s:USA|Georgia').tap();
     must(Math.abs((await row('s:USA|Georgia').boundingBox()).y - before) < 2, 'the tapped place jumps away');
@@ -509,12 +515,15 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await count(2);
     // One city takes the place of its state, and the state that of the city.
     await page.locator('#place-btn').tap();
-    await page.locator('[data-place^="n:"]', { hasText: 'Los Angeles' }).tap();
-    await is('Georgia|Los Angeles');
-    await page.locator('[data-place^="n:"]', { hasText: 'San Jose' }).tap();
-    must((await page.locator('#near-ask').innerText()) === 'How far from San Jose?', 'the slider does not name its city');
-    await page.locator('#near-km').fill('0');
-    must(/,40\|Los Angeles/.test(new URL(page.url()).searchParams.get('place')) && !/,40\|San Jose/.test(new URL(page.url()).searchParams.get('place')), 'the slider moves the wrong city');
+    await page.locator('[data-place^="n:"]', { hasText: 'San Francisco' }).tap();
+    await is('Georgia|San Francisco');
+    await page.locator('[data-place^="n:"]', { hasText: 'Houston' }).tap();
+    must((await page.locator('#near-ask').innerText()) === 'How far from each city?', 'the slider does not say that it is for every city');
+    await page.locator('#near-km').fill('4');
+    const far = () => [...new URL(page.url()).searchParams.get('place').matchAll(/,(\d+)\|/g)].map((m) => m[1]);
+    must((await far()).length === 2 && new Set(await far()).size === 1 && (await far())[0] !== '40', `the slider does not move every city: ${await far()}`);
+    await page.getByRole('button', { name: 'Remove Houston' }).tap();
+    must((await page.locator('#near-ask').innerText()) === 'How far from San Francisco?', 'the slider does not name its city');
     await row('s:USA|California').tap();
     await is('Georgia|California');
     await page.getByRole('button', { name: 'Remove Georgia' }).tap();
