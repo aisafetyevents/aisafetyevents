@@ -1,6 +1,6 @@
 // Places for the search box of the location sheet: /api/cities?q=ger gives { countries: ["Germany"], areas: [], states: [], cities: [{ name, lat, lon }] }.
 // /api/cities?near=43.7,-79.4 gives { city: { name, lat, lon } } for "Use my location", or null. The page rounds the position to about
-// 10 km before it sends it, and nothing is stored.
+// 10 km before it sends it, uses that point as the centre of the nearby search, and stores only the rounded point and the city name.
 import { cityNear, searchPlaces } from '../lib/geo.js';
 
 export default function handler(req, res) {
