@@ -64,7 +64,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .intro{margin:0 0 1.25rem;max-width:60rem;color:var(--muted);font-size:.875rem;text-wrap:pretty}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0 0 1.5rem}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0 0 .75rem}
 .place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--h);padding:0 .95rem;border:1px solid var(--line);border-radius:var(--round);color:var(--ink);font-size:.875rem;font-weight:500}
 @media (hover:hover){.place-pill:hover,.filters-btn:hover{background:var(--fill)}}
 .place-pill{justify-content:space-between;min-width:14rem;max-width:100%}
@@ -155,8 +155,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .card{background:var(--card)}
 .sheet.panel{padding-bottom:.6rem}
 .sheet.panel h2{margin-bottom:.25rem}
-.types{display:flex;flex-wrap:wrap;gap:.5rem;padding:.35rem 0 .75rem}
-.types button{min-height:var(--h);padding:0 .8rem;border:1px solid var(--line);border-radius:var(--round);font-size:.875rem;font-weight:500}
+/* One line that moves sideways by itself and reaches to the edge of the screen, so that a cut name shows there is more. */
+.types{display:flex;gap:.5rem;margin:0 -1.5rem 1.25rem;padding:0 1.5rem;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.types::-webkit-scrollbar{display:none}
+.types button{flex:none;min-height:var(--h);padding:0 .8rem;border:1px solid var(--line);border-radius:var(--round);font-size:.875rem;font-weight:500;white-space:nowrap}
 @media (hover:hover){.types button:hover{background:var(--fill)}}
 .types button[aria-pressed="true"]{border-color:transparent;background:var(--pick);color:var(--on-pick)}
 .opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.25rem;font-size:.9375rem}
@@ -310,6 +312,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   header,main{padding-left:1rem;padding-right:1rem}
   /* Location and Filters fill one line, Calendar and List the next. */
   .toolbar .place-pill{flex:1;min-width:0}
+  .types{margin-left:-1rem;margin-right:-1rem;padding:0 1rem}
   .toolbar .seg{flex:1 0 100%}
   .toolbar .seg button{flex:1}
   .sheet,.sheet.menu{inset:auto 0 0;margin:0;width:100%;max-height:min(82vh,38rem);border-radius:16px 16px 0 0;padding:1.25rem 1rem max(1.25rem,env(safe-area-inset-bottom));animation:rise .26s cubic-bezier(.2,0,0,1)}
@@ -332,6 +335,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 @media (min-width:1100px){
   header,main{max-width:none}
   .month{padding:0}
+  .intro{margin-bottom:.9rem}
+  .toolbar{margin-bottom:.5rem}
+  .types{margin-bottom:.6rem}
+  .types button{min-height:2rem;padding:0 .7rem;font-size:.8125rem}
   .cols{grid-template-columns:minmax(0,1fr) clamp(21rem,26vw,30rem);gap:0 2rem;align-items:stretch}
   /* It starts and ends on the lines of the month, and fades out where it goes on. */
   .agenda{position:relative;contain:size;margin:calc(var(--h) + .5rem) 0 2.75rem;padding-bottom:2rem;-webkit-mask:linear-gradient(#000 calc(100% - 2.5rem),transparent);mask:linear-gradient(#000 calc(100% - 2.5rem),transparent);overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -349,13 +356,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .cal td{border-bottom-width:1px}
   .cal tr>:last-child{border-right-width:0}
   .cal tr:last-child td{border-bottom-width:0}
-  .day{align-items:stretch;justify-content:flex-start;height:max(5.5rem,calc((100vh - 18rem)/var(--weeks,5)));padding:.2rem .25rem 0;overflow:hidden;border-radius:0;text-align:left}
+  .day{align-items:stretch;justify-content:flex-start;height:max(5.5rem,calc((100vh - 20.5rem)/var(--weeks,5)));padding:.2rem .25rem 0;overflow:hidden;border-radius:0;text-align:left}
   /* The question of a first visit is one row here, and the month leaves room for it. */
   .first{display:flex;gap:.75rem;width:fit-content;max-width:none;padding:.4rem 1rem}
   .first button{padding:0 1.1rem}
   .first p{order:1;margin:0}
   .first .link{order:2;padding:0 .25rem}
-  #browse:has(.first:not([hidden])) .day{height:max(5.5rem,calc((100vh - 23rem)/var(--weeks,5)))}
+  #browse:has(.first:not([hidden])) .day{height:max(5.5rem,calc((100vh - 25.5rem)/var(--weeks,5)))}
   .day:focus-visible{outline-offset:-3px}
   .day .n{width:auto;min-width:1.75rem;height:1.75rem;margin:0 auto .1rem;padding:0 .4rem;border-radius:1rem;font-size:.8125rem}
   .other .n{color:var(--muted)}
@@ -411,6 +418,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <button id="view-list" type="button" aria-pressed="false">List</button>
       </span>
     </div>
+    <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="chips" id="chips" hidden></div>
 
     <p class="status" id="missing" role="status" hidden>No organization has that link. Here are all events.</p>
@@ -492,7 +500,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
   <div class="card sheet menu panel" id="panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="filters-title">
     <h2 id="filters-title">Filters</h2>
-    <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
     <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
     <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
@@ -670,7 +677,28 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     return [e].concat(e.places).some(function(x){return (kind==='c'?x.country:x.country+'|'+(kind==='s'?x.state:x.city))===name});
   }
   // In person where the visitor is looking. With New York chosen, a hybrid event in Utrecht is one to join online.
-  function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&isAt(e,p))}
+  function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&(isAt(e,p)||driveTo(e)>0))}
+  // A protest or an action within a drive of 150 km of the chosen city, as isDrive in lib/geo.js. Gives the kilometres, or 0.
+  function driveTo(e){
+    if(e.type!=='Protest'&&e.type!=='Action'||!hasRegion()||!isIrl(e)||isAt(e,state.place))return 0;
+    var km=Infinity;
+    placesIn(state.place).forEach(function(p){
+      var at=centerOf(p);
+      if(at)e.at.forEach(function(x){km=Math.min(km,distance(at[0],at[1],x[0],x[1]))});
+    });
+    return km<=150?Math.max(1,Math.round(km)):0;
+  }
+  var centers={};
+  function centerOf(p){
+    var near=nearOf(p),kind=p.charAt(0),name=p.slice(2);
+    if(near)return near.km>=40?[near.lat,near.lon]:null;
+    if(centers[p])return centers[p];
+    var at=null;
+    if(kind==='r')state.offer.areas.forEach(function(a){if(a.country+'|'+a.name===name)at=a.at||null});
+    if(kind==='p')state.events.some(function(e){return [{country:e.country,city:e.city,at:e.at[0]}].concat(e.places).some(function(x){return x.at&&x.country+'|'+x.city===name&&(at=x.at)})});
+    if(at)centers[p]=at;
+    return at;
+  }
   // An online event of the chosen region: the group behind it (groupPlaces in lib/geo.js) is in that country or in one of its
   // neighbors with a similar political system, as in lib/geo.js. Of a group whose place is not known, nothing is assumed.
   var ALIKE=[['USA','Canada'],['Australia','New Zealand'],['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czech Republic','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden','Switzerland','UK']];
@@ -695,7 +723,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(e.online)return p?'Online and '+p:'Online';
     return p||'Location to be announced';
   }
-  function placeHere(e){return isIrl(e)&&!isHere(e)?'Online, or in person in '+[e.city,e.country].filter(Boolean).join(', '):place(e)}
+  function placeHere(e){
+    var km=driveTo(e);
+    return isIrl(e)&&!isHere(e)?'Online, or in person in '+[e.city,e.country].filter(Boolean).join(', '):place(e)+(km?' · '+farText(km)+' away':'');
+  }
   function pass(e, skipOrg){
     if(!state.incOnline&&isOnlineOnly(e))return false;
     if(!skipOrg&&state.org&&e.org!==state.org)return false;
@@ -704,7 +735,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var p=state.place;
     if(!p)return true;
     if(p==='@online')return e.online;
-    return isAt(e,p)||isWanted(e);
+    return isAt(e,p)||isWanted(e)||driveTo(e)>0;
   }
   // Some long events give a length such as "5 weeks" and no end date.
   function isLong(e){return e.span>0||/\b(?!1[\s-]*day)\d+[\s-]*(day|week|month|year)/i.test(e.duration)}
@@ -722,6 +753,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function hereFirst(day){
     return function(a,b){return rank(a)-rank(b)||(a.start<day)-(b.start<day)||byStart(a,b)};
   }
+  var JOIN=['Meetup','Protest','Action'];
+  // Weeks or months, to apply for rather than to drop in on. In a month and in the list these come after the days, so that a
+  // fellowship is not the first thing to read.
+  function isProgram(e){return JOIN.indexOf(e.type)<0&&(e.span>7||/\d+[\s-]*(week|month|year)/i.test(e.duration))}
   // A conference in its second day is on that day, as its dot in the calendar says. A course of months is not.
   function isOnNow(e){return isHere(e)&&e.span<=7}
   function upcoming(){var t=todayKey();return state.events.filter(function(e){return e.end>=t}).sort(byStart)}
@@ -1017,14 +1052,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       b.appendChild(icon('M1 1l8 8M9 1 1 9','0 0 10 10'));b.addEventListener('click',clear);chips.appendChild(b);
     };
     var by=state.orgs.filter(function(o){return o.slug===state.endorser})[0];
-    if(state.types.length)add(typeText(),function(){state.types=[];state.sel='';state.open='';render()});
     if(state.org)add('Run by '+(state.orgs.length?state.org:'…'),function(){filterOrg('')});
     if(state.endorser)add('Endorsed by '+(by?by.name:'…'),function(){state.endorser='';renderEndorsers();state.sel='';state.open='';render()});
     chips.hidden=!chips.children.length;
-    var n=(state.types.length?1:0)+(state.org?1:0)+(state.endorser?1:0)+(state.sort==='org'?1:0);
+    var n=(state.org?1:0)+(state.endorser?1:0)+(state.sort==='org'?1:0);
     $('filters').textContent=n?'Filters ('+n+')':'Filters';
     $('by-org').checked=state.sort==='org';
-    Array.prototype.forEach.call($('types').children,function(b){b.setAttribute('aria-pressed',String(state.types.indexOf(b.textContent)>=0))});
+    Array.prototype.forEach.call($('types').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.type?state.types.indexOf(b.dataset.type)>=0:isJoining()))});
     renderSubscribe();
   }
   function feedUrl(){
@@ -1388,7 +1422,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     return state.events.filter(function(e){return pass(e)&&e.start>last&&e.start<=until}).sort(byStart);
   }
   // With a place chosen, a month can be all online events, and the list can begin with many. The next event there then comes first.
-  function isOn(e){return isHere(e)&&!/^cancelled:/i.test(e.title)}
+  function isOn(e){return isHere(e)&&!driveTo(e)&&!/^cancelled:/i.test(e.title)}
   function addNext(up,shown,today,month){
     if(!state.place||state.place==='@online'||month&&month.last<today)return;
     if(month&&shown.some(function(e){return isOn(e)&&e.start>=today&&e.start>=month.first}))return;
@@ -1471,8 +1505,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         partsOf(m.events).forEach(function(part){
           if(part.label)$('list').appendChild(el('h2','part',part.label));
           var by={};
-          part.events.forEach(function(e){(by[days[e.id]]=by[days[e.id]]||[]).push(e)});
+          var programs=part.events.filter(isProgram);
+          part.events.forEach(function(e){if(!isProgram(e))(by[days[e.id]]=by[days[e.id]]||[]).push(e)});
           Object.keys(by).sort().forEach(function(d){addDate(d,by[d].sort(hereFirst(d)),today)});
+          if(programs.length)addGroup('Longer programs','',programs.sort(hereFirst('')),today,null,true);
         });
       });
       if(running.length)addGroup('Already under way','',running.sort(hereFirst('')),today,null,true);
@@ -1633,14 +1669,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('cal-panel').hidden=state.view!=='cal';
   function savePlace(){$('first').hidden=true;if(state.endorser||state.org)return;try{localStorage.setItem('aise-place',JSON.stringify({p:state.place,o:state.incOnline,m:state.part}))}catch(_){}}
   $('place').addEventListener('change',function(e){choosePlace(e.target.value)});
-  TYPES.forEach(function(t){
-    var b=el('button',null,t);b.type='button';
-    b.addEventListener('click',function(){
-      state.types=TYPES.filter(function(x){return (state.types.indexOf(x)>=0)!==(x===t)});
-      state.sel='';state.open='';render();
-    });
+  // One tap for what someone can simply go to, then each type. It turns the three on that follow it, or off again.
+  function isJoining(){return state.types.length===3&&JOIN.every(function(t){return state.types.indexOf(t)>=0})}
+  var typeButton=function(label,type,types){
+    var b=el('button',null,label);b.type='button';if(type)b.dataset.type=type;
+    b.addEventListener('click',function(){state.types=types();state.sel='';state.open='';render()});
     $('types').appendChild(b);
+  };
+  typeButton('Get involved','',function(){return isJoining()?[]:TYPES.filter(function(t){return JOIN.indexOf(t)>=0})});
+  JOIN.concat(TYPES.filter(function(t){return JOIN.indexOf(t)<0})).forEach(function(t){
+    typeButton(t==='Other'?t:t+'s',t,function(){return TYPES.filter(function(x){return (state.types.indexOf(x)>=0)!==(x===t)})});
   });
+  // A type from a link can stand past the edge of a phone.
+  (function(){var b=state.types.length&&!isJoining()&&$('types').querySelector('[data-type="'+state.types[0]+'"]');if(b)$('types').scrollLeft=b.offsetLeft-$('types').offsetLeft-60})();
   $('org').addEventListener('change',function(e){filterOrg(e.target.value)});
   $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){
