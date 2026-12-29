@@ -116,6 +116,9 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sub-panel .mail-msg{margin:.6rem 0 .9rem;font-size:.8125rem}
 
 .near{margin:0 0 .5rem}
+#here-btn{display:block;width:calc(100% + 1.5rem);min-height:var(--h);margin:0 -.75rem .35rem;padding:.35rem .75rem;border-radius:var(--round);text-align:left;color:var(--blue);font-size:.9375rem}
+@media (hover:hover){#here-btn:hover{background:var(--fill)}}
+#here-msg{margin:0 0 .5rem;color:var(--muted);font-size:.875rem}
 .near label{display:block;margin:0 0 .4rem;font-size:.9375rem;font-weight:500}
 .near input[type="text"]{display:block;width:100%;min-height:var(--h);padding:0 .9rem;border:1px solid var(--line);border-radius:var(--round);background:var(--bg);font-size:1rem}
 .near-hits{margin-top:.5rem}
@@ -457,7 +460,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <button class="link" id="first-all" type="button">Show everywhere</button>
       <button class="sub-btn" id="first-near" type="button">Use my location</button>
       <button class="filters-btn" id="first-choose" type="button" aria-haspopup="dialog" aria-controls="place-sheet">Choose a location</button>
-      <p id="first-msg" role="status">Only used to find a city near you.</p>
+      <p id="first-msg" role="status">Only used to find events near you. The position is rounded and not stored.</p>
     </section>
     <div class="toolbar">
       <button class="place-pill" id="place-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="place-sheet">
@@ -519,6 +522,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   <div class="card sheet menu" id="place-sheet" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="place-sheet-title">
     <h2 id="place-sheet-title">Choose locations</h2>
     <div class="near">
+      <button class="link" id="here-btn" type="button">Use my location</button>
+      <p id="here-msg" role="status" hidden></p>
       <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Search" aria-label="Search locations">
       <div class="near-hits" id="near-hits" aria-live="polite" hidden></div>
       <div class="near-range" id="near-range" hidden>
@@ -828,8 +833,17 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(e.online)return p?'Online and '+p:'Online';
     return p||'Location to be announced';
   }
+  function nearKm(e){
+    if(!isIrl(e)||!(e.at||[]).length)return 0;
+    var km=Infinity;
+    placesIn(state.place).forEach(function(p){
+      var n=nearOf(p);
+      if(n)e.at.forEach(function(x){km=Math.min(km,distance(n.lat,n.lon,x[0],x[1]))});
+    });
+    return km<Infinity?Math.max(1,Math.round(km)):0;
+  }
   function placeHere(e){
-    var km=driveTo(e);
+    var km=driveTo(e)||(isHere(e)?nearKm(e):0);
     return isIrl(e)&&!isHere(e)?'Online, or in person in '+[e.city,e.country].filter(Boolean).join(', '):place(e)+(km?' · '+farText(km)+' away':'');
   }
   function pass(e, skipOrg){
@@ -1081,6 +1095,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     state.place=value;state.sel='';state.open='';
     if(state.place==='@online')state.incOnline=true;
     $('place').value=state.place;
+    var near=placesIn(state.place).map(nearOf).filter(Boolean);
+    spot=near.pop()||null;
     savePlace();closeSheets();render();
   }
   function renderOrgs(up){
@@ -1640,6 +1656,21 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       :'No upcoming events match. Try another location or fewer filters.';
     s.hidden=!msg;s.textContent=msg;
     // Nothing here, but the switch for online events worldwide is off and would bring some.
+    var near=placesIn(state.place).map(nearOf).filter(Boolean)[0];
+    if(state.got&&near&&!upcoming().some(function(e){return isIrl(e)&&(isAt(e,state.place)||driveTo(e)>0)})){
+      var line='No in-person events within '+farText(near.km)+' of '+near.name.split(',')[0]+'.';
+      if(!msg||!shown.length){msg=line;s.hidden=false;s.textContent=msg}
+      else{s.hidden=false;s.append(' ',line)}
+      var stepAt=0;STEPS.forEach(function(km,k){if(Math.abs(km-near.km)<Math.abs(STEPS[stepAt]-near.km))stepAt=k});
+      if(stepAt<STEPS.length-1){
+        var farther=el('button','link','Look farther');farther.type='button';
+        farther.addEventListener('click',function(){spot={name:near.name,lat:near.lat,lon:near.lon,km:STEPS[stepAt+1]};choosePlace(nearValue(spot,spot.km))});
+        s.append(' ',farther);
+      }
+      var all=el('button','link','Show all locations');all.type='button';
+      all.addEventListener('click',function(){choosePlace('')});
+      s.append(' ',all);
+    }
     if(state.got&&!shown.length&&onlineMode()==='region'){
       state.part='all';
       var more=mode==='day'?state.events.some(function(e){return pass(e)&&e.start<=state.sel&&e.end>=state.sel})
@@ -1738,7 +1769,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('sheet-back').hidden=false;
     btn.setAttribute('aria-expanded','true');
     if(id==='sub-panel')renderSubscribe();
-    if(id==='place-sheet'){spot=placesIn(state.place).map(nearOf).filter(Boolean).pop()||null;$('near-city').value='';nearHits([]);showNear();state.unfolded=placesIn(state.place).map(function(p){return pathTo(p,state.tree)}).filter(Boolean)[0]||[];listPlaces()}
+    if(id==='place-sheet'){spot=placesIn(state.place).map(nearOf).filter(Boolean).pop()||null;$('near-city').value='';nearHits([]);showNear();$('here-msg').hidden=true;$('here-btn').disabled=false;state.unfolded=placesIn(state.place).map(function(p){return pathTo(p,state.tree)}).filter(Boolean)[0]||[];listPlaces()}
     // On a phone the search is not focused, because the keyboard would cover the list.
     (id==='place-sheet'&&matchMedia('(hover:hover)').matches?$('near-city'):$(id)).focus({preventScroll:true});
   }
@@ -1764,23 +1795,26 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('first').hidden=!isNew;
   $('first-all').addEventListener('click',function(){choosePlace('')});
   $('first-choose').addEventListener('click',function(){$('place-btn').click()});
-  // The browser asks for permission, and only after this tap. The position is rounded to about 10 km before it leaves the device,
-  // and what is kept is the city.
-  $('first-near').addEventListener('click',function(){
-    var b=this,tell=function(t){$('first-msg').textContent=t;b.disabled=false};
+  // The browser asks for permission, and only after a tap. The position is rounded to about 10 km, used as the centre of the
+  // search, and sent only to name the city. What is kept is that rounded point and the city name, on the device.
+  function askHere(btn,msg,still){
+    var tell=function(t){msg.hidden=false;msg.textContent=t;btn.disabled=false};
     var failed=function(){tell('Your location could not be found. Choose one instead.')};
     if(!navigator.geolocation){failed();return}
-    b.disabled=true;$('first-msg').textContent='Finding a city near you…';
+    btn.disabled=true;msg.hidden=false;msg.textContent='Finding events near you…';
     navigator.geolocation.getCurrentPosition(function(p){
-      fetch('/api/cities?near='+p.coords.latitude.toFixed(1)+','+p.coords.longitude.toFixed(1))
+      var lat=p.coords.latitude.toFixed(1),lon=p.coords.longitude.toFixed(1);
+      fetch('/api/cities?near='+lat+','+lon)
         .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
         .then(function(d){
-          if($('first').hidden)return;   // chose something else in the meantime
+          if(still&&!still())return;
           if(!d.city){failed();return}
-          choosePlace('n:'+d.city.lat+','+d.city.lon+','+STEPS[3]+'|'+d.city.name);$('place-btn').focus({preventScroll:true});
+          choosePlace('n:'+lat+','+lon+','+STEPS[3]+'|'+d.city.name);$('place-btn').focus({preventScroll:true});
         }).catch(failed);
     },failed,{timeout:15000,maximumAge:36e5});
-  });
+  }
+  $('first-near').addEventListener('click',function(){askHere(this,$('first-msg'),function(){return !$('first').hidden})});
+  $('here-btn').addEventListener('click',function(){askHere(this,$('here-msg'))});
   readQuery();
   $('view-list').setAttribute('aria-pressed',String(state.view==='list'));
   $('view-cal').setAttribute('aria-pressed',String(state.view==='cal'));

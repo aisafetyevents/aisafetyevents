@@ -220,6 +220,27 @@ test('a rough position gets the name of the big city there', () => {
   assert.equal(cityNear([0, -140]), null, 'the open sea');
 });
 
+test('nearby events are those within the distance of the visitor, not of the named city', () => {
+  const visitor = [53.3, 13.4];
+  const city = cityNear(visitor);
+  assert.equal(city.name, 'Neubrandenburg, Germany');
+  const berlin = { at: pointsOf({ city: 'Berlin', country: 'Germany' }) };
+  const greifswald = { at: pointsOf({ city: 'Greifswald', country: 'Germany' }) };
+  const munich = { at: pointsOf({ city: 'Munich', country: 'Germany' }) };
+  assert.ok(distanceKm(visitor, berlin.at[0]) < 100, 'Berlin is close to the visitor');
+  assert.ok(distanceKm([city.lat, city.lon], berlin.at[0]) > 100, 'Berlin is farther from the named city');
+  assert.ok(isNear(berlin, { at: visitor, km: 100 }));
+  assert.ok(!isNear(berlin, { at: [city.lat, city.lon], km: 100 }));
+  assert.ok(isNear(greifswald, { at: visitor, km: 100 }));
+  assert.ok(!isNear(munich, { at: visitor, km: 100 }));
+  const place = `n:${visitor[0]},${visitor[1]},100|${city.name}`;
+  const events = [
+    { id: 'berlin', title: 'Berlin', start: '2027-01-12', end: '2027-01-12', time: '', city: 'Berlin', country: 'Germany', online: false, at: berlin.at },
+    { id: 'munich', title: 'Munich', start: '2027-01-12', end: '2027-01-12', time: '', city: 'Munich', country: 'Germany', online: false, at: munich.at },
+  ];
+  assert.deepEqual(events.filter((e) => eventPasses(e, parseFilters({ place, online: '0' }, events))).map((e) => e.id), ['berlin']);
+});
+
 test('the address for a rough position takes nothing finer than a tenth of a degree', async () => {
   const { default: handler } = await import('../api/cities.js');
   const ask = (near) => { const res = { setHeader() {}, status(n) { this.code = n; return this; }, json(b) { this.body = b; return this; } }; return handler({ method: 'GET', query: { near } }, res); };
