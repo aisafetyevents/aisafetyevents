@@ -116,7 +116,8 @@ for (const [i, src] of cfg.sources.entries()) {
       const page = eventPage(e.url);
       if (never.includes(urlKey(e.url))) { stats.skipped++; continue; }
       // A list of events by others only copies the last day, and one checked by hand wins.
-      if (src.kind === 'catalog' || checked.some((x) => eventPage(x.url) === page)) r.feedEnd = false;
+      r.byHand = checked.some((x) => eventPage(x.url) === page);
+      if (src.kind === 'catalog' || r.byHand) r.feedEnd = false;
       const onePage = Boolean(page) && pages.filter((p) => p === page).length === 1;
       const relevant = accepts(r);
       // The model does not judge a borderline event alike on every run. While the site shows it, its date and time have to be right.

@@ -58,9 +58,28 @@ test('an event that its organizer renamed gets the new title', () => {
   assert.deepEqual(set(now, raw, { ...row, source: 'Checked by hand' }), [], 'a title written by hand stays');
   assert.deepEqual(set(now, raw, { ...row, via: 'post' }), [], 'posted by a person');
   assert.deepEqual(set(now, raw, row, ['luma.com/x30v225v', 'luma.com/x30v225v']), [], 'a page with several dates');
-  assert.deepEqual(set(named('Monthly meeting'), raw, stored(named('Monthly meeting (PauseAI Freiburg)'))), [], 'only shorter');
+  assert.deepEqual(set(now, { ...raw, byHand: true }), [], 'the row was checked by hand');
+  assert.deepEqual(set(named('Tabling at the tent'), raw, stored(named('Outreach at the rally and tabling at the tent'))), [{ title: 'Tabling at the tent' }], 'a part is gone');
+  assert.deepEqual(set(named('Monthly meeting'), raw, stored(named('Monthly meeting (DC group, Washington)'))), [], 'only the group and the city are missing');
+  assert.deepEqual(set(named('Monthly meeting with a guest'), raw, stored(named('Monthly meeting'))), [], 'only longer');
   assert.deepEqual(set(now, raw, { ...row, title: `Cancelled: ${row.title}` }), [], 'a cancelled event stays so');
   assert.deepEqual(set({ ...now, title: `Cancelled: ${now.title}` }), [{ title: `Cancelled: ${row.title}` }]);
+});
+
+test('an event moved within its day gets the new hour from its own calendar', () => {
+  const at = (time, extra = {}) => normalize({ title: 'Tabling at the tent', start: '2027-01-03', city: 'Washington', country: 'USA', url: 'https://luma.com/dc-pazd', source: 'DC group', time, ...extra });
+  const raw = { utcDay: '2027-01-03', utcClock: '16:15', tz: 'America/New_York' }; // the zone comes from the place only
+  const now = at('11:15–12:30 ET');
+  const set = (row, r = raw, e = now) => corrections(e, r, [stored(row)]).fixes.map((f) => f.set);
+  assert.deepEqual(set(at('09:00–12:30 ET')), [{ time: '11:15–12:30 ET' }]);
+  assert.deepEqual(set(at('10:15 CT')), [], 'the same moment under another zone');
+  assert.deepEqual(set(at('11:15-12:30 ET')), [], 'the same start');
+  assert.deepEqual(set(at('09:00 Lima time')), [], 'a zone we do not know');
+  assert.deepEqual(set(at('In the morning')), [], 'no clock');
+  assert.deepEqual(set(at('09:00–12:30 ET', { source: 'A list' })), [], 'from another calendar');
+  assert.deepEqual(set(at('09:00–12:30 ET'), { ...raw, byHand: true }), [], 'checked by hand');
+  assert.deepEqual(set(at('09:00–12:30 ET'), {}), [], 'a list is no proof');
+  assert.deepEqual(set(at('09:00–12:30 ET', { online: true, city: '' }), raw, at('11:15–12:30 ET', { online: true, city: '' })), [], 'online, the zone is a guess');
 });
 
 test('an event people can also join online gets marked so by the organizer\'s calendar', () => {
