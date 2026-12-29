@@ -56,6 +56,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify(searchPlaces(q)));
   }
+  if (pathname === '/api/count') return res.writeHead(204).end();
   if (pathname === '/api/feedback') {
     let body = '';
     for await (const part of req) body += part;
