@@ -165,6 +165,8 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('.ev', { hasText: 'International Workshop' }).locator('.row').tap();
     const link = page.locator('.ev.open .go');
     await link.waitFor();
+    must((await link.innerText()).trim() === 'Open event page', 'the open event does not name the action');
+    must(/5:30/.test(await page.locator('.ev.open').innerText()), 'the open event does not show its end time');
     must((await link.getAttribute('href')).startsWith('https://'), 'the event page link is not https');
     const google = new URL(await page.locator('.ev.open .acts a', { hasText: 'Google Calendar' }).getAttribute('href'));
     must(/^\d{8}(T\d{6}Z)?\/\d{8}(T\d{6}Z)?$/.test(google.searchParams.get('dates')), 'Google Calendar gets no date');
@@ -642,15 +644,18 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   await step('filter by type', async () => {
     await page.evaluate(() => localStorage.removeItem('aise-place')); // the step before turned online events off
     await open('/?place=');
+    must(await page.locator('#get-involved').isVisible(), 'Get involved is not in view');
     await page.locator('#filters').tap();
     const type = (name) => page.locator('#types').getByRole('button', { name, exact: true });
     must(await type('Get involved').isVisible() && await type('Meetups').isVisible(), 'the types are not in Filters');
-    await type('Get involved').tap();
+    await page.keyboard.press('Escape');
+    await page.locator('#get-involved').tap();
     await count(ROWS.filter((e) => ['Meetup', 'Protest', 'Action'].includes(e.type)).length);
     must(await page.locator('#types [aria-pressed="true"]').count() === 4, 'Get involved does not turn its three types on');
     await page.screenshot({ path: `${OUT}/${label}-get-involved.png` });
-    await type('Get involved').tap();
+    await page.locator('#get-involved').tap();
     await count(ROWS.length);
+    await page.locator('#filters').tap();
     await type('Conferences').tap();
     await count(1);
     await shows('Three Day Conference');

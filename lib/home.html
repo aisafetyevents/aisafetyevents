@@ -74,6 +74,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .toolbar{display:flex;align-items:center;gap:.35rem;margin:.35rem 0 .15rem}
+.get-involved{flex:none;min-height:var(--h);padding:0 .85rem;border-radius:var(--pill);color:var(--blue);font-size:.875rem;font-weight:500}
+.get-involved[aria-pressed="true"]{background:var(--pick);color:var(--on-pick)}
 /* Where is the one question that matters, so it is the one filled control, like a search box. */
 .place-pill,.filters-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--h);padding:0 .85rem;border-radius:var(--pill);color:var(--ink);font-size:.875rem;font-weight:500}
 @media (hover:hover){.filters-btn:hover{background:var(--fill)}.place-pill:hover{background:color-mix(in srgb,var(--fill) 94%,var(--ink))}}
@@ -361,14 +363,17 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
 @media (max-width:520px){
   header,main{padding-left:1rem;padding-right:1rem}
-  .acts{flex-direction:column;align-items:stretch;gap:.15rem;padding-left:.75rem}
-  .acts .go{width:100%;margin:0 0 .35rem;justify-content:center}
-  .acts a,.acts button{margin:0;justify-content:flex-start}
+  .acts{flex-direction:row;flex-wrap:wrap;align-items:center;gap:.15rem .25rem;padding-left:.75rem;padding-right:.75rem}
+  .acts .go{flex:1 0 100%;width:100%;margin:0 0 .35rem;justify-content:center}
+  .acts a,.acts button{margin:0;justify-content:center}
   /* One line: the location, Filters, and the view that is not on. The last two are signs here, with their names for a screen reader. */
   .toolbar{gap:.25rem}
   .toolbar .place-pill{flex:1;min-width:0}
   .toolbar .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .toolbar{flex-wrap:wrap}
   .toolbar .filters-btn,.toolbar .seg button{position:relative;justify-content:center;width:var(--h);padding:0;border:0;border-radius:50%;color:var(--muted)}
+  .toolbar .seg{order:2}
+  .toolbar .get-involved{order:3;flex:1 0 100%;margin:0;padding-left:0;text-align:left}
   .toolbar .seg{margin:0 -.6rem 0 0}
   .toolbar .seg button[aria-pressed="true"]{display:none}
   .toolbar .filters-btn svg,.toolbar .seg svg{width:1.35rem;height:1.35rem}
@@ -475,6 +480,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       </button>
       <select class="sr-only" id="place" aria-label="Choose a city or country" tabindex="-1"><option value="">All locations</option></select>
       <button class="filters-btn" id="filters" type="button" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h7m5 0h4M2 14h3m5 0h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11.5" cy="6" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7.5" cy="14" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="label" id="filters-label">Filters</span></button>
+      <button class="get-involved" id="get-involved" type="button" aria-pressed="false">Get involved</button>
       <span class="seg" role="group" aria-label="View">
         <button id="view-cal" type="button" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v12.5H3zM3 8.5h14M6.5 2.5v3m7-3v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">Calendar</span></button>
         <button id="view-list" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10.5M7 10h10.5M7 15h10.5M2.8 5h.01M2.8 10h.01M2.8 15h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="label">List</span></button>
@@ -1173,6 +1179,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('filters-label').textContent=n?'Filters ('+n+')':'Filters';$('filters').classList.toggle('on',n>0);
     $('by-org').checked=state.sort==='org';
     Array.prototype.forEach.call($('types').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.type?state.types.indexOf(b.dataset.type)>=0:isJoining()))});
+    $('get-involved').setAttribute('aria-pressed',String(isJoining()));
     renderSubscribe();
   }
   function feedUrl(){
@@ -1466,7 +1473,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var detail=el('div','detail'),inner=el('div'),facts=el('dl','facts');
     var fact=function(k,v){if(!v)return null;facts.appendChild(el('dt',null,k));var dd=el('dd',null,typeof v==='string'?v:null);if(typeof v!=='string')dd.appendChild(v);facts.appendChild(dd);return dd};
     if(dated==='range'||dated==='until'||e.span)fact('Date',rangeText(e));
-    if(!e.clock)fact('Time',clockStyle(e.time,LANG));
+    var timed=clockStyle(e.time,LANG);
+    if(!e.clock||/[-–]/.test(e.time))fact('Time',timed);
     if(!e.span)fact('Length',e.duration);
     fact('Type',e.type);
     fact('Cost',e.cost);
@@ -1484,7 +1492,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     inner.appendChild(facts);
 
     var acts=el('div','acts');
-    if(e.url){var a=el('a','go','Event page');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer nofollow';acts.appendChild(a)}
+    if(e.url){var a=el('a','go','Open event page');a.href=e.url;a.target='_blank';a.rel='noopener noreferrer nofollow';acts.appendChild(a)}
     if(e.id){
       // Shares this site's page of the event (lib/pages.js), which leads to the organizer's page.
       var share=el('button',null,'Share');share.type='button';
@@ -1827,6 +1835,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('types').appendChild(b);
   };
   typeButton('Get involved','',function(){return isJoining()?[]:TYPES.filter(function(t){return JOIN.indexOf(t)>=0})});
+  $('get-involved').addEventListener('click',function(){state.types=isJoining()?[]:TYPES.filter(function(t){return JOIN.indexOf(t)>=0});state.sel='';state.open='';render()});
   JOIN.concat(TYPES.filter(function(t){return JOIN.indexOf(t)<0})).forEach(function(t){
     typeButton(t==='Other'?t:t+'s',t,function(){return TYPES.filter(function(x){return (state.types.indexOf(x)>=0)!==(x===t)})});
   });
