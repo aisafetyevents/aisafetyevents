@@ -38,3 +38,18 @@ create table if not exists feedback_log (
   ip_hash text not null,
   at timestamptz not null default now()
 );
+
+-- How much the site is used: a number for each day and thing counted. lib/usage.js makes these tables too.
+create table if not exists usage_daily (
+  day date not null,
+  what text not null,                          -- visit | page | from | feed | api | caller | report
+  name text not null,
+  n int not null,
+  primary key (day, what, name)
+);
+-- Who was counted today, as a keyed hash of that day. Deleted once the day is over.
+create table if not exists usage_seen (
+  day date not null,
+  hash text not null,
+  primary key (day, hash)
+);
