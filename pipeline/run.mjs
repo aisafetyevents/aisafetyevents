@@ -180,6 +180,7 @@ for (const [i, src] of reads.entries()) {
           stats.corrected++;
         }
         const address = otherDate ? null : addressChange(dup, e, r, { own: own.includes(dup), copy: COPIES.includes(src.kind) });
+        if (dry && address == null && !e.address && !dup.address && r.format === 'in person') console.log(`  addr ${dup.id}: none in "${quote(r.location).slice(0, 120)}"`);
         if (address != null) {
           console.log(`  addr ${dup.id}: ${dup.address ? `"${dup.address}" is now ` : ''}"${address}"`);
           if (!dry) await correctEvent(dup.id, { address });

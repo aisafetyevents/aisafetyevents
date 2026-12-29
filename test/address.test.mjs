@@ -58,7 +58,9 @@ test('a row follows its own calendar, and nothing else changes its address', () 
   assert.equal(addressChange(row, { ...e, source: 'Other' }, feed, own), null);
   assert.equal(addressChange(row, e, { ...feed, byHand: true }, own), null);
   assert.equal(addressChange(row, e, feed, { own: true, copy: true }), null);
-  assert.equal(addressChange(row, e, { ...feed, unsure: 'where?' }, own), null);
+  assert.equal(addressChange(row, e, { ...feed, unsure: 'online, or at that address?' }, own), null);
+  assert.equal(addressChange(row, e, { ...feed, unsure: 'is it about AI safety?' }, own), 'New Hall', 'it is on the site already');
+  assert.equal(addressChange({ ...row, address: '' }, e, { ...feed, unsure: 'is it about AI safety?' }), null);
   assert.equal(addressChange({ ...row, via: 'post' }, e, feed, own), null);
   assert.equal(addressChange({ ...row, address: undefined }, { ...e, source: 'Other' }, feed), 'New Hall');
   assert.equal(addressChange({ ...row, address: '', city: '', country: '', online: true }, e, feed, own), null);
