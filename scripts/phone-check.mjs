@@ -263,40 +263,65 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('[data-day="2027-03-17"]').tap();
     await is('Wednesday|Evening Talk|Three Day Conference|Conference Day Call'); // the conference is on its second day
     // With a place chosen: in person there, then online by groups there, then online from anywhere.
-    await open('/?place=c:Germany');
+    await open('/?place=c:Germany&online=all');
     await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call|Weekly Online Call|Three Day Conference|Conference Day Call');
     await page.screenshot({ path: `${OUT}/${label}-parts.png`, fullPage: true });
     await fits();
     await page.locator('[data-day="2027-03-12"]').tap();
     await is('Friday|In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call');
-    await open('/?view=list&place=c:Sweden');
+    await open('/?view=list&place=c:Sweden&online=all');
     must(/^Online, in this region\|Morning Call\|Online, worldwide\|/.test(await names()), `the list for Sweden is ${await names()}`);
-    await open('/?place=p:Germany%7CMunich');
+    await open('/?place=p:Germany%7CMunich&online=all');
     must(!/this region/.test(await names()), 'a call of a group in Berlin counts as one in Munich');
-    // Each online part has its own switch while a place is chosen.
+    // Each online part has its own switch while a place is chosen. The page begins with the region's alone.
+    await page.evaluate(() => localStorage.clear());
+    await open('/');
+    must(await page.locator('#list .ev').count() === rows.length, 'online events are hidden before a place is chosen');
     await open('/?place=c:Germany');
-    await page.locator('#filters').tap();
-    must(await page.locator('label[for="inc-online"]').isHidden(), 'there are three switches for online events');
-    await fits('#panel');
-    await page.screenshot({ path: `${OUT}/${label}-online-switches.png` });
-    await page.locator('label[for="inc-world"]').tap();
     await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call');
+    must(await page.locator('#filters').innerText() === 'Filters', 'what the page begins with counts as a filter');
+    await page.locator('#filters').tap();
+    must(!/online/i.test(await page.locator('#panel').innerText()), 'Filters still has a choice about where');
+    await page.keyboard.press('Escape');
+    await page.locator('#place-btn').tap();
+    must(await page.locator('label[for="inc-online"]').isHidden(), 'there are three switches for online events');
+    must(await page.locator('#inc-region').isChecked() && !await page.locator('#inc-world').isChecked(), 'the switches do not begin with the region on and worldwide off');
+    await fits('#place-sheet');
+    await page.screenshot({ path: `${OUT}/${label}-online-switches.png` });
     must(/online=region/.test(page.url()), 'the choice is not in the link');
     must((await page.locator('#sub-url').textContent()).includes('online=region'), 'the calendar feed does not follow the choice');
-    must(await page.locator('#filters').innerText() === 'Filters (1)', 'the button does not say that a filter is on');
-    await page.reload();
-    await page.locator('#status').waitFor({ state: 'hidden' });
-    await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call');
-    await page.locator('#filters').tap();
+    await page.locator('label[for="inc-world"]').tap();
+    const all = 'In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call|Online, worldwide|Morning Call|Weekly Online Call|Three Day Conference|Conference Day Call';
+    await is(all);
+    must(/online=all/.test(page.url()), 'both switches on is not in the link');
+    must(!(await page.locator('#sub-url').textContent()).includes('online='), 'the feed for all online events has changed');
+    await open('/'); // the next visit keeps the choice
+    await is(all);
+    await page.locator('#place-btn').tap();
     await page.locator('label[for="inc-region"]').tap();
+    await is('In person|Berlin Reading Group|Online, worldwide|Morning Call|Weekly Online Call|Three Day Conference|Conference Day Call');
+    await page.locator('label[for="inc-world"]').tap();
     await is('Berlin Reading Group');
     must(/online=0/.test(page.url()), 'the link for no online events has changed');
-    await page.locator('label[for="inc-world"]').tap();
-    await is('In person|Berlin Reading Group|Online, worldwide|Morning Call|Weekly Online Call|Three Day Conference|Conference Day Call');
+    must(await page.locator('#where').innerText() === 'Germany, in person', 'the button does not say that online events are off');
+    await page.locator('#place-list [data-place="@online"]').tap();
+    await page.locator('#place-btn').tap();
+    must(await page.locator('#place-online').isHidden(), 'online only still has switches for online events');
     await open('/?place=');
-    must(await page.locator('#list .ev').count() === rows.length, 'a region is still filtered without a place');
-    must(await page.locator('#filters').innerText() === 'Filters', 'a filter is counted that does nothing');
-    await open('/?place=c:Germany&online=');
+    await page.evaluate(() => localStorage.clear());
+    // A visitor from before 29 December 2026 has both on saved without a word for it, and gets the same start as others.
+    await page.evaluate(() => localStorage.setItem('aise-place', JSON.stringify({ p: 'c:Germany', o: true, m: '' })));
+    await open('/');
+    await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call');
+    // With nothing there, the page offers the online events worldwide.
+    await page.goto(`${SITE}/?place=c:Spain`);
+    await page.locator('#status .link', { hasText: 'Show online events worldwide' }).waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-nothing-here.png` });
+    await page.locator('#status .link').tap();
+    await page.locator('#list .ev').first().waitFor();
+    must(await page.locator('#status').isHidden(), 'the message stays when there are events');
+    await page.evaluate(() => localStorage.clear());
     await page.unroute('**/api/events');
     await open('/?place=');
   });
@@ -328,7 +353,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#near-done').tap();
     await page.locator('#place-sheet').waitFor({ state: 'hidden' });
     must(/place=s%3AUSA%7CCalifornia/.test(page.url()), 'the state is not in the link');
-    await count(4); // Berkeley and San Francisco, and the two that can be joined online
+    await count(2); // Berkeley and San Francisco
     must(await page.locator('#where').innerText() === 'California', 'the button does not name the state');
     must((await page.locator('#sub-url').textContent()).includes('place=s%3AUSA%7CCalifornia'), 'the calendar feed is not for the state');
     await page.locator('#place-btn').tap();
@@ -408,12 +433,12 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.screenshot({ path: `${OUT}/${label}-several-open.png` });
     await page.locator('#near-done').tap();
     must(await page.locator('#where').innerText() === 'California and Georgia', 'the button does not name both');
-    await count(4); // these two, and the two that can be joined online
+    await count(2);
     await shows('Berkeley Meetup');
     await shows('Atlanta Meetup');
     must((await page.locator('#sub-url').textContent()).includes(new URL(page.url()).searchParams.get('place').replace(/[:|;]/g, encodeURIComponent)), 'the feed is not for both');
     await page.reload();
-    await count(4);
+    await count(2);
     // One city takes the place of its state, and the state that of the city.
     await page.locator('#place-btn').tap();
     await page.locator('[data-place^="n:"]', { hasText: 'Los Angeles' }).tap();
@@ -463,7 +488,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     const rows = [...ROWS, event({ title: 'Cancelled: Seville Social', start: '2027-04-10', city: 'Seville', country: 'Spain' }),
       event({ title: 'Madrid Meetup', start: '2027-05-06', city: 'Madrid', country: 'Spain', time: '19:00 CEST' }), event({ title: 'Madrid Talk', start: '2027-05-20', city: 'Madrid', country: 'Spain' })];
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
-    await open('/?place=c:Spain'); // March has only online events for Spain
+    await open('/?place=c:Spain&online=all'); // March has only online events for Spain
     const next = page.locator('.ahead');
     await next.locator('h3', { hasText: 'Next in person in Spain' }).waitFor();
     must((await next.locator('.name').allInnerTexts()).join() === 'Madrid Meetup', 'the next event that is not cancelled does not stand alone above the month');
@@ -479,17 +504,17 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     must(await next.count() === 0, 'a month with an event in Germany announces another one');
     await open('/?place=');
     must(await next.count() === 0, 'a next event is announced without a place');
-    await open('/?place=c:Spain');
+    await open('/?place=c:Spain&online=all');
     await page.unroute('**/api/events');
   });
   await step('next event at a place in the list', async () => {
     const rows = [...ROWS, event({ title: 'Madrid Meetup', start: '2027-05-06', city: 'Madrid', country: 'Spain', time: '19:00 CEST' })];
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
     const next = page.locator('.ahead');
-    await open('/?view=list&place=c:Spain'); // two online events stand before the one in Madrid
+    await open('/?view=list&place=c:Spain&online=all'); // two online events stand before the one in Madrid
     must(await next.count() === 0, 'the list announces an event that is near its top');
     for (const day of [18, 19, 20, 21, 22]) rows.push(event({ title: `Call ${day}`, start: `2027-03-${day}`, online: true }));
-    await open('/?view=list&place=c:Spain');
+    await open('/?view=list&place=c:Spain&online=all');
     must((await next.locator('.name').allInnerTexts()).join() === 'Madrid Meetup', 'the list does not begin with the next event in Spain');
     must(await page.locator('#list > :first-child.ahead').count() === 1, 'the next event does not stand above the list');
     must(await next.locator('.grp .link').count() === 0, 'the list offers to open a month');
@@ -513,12 +538,12 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
       await page.locator('#more-btn', { hasText: 'See April 2027' }).tap();
       await is('April Talk|Fourteenth Day|Fifteenth Day'); // another month is only that month
       // At a place, an event that the schedule shows anyway is not announced above it as well. One further away is.
-      await open('/?place=c:Germany');
+      await open('/?place=c:Germany&online=all');
       await is('Online, worldwide|March Call|April 2027|April Talk');
-      await open('/?place=p:France%7CParis');
+      await open('/?place=p:France%7CParis&online=all');
       await is('Online, worldwide|March Call|April 2027|Fourteenth Day');
       await page.clock.setFixedTime(new Date('2027-03-29T17:00:00Z'));
-      await open('/?place=p:France%7CParis');
+      await open('/?place=p:France%7CParis&online=all');
       await is('Next in person in Paris|Fourteenth Day|Online, worldwide|March Call');
     } finally {
       await page.clock.setFixedTime(NOW);
@@ -529,6 +554,10 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await open('/?place='); // no place chosen, because a chosen place hides online events by another rule
     await page.locator('#filters').tap();
     await fits('#panel');
+    await page.keyboard.press('Escape');
+    await page.locator('#place-btn').tap();
+    await fits('#place-sheet');
+    await page.screenshot({ path: `${OUT}/${label}-online-switch.png` });
     await page.locator('label[for="inc-online"]').tap();
     await count(ROWS.length - 1); // only the online call goes; the hybrid conference stays
     await page.keyboard.press('Escape');

@@ -3,7 +3,7 @@
 // A calendar feed already gives the title, the day, the time and the link of each event. What a person still has to add is where
 // it is, whether people can join online, what kind of event it is and whether it is about AI safety. Code answers that where the
 // feed, the title or the group says it plainly. Everything else is "unsure": it is never published, and goes to the list
-// that Claude reads four times a day (pipeline/report-health.mjs).
+// that Claude works off four times a day (pipeline/report-health.mjs).
 //
 // A web page has no such fields. There, code only looks for days that the site does not have an event of that page for.
 import { createHash } from 'node:crypto';

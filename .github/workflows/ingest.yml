@@ -2,9 +2,9 @@ name: Ingest events
 
 on:
   schedule:
-    # A try every hour, because GitHub leaves out many scheduled runs. The job "due" lets one through about every
-    # six hours, so the sources are still read about 4 times a day.
-    - cron: '23 * * * *'
+    # Many tries, because GitHub leaves out most scheduled runs. The job "due" decides whether one reads. Usually the job
+    # "again" has started the next read before, and these only bring the chain back when it broke.
+    - cron: '7,22,37,52 * * * *'
   # GitHub can hold a schedule back for hours, but a push starts at once. So a merge counts as a try too.
   push:
     branches: [main]
@@ -12,6 +12,14 @@ on:
     inputs:
       dry:
         description: 'Dry run (find and log, write nothing)'
+        type: boolean
+        default: false
+      quick:
+        description: 'Only what code can list by itself, without the web pages'
+        type: boolean
+        default: false
+      due:
+        description: 'Only when due (how the job "again" starts the next read)'
         type: boolean
         default: false
 
@@ -25,24 +33,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      read: ${{ steps.check.outputs.read }}
+      read: ${{ steps.check.outputs.read }}   # full, quick or none
     steps:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          ONLY_DUE: ${{ inputs.due }}
+          QUICK: ${{ inputs.quick }}
         run: |
-          # A run started by hand always reads. A scheduled one, or a merge, reads when the last real read started over 5¼ hours ago.
-          read=true
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
-            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ingest-started&per_page=1" --jq '.artifacts[0].created_at // empty')
-            echo "Last real read: ${last:-none on record}"
-            if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 18900 ]; then read=false; fi
+          # A run started by hand reads everything. Any other one reads what is due by the marks of the last real reads: the
+          # calendars after 25 minutes, and the web pages too after 2¾ hours.
+          age() {
+            at=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=1" --jq '.artifacts[0].created_at // empty') || exit 1   # no answer must not pass for "never read"
+            echo "Last $1: ${at:-none on record}" >&2
+            if [ -n "$at" ]; then echo $(( $(date +%s) - $(date -d "$at" +%s) )); else echo 999999; fi
+          }
+          read=full
+          if [ "$QUICK" = true ]; then read=quick; fi
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || [ "$ONLY_DUE" = true ]; then
+            full=$(age full-started)
+            any=$(age read-started)
+            if [ "$any" -lt 1500 ]; then read=none; elif [ "$full" -lt 9900 ]; then read=quick; fi
           fi
           echo "read=$read" | tee -a "$GITHUB_OUTPUT"
 
   ingest:
     needs: due
-    if: needs.due.outputs.read == 'true'
+    if: needs.due.outputs.read != 'none'
     concurrency:
       # A dry run writes nothing, so it must not hold up a real run, or push a waiting one out of the queue.
       group: ${{ inputs.dry && format('ingest-dry-{0}', github.ref) || 'ingest' }}
@@ -50,23 +67,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      # The mark that "due" looks for. It is set at the start, so a read that fails is not tried again every hour.
+      # The marks that "due" looks for. They are set at the start, so a read that fails is not tried again at once.
       - if: ${{ !inputs.dry }}
-        run: date -u > ingest-started.txt
+        run: date -u > started.txt
       - if: ${{ !inputs.dry }}
         uses: actions/upload-artifact@v4
         with:
-          name: ingest-started
-          path: ingest-started.txt
+          name: read-started
+          path: started.txt
+          retention-days: 1
+      - if: ${{ !inputs.dry && needs.due.outputs.read == 'full' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-started
+          path: started.txt
           retention-days: 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22   # older versions have old time zone data (British Columbia changed in 2026)
       - run: npm ci
-      - run: npm install --no-save playwright@1.49.1
-      - run: npx playwright install --with-deps chromium
-      - run: node pipeline/run.mjs ${{ inputs.dry && '--dry' || '' }}
+      - if: needs.due.outputs.read == 'full'
+        run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node pipeline/run.mjs ${{ inputs.dry && '--dry' || '' }} ${{ needs.due.outputs.read == 'quick' && '--quick' || '' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -89,3 +112,21 @@ jobs:
           name: source-health
           path: source-health.json
           retention-days: 30
+
+  # Starts the next read half an hour after this one. The wait is the environment's wait timer, a setting on GitHub, and keeps
+  # no machine busy. Without the timer the next run comes at once, finds nothing due, and the chain ends there.
+  # After a read that failed there is no next one: the schedule tries again later.
+  again:
+    needs: ingest
+    if: github.ref == 'refs/heads/main' && !inputs.dry
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: next-read
+      deployment: false
+    permissions:
+      actions: write   # only to start this workflow
+    steps:
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ingest.yml/dispatches" -f ref=main -f 'inputs[due]=true'
+        env:
+          GH_TOKEN: ${{ github.token }}

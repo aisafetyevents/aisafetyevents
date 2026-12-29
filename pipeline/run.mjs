@@ -1,5 +1,6 @@
 // Ingestion run: collect -> extract + relevance -> normalize -> dedupe -> write -> log.
-// One broken source never stops the run. Usage: node pipeline/run.mjs [--dry]
+// One broken source never stops the run. Usage: node pipeline/run.mjs [--dry] [--quick]
+// --quick reads only what code can list by itself (isQuick in lib/quick.js). It leaves the web pages and the GitHub issues to the full run.
 import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, checkedTwin, isCancelled, uncancelled } from '../lib/normalize.js';
 import { collapseDuplicates, rangesOverlap, rowFor, skippedRows, urlKey } from '../lib/dedupe.js';
@@ -7,6 +8,7 @@ import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStat
 import { accepts, askJson } from '../lib/llm.js';
 import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.js';
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
+import { isQuick } from '../lib/quick.js';
 import { COPIES } from './adapters.mjs';
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
@@ -14,6 +16,7 @@ import { describe, openPages, plain, seriesAbout, usable } from './about.mjs';
 import { quote, readFeed, readPage } from './plain.mjs';
 
 const dry = process.argv.includes('--dry');
+const quick = process.argv.includes('--quick');
 const mode = process.env.INGEST_MODE === 'review' ? 'review' : 'auto'; // auto = publish, review = pending queue
 const today = new Date().toISOString().slice(0, 10);
 
@@ -26,9 +29,10 @@ const { about: written } = await json('../data/about.json'); // descriptions tha
 const toRead = { events: [], pages: [], describe: [] }; // what is left for Claude
 
 const cfg = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
+const reads = quick ? cfg.sources.filter(isQuick) : cfg.sources;
 const never = (cfg.skip || []).map((x) => urlKey(x.url)); // jokes, placeholders and events that are not about AI safety
 const disputed = (cfg.disputed || []).map((x) => urlKey(x.url)); // the organizer gives two dates
-const stats = { at: new Date().toISOString(), mode, dry, sources: cfg.sources.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, written: 0, failedSources: [], emptySources: [], addedTitles: [] };
+const stats = { at: new Date().toISOString(), mode, dry, quick, sources: reads.length, candidates: 0, added: 0, updated: 0, pending: 0, filtered: 0, duplicates: 0, skipped: 0, corrected: 0, removed: 0, written: 0, failedSources: [], emptySources: [], addedTitles: [] };
 
 const loaded = await listFrom(today); // a database failure here should fail the run loudly
 const rejected = await listRejected(today);
@@ -68,13 +72,13 @@ const checked = []; // the rows of the events in data/found.json, which is read 
 
 // Read one after another, the sources would soon need more than the 40 minutes a run has.
 const load = oneAtATime(loadSource);
-const reading = readAhead(cfg.sources, 5, async (src) => {
+const reading = readAhead(reads, 5, async (src) => {
   const content = await load(src);
   const report = {};
   return { content, report, raw: withModel || content.ready ? await extract(src, content, today, undefined, report) : null };
 });
 
-for (const [i, src] of cfg.sources.entries()) {
+for (const [i, src] of reads.entries()) {
   const seen = { upcoming: 0, last: '', problems: [] };
   const listed = [];
   try {
@@ -215,7 +219,8 @@ for (const [i, src] of cfg.sources.entries()) {
   }
   health[src.name] = checkSource(before[src.name], { ...seen, url: src.url }, { today, now: stats.at });
 }
-stats.health = health;
+// The full run compares each source with the one before, so a quick run saves no health of its own (lastHealth in lib/db.js).
+if (!quick) stats.health = health;
 stats.dates = openDates(claims, existing);
 
 await closeBrowser();
@@ -248,11 +253,11 @@ try {
     toRead.describe.push({ id: row.id, title: row.title, start: row.start, url: row.url, text: text.slice(0, 700) });
   }
   const opening = { load: getText, clean: quote, log: console.log };
-  if (!withModel) await openPages(toRead.events, { ...opening, enough: 25 });
-  const silent = withModel ? [] : await openPages(toRead.describe, opening);
+  if (!withModel && !quick) await openPages(toRead.events, { ...opening, enough: 25 });
+  const silent = withModel || quick ? [] : await openPages(toRead.describe, opening);
   for (const x of silent) if (!dry) await saveAbout(x.id, ''); // the organizer says nothing about it
   toRead.describe = toRead.describe.filter((x) => !silent.includes(x));
-  if (withModel) stats.described = await describe(bare, texts, {
+  if (withModel && !quick) stats.described = await describe(bare, texts, {
     ask: askJson, load: getText, log: console.log,
     // A type that was set by hand stays.
     save: async (row, about, type) => { row.about = about; if (!dry) await saveAbout(row.id, about, row.source === 'Checked by hand' ? '' : type); },
@@ -285,7 +290,7 @@ for (const x of toRead.pages) for (const d of x.days) console.log(`  read ${x.so
 for (const x of toRead.describe) console.log(`  text ${x.id} | ${x.title} | ${x.text}`);
 console.log('\nRun summary\n' + JSON.stringify({ ...stats, health: undefined }, null, 2));
 if (process.env.GITHUB_ACTIONS) for (const line of [...healthWarnings(health), ...stats.dates.map(dateWarning)]) console.log(line);
-if (process.env.HEALTH_FILE) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health, dates: stats.dates, reading: toRead }, null, 1));
+if (process.env.HEALTH_FILE && !quick) await writeFile(process.env.HEALTH_FILE, JSON.stringify({ at: stats.at, today, sources: health, dates: stats.dates, reading: toRead }, null, 1));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import('node:fs/promises');
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Ingestion run\n\n| added | pending | updated | filtered | duplicates | skipped | corrected | removed | failed sources |\n|---|---|---|---|---|---|---|---|---|\n| ${stats.added} | ${stats.pending} | ${stats.updated} | ${stats.filtered} | ${stats.duplicates} | ${stats.skipped} | ${stats.corrected} | ${stats.removed} | ${stats.failedSources.length} |\n\n${healthTable(health)}\n${stats.dates.length ? `\n**Dates to check**\n\n${datesTable(stats.dates)}\n` : ''}`);
