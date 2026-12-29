@@ -168,11 +168,23 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     must((await link.innerText()).trim() === 'Open event page', 'the open event does not name the action');
     must(/5:30/.test(await page.locator('.ev.open').innerText()), 'the open event does not show its end time');
     must((await link.getAttribute('href')).startsWith('https://'), 'the event page link is not https');
+    const share = page.locator('.ev.open .acts button', { hasText: 'Share' });
+    const add = page.locator('.ev.open .acts summary', { hasText: 'Add to calendar' });
+    must(await add.isVisible(), 'the open event has no add to calendar control');
+    const shareBox = await share.boundingBox(), addBox = await add.boundingBox();
+    must(shareBox && addBox && Math.abs(shareBox.y - addBox.y) < 8, 'Share and Add to calendar are not in one row');
+    await link.scrollIntoViewIfNeeded();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-open-event-actions.png` });
+    await add.tap();
+    const openShare = await share.boundingBox(), openAdd = await add.boundingBox();
+    must(openShare && openAdd && Math.abs(openShare.y - openAdd.y) < 8, 'opening Add to calendar moves it off the Share row');
     const google = new URL(await page.locator('.ev.open .acts a', { hasText: 'Google Calendar' }).getAttribute('href'));
     must(/^\d{8}(T\d{6}Z)?\/\d{8}(T\d{6}Z)?$/.test(google.searchParams.get('dates')), 'Google Calendar gets no date');
     must((await page.locator('.ev.open .acts a', { hasText: 'Apple or Outlook' }).getAttribute('href')).startsWith('/api/events.ics?event='), 'no calendar file for this event');
-    await link.scrollIntoViewIfNeeded();
     await fits();
+    await page.screenshot({ path: `${OUT}/${label}-open-event-calendar.png` });
+    await add.tap();
     // Phones share with their own sheet. Here a stand-in keeps the address, which must open the page of this event.
     await page.evaluate(() => { navigator.share = async (x) => { window.shared = x.url; }; });
     await page.locator('.ev.open .acts button', { hasText: 'Share' }).tap();

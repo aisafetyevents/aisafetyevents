@@ -295,11 +295,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:.25rem 0;padding:.9rem .75rem 1rem var(--in);font-size:.875rem}
-.acts a,.acts button{display:inline-flex;align-items:center;min-height:var(--h);margin:0 .5rem 0 -.6rem;padding:0 .6rem;border-radius:var(--pill);color:var(--blue);font-weight:500}
+.acts a,.acts button,.acts summary{display:inline-flex;align-items:center;min-height:var(--h);margin:0 .5rem 0 -.6rem;padding:0 .6rem;border-radius:var(--pill);color:var(--blue);font-weight:500}
 .acts .go{margin:0 1.1rem 0 0;padding:0 1.35rem;background:var(--blue);color:var(--on-blue)}
+.acts .add-cal{display:contents}
+.acts .add-cal summary{cursor:pointer;list-style:none}
+.acts .add-cal summary::-webkit-details-marker{display:none}
 /* These come after the muted rules above, so text on a filled event keeps the contrast color. */
-.irl .at,.irl .when,.irl .row>svg,.irl.open .facts dt,.irl.open .about,.irl.open .detail,.irl.open .link,.irl.open .acts a,.irl.open .acts button{color:inherit;opacity:1}
-@media (hover:hover){.acts a:hover,.acts button:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
+.irl .at,.irl .when,.irl .row>svg,.irl.open .facts dt,.irl.open .about,.irl.open .detail,.irl.open .link,.irl.open .acts a,.irl.open .acts button,.irl.open .acts summary{color:inherit;opacity:1}
+@media (hover:hover){.acts a:hover,.acts button:hover,.acts summary:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
 @media (hover:hover){.acts .go:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
 .ended .row{color:var(--muted)}
 .ended.irl{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--ink)}
@@ -365,7 +368,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   header,main{padding-left:1rem;padding-right:1rem}
   .acts{flex-direction:row;flex-wrap:wrap;align-items:center;gap:.15rem .25rem;padding-left:.75rem;padding-right:.75rem}
   .acts .go{flex:1 0 100%;width:100%;margin:0 0 .35rem;justify-content:center}
-  .acts a,.acts button{margin:0;justify-content:center}
+  .acts a,.acts button,.acts summary{margin:0;justify-content:center}
   /* One line: the location, Filters, and the view that is not on. The last two are signs here, with their names for a screen reader. */
   .toolbar{gap:.25rem}
   .toolbar .place-pill{flex:1;min-width:0}
@@ -1504,8 +1507,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       });
       acts.appendChild(share);
     }
+    var add=el('details','add-cal');add.appendChild(el('summary',null,'Add to calendar'));
+    var g=el('a',null,'Google Calendar');g.href=gcal(e);g.target='_blank';g.rel='noopener noreferrer';
     var file=el('a',null,'Apple or Outlook');file.href='/api/events.ics?event='+encodeURIComponent(e.id);file.rel='nofollow';
-    var g=el('a',null,'Google Calendar');g.href=gcal(e);g.target='_blank';g.rel='noopener noreferrer';acts.appendChild(g);acts.appendChild(file);
+    add.appendChild(g);add.appendChild(file);acts.appendChild(add);
     inner.appendChild(acts);detail.appendChild(inner);li.appendChild(detail);
     return li;
   }
