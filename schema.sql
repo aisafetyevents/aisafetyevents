@@ -6,6 +6,7 @@ create table if not exists events (
   duration text not null default '',
   city text not null default '',
   country text not null default '',
+  address text not null default '',            -- the exact place, when the organizer publishes it
   online boolean not null default false,
   type text not null default 'Other',
   organizer text not null default '',
@@ -23,6 +24,7 @@ create table if not exists events (
   updated_at timestamptz not null default now()
 );
 alter table events add column if not exists about text;
+alter table events add column if not exists address text not null default '';
 create index if not exists events_status_start on events (status, start_date);
 create index if not exists events_dedupe on events (dedupe_key);
 create index if not exists events_ip on events (ip_hash, added_at);

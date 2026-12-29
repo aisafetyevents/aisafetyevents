@@ -33,7 +33,7 @@ test('the fields of the API stay: other sites are built on them', () => {
   assert.deepEqual(ask({ type: 'talk' }).body.events[0], {
     id: '2027-03-12-berlin-talk', title: 'Berlin Talk', status: 'scheduled', type: 'Talk', description: null, startDate: '2027-03-12', endDate: '2027-03-12',
     startsAt: '2027-03-12T17:30:00Z', endsAt: '2027-03-12T19:00:00Z', timeZone: 'Europe/Berlin', timeText: '18:30–20:00 CET', format: 'in-person',
-    city: 'Berlin', state: null, country: 'Germany', latitude: 52.52, longitude: 13.41, organizer: null, cost: null, applyBy: null,
+    city: 'Berlin', state: null, country: 'Germany', address: null, latitude: 52.52, longitude: 13.41, organizer: null, cost: null, applyBy: null,
     url: 'https://example.org/Berlin%20Talk', page: 'https://aisafetyevents.com/event/2027-03-12-berlin-talk', source: 'check',
     addedAt: '2027-01-01T00:00:00.000Z', updatedAt: '2027-01-02T00:00:00.000Z',
   });

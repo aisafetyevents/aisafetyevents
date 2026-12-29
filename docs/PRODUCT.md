@@ -36,6 +36,10 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 7. **Two events are not one.** The same title in two cities is two events. Two listings of one event are one.
 8. **Fix the cause.** When a listing is wrong, correct what made it wrong, not only that row.
 
+## Addresses
+
+An event has its exact address when the organizer publishes it, so that nobody has to leave the site to know where to go (Michael, 29 December 2026). It is optional for everyone who posts. An organizer who shows it only to people who register has decided that, and it stays out here too, also when it was here before. A copy of an event by someone else never changes an address.
+
 ## Descriptions
 
 An event has one or two plain sentences on what happens there, made only from the organizer's own words, without praise. They name no day, time, place or price: those have fields of their own that are kept right. An event whose organizer says nothing has no description, because an invented one would be worse.

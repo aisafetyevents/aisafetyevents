@@ -576,6 +576,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <div class="f"><label for="p-city">City</label><input id="p-city" type="text" maxlength="80"></div>
         <div class="f"><label for="p-country">Country</label><input id="p-country" type="text" maxlength="80"></div>
       </div>
+      <div class="f"><label for="p-address">Address <small>optional, everyone can see it</small></label><input id="p-address" type="text" maxlength="200" placeholder="Venue, street and number"></div>
       <div class="card panel"><label class="opt switch" for="p-online"><span>People can join online</span><input id="p-online" type="checkbox"><i aria-hidden="true"></i></label></div>
       <div class="f"><label for="p-org">Organizer</label><input id="p-org" type="text" maxlength="120"></div>
       <div class="hp" aria-hidden="true"><label for="p-website">Leave this empty</label><input id="p-website" type="text" tabindex="-1" autocomplete="off"></div>
@@ -679,7 +680,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(!x||!isDate(x.start)||!str(x.title))return null;
     var url=str(x.url),end=isDate(x.end)&&x.end>=x.start?x.end:x.start;
     var e={id:str(x.id),title:str(x.title),start:x.start,end:end,
-      city:str(x.city),country:str(x.country),state:str(x.state),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
+      city:str(x.city),country:str(x.country),address:str(x.address),state:str(x.state),online:x.online===true,url:/^https:\/\//.test(url)?url:'',time:str(x.time),
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),save:str(x.save),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[],
       areas:Array.isArray(x.areas)?x.areas:[],places:Array.isArray(x.places)?x.places:[]};   // places: of an event in several cities
@@ -808,8 +809,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // e.save has the exact time where it is known (eventTimes in lib/calendar.js), and whole days where it is not.
   function gcal(e){
-    var details=[e.url,'Listed on '+location.origin+'/event/'+encodeURIComponent(e.id)].filter(Boolean).join('\n');
-    var q=new URLSearchParams({action:'TEMPLATE',text:e.title,dates:e.save,details:details,location:place(e)});
+    var details=[e.address&&e.online?'People can also join online':'',e.url,'Listed on '+location.origin+'/event/'+encodeURIComponent(e.id)].filter(Boolean).join('\n');
+    var q=new URLSearchParams({action:'TEMPLATE',text:e.title,dates:e.save,details:details,location:e.address||place(e)});
     return 'https://calendar.google.com/calendar/render?'+q.toString();
   }
   function clockText(e){
@@ -1384,6 +1385,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var fact=function(k,v){if(!v)return null;facts.appendChild(el('dt',null,k));var dd=el('dd',null,typeof v==='string'?v:null);if(typeof v!=='string')dd.appendChild(v);facts.appendChild(dd);return dd};
     fact('Date',rangeText(e));
     fact('Time',clockStyle(e.time,LANG));
+    if(e.address){
+      var map=el('a','link',e.address);map.href='https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query:e.address});map.target='_blank';map.rel='noopener noreferrer';
+      fact('Address',map);
+    }
     if(!e.span)fact('Length',e.duration);
     fact('Type',e.type);
     fact('Cost',e.cost);
@@ -1784,7 +1789,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(!isDate(start)){say('Choose the start date.');$('p-start').focus();return}
     if(end&&end<start){say('The end date is before the start date. Fix one of them.');$('p-end').focus();return}
     if(!/^https:\/\/\S+\.\S+/.test(url)){say('Add a link to the event page, starting with https://');$('p-url').focus();return}
-    var body={title:title,start:start,end:end||start,city:$('p-city').value.trim(),country:$('p-country').value.trim(),
+    if($('p-address').value.trim()&&!$('p-city').value.trim()){say('Add the city of the address too.');$('p-city').focus();return}
+    var body={title:title,start:start,end:end||start,city:$('p-city').value.trim(),country:$('p-country').value.trim(),address:$('p-address').value.trim(),
       online:$('p-online').checked,time:$('p-time').value.trim(),organizer:$('p-org').value.trim(),url:url,website:$('p-website').value};
     send.disabled=true;say('Posting…');
     fetch('/api/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
