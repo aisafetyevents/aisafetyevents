@@ -10,7 +10,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { listedEvents } from '../lib/listed.js';
 import { answer, homePage } from '../lib/pages.js';
-import { suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { offeredPlaces, searchPlaces } from '../lib/geo.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import ORGS from '../orgs.js';
 
@@ -51,7 +51,7 @@ const server = createServer(async (req, res) => {
   if (pathname === '/api/cities') {
     const q = searchParams.get('q') || '';
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ countries: suggestCountries(q), states: suggestStates(q), cities: suggest(q) }));
+    return res.end(JSON.stringify(searchPlaces(q)));
   }
   if (pathname === '/api/feedback') {
     let body = '';
@@ -63,7 +63,8 @@ const server = createServer(async (req, res) => {
     if (broken) return res.writeHead(500).end('{}');
     const orgs = ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue }));
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ events: listedEvents(ROWS), placeNames: PLACE_NAMES, orgs }));
+    const events = listedEvents(ROWS);
+    return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs }));
   }
   if (pathname === '/api/about') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Object.fromEntries(ROWS.filter((e) => e.about).map((e) => [e.id, e.about]))));
   const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
@@ -295,16 +296,17 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
   await step('states and cities', async () => {
     const more = [['Berkeley', 'USA'], ['San Francisco', 'USA'], ['Houston', 'USA'], ['Washington, DC', 'USA'], ['Munich', 'Germany']]
       .map(([city, country]) => event({ title: `${city} Meetup`, start: '2027-03-19', city, country }));
-    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents([...ROWS, ...more]), placeNames: PLACE_NAMES, orgs: [] } }));
-    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).join('|');
-    const tap = (name) => page.locator('#place-list').getByRole('button', { name, exact: true }).tap();
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: known, offer: offeredPlaces(known), placeNames: PLACE_NAMES, orgs: [] } }));
+    const known = listedEvents([...ROWS, ...more]);
+    const lines = async () => (await page.locator('#place-list button').allInnerTexts()).map((t) => t.replace(/\s*No events yet$/, '*')).join('|');
+    const tap = (name) => page.locator('#place-list button').filter({ hasText: new RegExp(`^${name}(No events yet)?$`) }).tap();
     const is = async (want) => must(await lines() === want, `the list is ${await lines()} and not ${want}`);
     await open('/?place=');
     await page.locator('#place-btn').tap();
     await tap('USA');
-    await is('All locations|Online only|USA|All states|California|New York|Texas|Washington, DC|France|Germany|UK');
+    await is('All locations|Online only|USA|All states|DC area|New England*|Pacific Northwest*|California|New York|Texas|Washington, DC|France|Germany|UK');
     await tap('California');
-    await is('All locations|Online only|USA|All states|California|All of California|Berkeley|San Francisco|New York|Texas|Washington, DC|France|Germany|UK');
+    await is('All locations|Online only|USA|All states|DC area|New England*|Pacific Northwest*|California|All of California|Bay Area|Northern California|Southern California*|Berkeley|Fresno*|Los Angeles*|Sacramento*|San Diego*|San Francisco|San Jose*|New York|Texas|Washington, DC|France|Germany|UK');
     await fits('#place-sheet');
     await page.screenshot({ path: `${OUT}/${label}-states-open.png` });
     await tap('All of California');
@@ -317,7 +319,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     must(await page.locator('#place-list [aria-current="true"]').innerText() === 'All of California', 'the list does not open at the chosen state');
     const before = (await page.locator('[data-group="c:Germany"]').boundingBox()).y;
     await tap('Germany');
-    await is('All locations|Online only|USA|France|Germany|All of Germany|Berlin|Munich|UK');
+    await is('All locations|Online only|USA|France|Germany|All of Germany|Berlin|Bremen*|Essen*|Frankfurt am Main*|Hamburg*|Köln*|Munich|Stuttgart*|UK');
     const box = await page.locator('[data-group="c:Germany"]').boundingBox();
     must(box.y <= before + 1 && box.y >= 0, 'the tapped country jumps away');
     await tap('Germany');
@@ -329,12 +331,26 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#near-city').fill('geneva');
     await page.locator('#near-hits button', { hasText: 'Geneva, Switzerland' }).waitFor();
     await page.locator('#near-city').fill('bay area');
-    await page.locator('#near-hits button', { hasText: 'Bay Area, CA, USA' }).tap();
+    await page.locator('#near-hits button', { hasText: 'Bay Area, USA' }).tap();
+    await page.locator('#place-sheet').waitFor({ state: 'hidden' });
+    must(await page.locator('#where').innerText() === 'Bay Area', 'the button does not name the region');
     await shows('Berkeley Meetup');
     await shows('San Francisco Meetup');
     must(await page.locator('#list .ev', { hasText: 'Houston Meetup' }).count() === 0, 'an event far from the Bay Area is still listed');
-    await fits('#place-sheet');
     await page.screenshot({ path: `${OUT}/${label}-bay-area.png` });
+    await page.locator('#place-btn').tap();
+    must(await page.locator('#place-list [aria-current="true"]').innerText() === 'Bay Area', 'the list does not open at the chosen region');
+    await tap('Los Angeles');
+    must(/^Within (25 miles|40 km) of Los Angeles$/.test(await page.locator('#where').innerText()), 'a main city without an event does not open');
+    await page.locator('#place-btn').tap();
+    must((await page.locator('#place-list [aria-current="true"]').innerText()).startsWith('Los Angeles'), 'the list does not open at the chosen city');
+    await page.keyboard.press('Escape');
+    await page.locator('#place-btn').tap();
+    await page.locator('#near-city').fill('socal');
+    await page.locator('#near-hits button', { hasText: 'Southern California, USA' }).tap();
+    must(/place=r%3AUSA%7CSouthern/.test(page.url()), 'the region is not in the link');
+    await open('/?place=p:USA%7CBay%20Area');
+    must(await page.locator('#where').innerText() === 'Bay Area', 'an old link to the Bay Area does not open');
     await open('/?place=s:USA%7CNew%20York');
     must(await page.locator('#where').innerText() === 'New York State', 'the state of New York looks like the city');
     await page.unroute('**/api/events');
@@ -342,6 +358,7 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await page.locator('#place-btn').tap();
   });
   await step('choose a city', async () => {
+    await page.locator('#place-list button[data-group="c:Germany"]').tap(); // it has more cities than the one with an event
     await page.locator('#place-list button[data-place="c:Germany"]').tap();
     await page.locator('#place-sheet').waitFor({ state: 'hidden' });
     await shows('Berlin Reading Group');

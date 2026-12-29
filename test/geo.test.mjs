@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceKm, groupPlaces, isNear, nearPlace, onlineFrom, pointsOf, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
-import { buildCalendar, calendarName, eventPasses, parseFilters } from '../lib/calendar.js';
+import { areasOf, distanceKm, eventPlaces, groupAreas, groupPlaces, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { buildCalendar, calendarName, eventPasses, parseFilters, publishedEvents } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
 
@@ -138,4 +138,38 @@ test('a state works as a place in the calendar feed', () => {
   assert.equal(calendarName(parseFilters({ place: 's:USA|California' })), 'AI Safety Events — California');
   assert.equal(calendarName(parseFilters({ place: 's:USA|New York' })), 'AI Safety Events — New York State');
   assert.equal(calendarName(parseFilters({ place: 'p:USA|New York' })), 'AI Safety Events — New York');
+});
+
+test('regions: Northern and Southern California, the Bay Area and those across states', () => {
+  const at = (city) => areasOf({ city, country: 'USA' }).join(', ');
+  for (const [city, areas] of [['Berkeley', 'Bay Area, Northern California'], ['Bay Area', 'Bay Area, Northern California'], ['Sacramento', 'Northern California'],
+    ['Fresno', 'Northern California'], ['Los Angeles', 'Southern California'], ['Bakersfield', 'Southern California'], ['San Diego', 'Southern California'],
+    ['Ithaca', 'Upstate New York'], ['New York', ''], ['Washington, DC', 'DC area'], ['Boston', 'New England'], ['Seattle', 'Pacific Northwest'], ['Houston', '']]) assert.equal(at(city), areas, city);
+  assert.deepEqual(areasOf({ city: 'London', country: 'UK' }), []);
+  assert.deepEqual(groupAreas({ country: 'USA', state: 'California', code: 'CA' }), ['Bay Area', 'Northern California', 'Southern California']);
+  assert.deepEqual(groupAreas({ country: 'USA' }), []);
+  for (const q of ['socal', 'so cal', 'Southern Cal']) assert.deepEqual(searchPlaces(q).areas, ['Southern California'], q);
+  assert.deepEqual(searchPlaces('norcal').areas, ['Northern California']);
+  const bay = searchPlaces('bay area');
+  assert.deepEqual([bay.areas, bay.cities.filter((c) => c.name.startsWith('Bay Area'))], [['Bay Area'], []]);
+});
+
+test('an event in two cities is in both, for the list, the filters and the feed', () => {
+  assert.deepEqual(eventPlaces({ city: 'Berkeley and London', country: 'USA' }).map((p) => [p.city, p.state, p.country]), [['Berkeley', 'California', 'USA'], ['London', '', 'UK']]);
+  assert.deepEqual(eventPlaces({ city: 'Cambridge (UK) and Washington D.C.', country: 'UK' }).map((p) => `${p.city}|${p.country}`), ['Cambridge|UK', 'Washington, DC|USA']);
+  for (const city of ['Berlin', '11 Asia-Pacific cities', 'Berlin and Nowhere Springs', '']) assert.deepEqual(eventPlaces({ city, country: 'Germany' }), [], city);
+  const [both] = publishedEvents([{ id: 'x', title: 'Hackathon', start: '2027-01-09', end: '2027-01-09', city: 'Berkeley and London', country: 'USA', online: false, type: 'Hackathon', url: 'https://example.org' }]);
+  for (const place of ['p:USA|Berkeley', 'p:UK|London', 'c:UK', 'c:USA', 's:USA|California', 'r:USA|Bay Area', 'p:USA|Berkeley and London', 'p:USA|Bay Area']) assert.ok(eventPasses(both, parseFilters({ place })), place);
+  for (const place of ['c:Germany', 'r:USA|Southern California', 'p:USA|London']) assert.ok(!eventPasses(both, parseFilters({ place })), place);
+});
+
+test('the location list offers regions and main cities where there are events', () => {
+  const { areas, cities } = offeredPlaces([{ country: 'USA', state: 'California' }, { country: 'UK' }]);
+  const names = cities.map((c) => c.city);
+  for (const c of ['Los Angeles', 'San Jose', 'San Francisco', 'Manchester', 'Edinburgh']) assert.ok(names.includes(c), c);
+  for (const c of ['Long Beach', 'Houston', 'Berlin']) assert.ok(!names.includes(c), c);
+  assert.ok(areas.some((a) => a.name === 'Southern California') && !areas.some((a) => a.name === 'Upstate New York'));
+  assert.deepEqual(offeredPlaces([]), { areas: [], cities: [] });
+  // A link to one gets a preview only when the search knows it by that name.
+  for (const c of cities) assert.ok(suggest(c.name).some((x) => x.name === c.name), c.name);
 });
