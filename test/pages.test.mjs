@@ -303,10 +303,11 @@ test('the preview of a shared view says what it shows, with known names only', (
     [{ place: 'n:40.71,-74.01,80|New York, NY, USA' }, 'AI safety events near New York, NY, USA'], [{ place: '@online' }, 'AI safety events online'],
     [{ endorsedBy: 'STAIR' }, 'AI safety events endorsed by Stop The AI Race'], [{ org: 'pauseai', place: 'c:USA' }, 'PauseAI events in the USA'],
     [{ org: 'ai-safety-berlin' }, 'AI Safety Berlin events'],
+    [{ place: 'c:UK;p:Germany|Berlin' }, 'AI safety events in the UK and Berlin'], [{ place: 'c:UK;n:40.71,-74.01,80|New York, NY, USA' }, 'AI safety events in or near the UK and New York'],
   ]) assert.equal(said(query)[0], title);
   assert.equal(said({ place: 'c:USA' })[1], 'Coming up: Social &quot;one&quot;.');
   // An address anyone can write must not put words on the page.
-  for (const query of [{ place: 'c:Buy now' }, { place: 'p:Germany|Buy now' }, { place: 'n:52.5,13.4,80|Buy now' }, { org: 'Buy now' }, { org: 'other' }, { endorsedBy: 'buy-now' }, { place: ['c:UK', 'x'] }, { view: 'list' }, { place: 'x' }]) {
+  for (const query of [{ place: 'c:Buy now' }, { place: 'c:UK;c:Buy now' }, { place: 'p:Germany|Buy now' }, { place: 'n:52.5,13.4,80|Buy now' }, { org: 'Buy now' }, { org: 'other' }, { endorsedBy: 'buy-now' }, { place: ['c:UK', 'x'] }, { view: 'list' }, { place: 'x' }]) {
     assert.deepEqual(said(query), plain, JSON.stringify(query));
   }
   assert.equal(said({ place: 'c:Buy now', org: 'pauseai' })[0], 'PauseAI events');
