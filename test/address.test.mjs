@@ -6,12 +6,14 @@ import { listedEvents } from '../lib/listed.js';
 import { answer, eventData } from '../lib/pages.js';
 import { normalize } from '../lib/normalize.js';
 import { icsFeed } from '../pipeline/extract.mjs';
+import { pageAddress } from '../pipeline/adapters.mjs';
 import { readFeed } from '../pipeline/plain.mjs';
 
 test('an address is kept as the organizer writes it, and what says no more than the city is none', () => {
   for (const [given, country, want = given] of [
     ['Mox, 1680 Mission St, San Francisco, CA 94103, USA', 'USA'], ['CARL S03', 'Germany'], ['CIC, 12th floor, Cambridge', 'USA'], ['San Francisco, 1455 3rd St', 'USA'],
     ['Canberra, Australia', 'Australia', ''], ['Washington, D.C., District of Columbia, United States', 'USA', ''], ['10115 Berlin, Germany', 'Germany', ''], ['Brooklyn, New York', 'USA', ''],
+    ['300, Royal Victoria Place, Royal Tunbridge Wells, Tunbridge Wells TN1 2SS, UK', 'UK'], ['University | Humanisten, Renströmsgatan 6, 412 55 Göteborg, Sweden', 'Sweden', 'University, Humanisten, Renströmsgatan 6, 412 55 Göteborg, Sweden'],
     ['TBD', 'Germany', ''], ['Register to See Address', 'Germany', ''], ['https://luma.com/abc', 'Germany', ''], ['Zoom', '', ''],
     ['<#1458611627069804729>', 'USA', ''], ['Src channels, opt in', 'USA', ''], ['Moot Hall; Old College', 'UK', ''], [`${'x'.repeat(201)}`, 'UK', ''], [undefined, 'UK', ''], [{ a: 1 }, 'UK', ''],
     ['Room 5, https://meet.example.org/x', 'USA', 'Room 5'], ['Old Hall, call +44 7700 900123 or a@b.co', 'UK', 'Old Hall, call or'],
@@ -36,6 +38,17 @@ test('a feed gives the address, except when only guests see it or the event is o
   assert.equal(read('Betahaus\\, Rudi-Dutschke-Str. 23\\, 10969 Berlin\\, Germany').address, 'Betahaus, Rudi-Dutschke-Str. 23, 10969 Berlin, Germany');
   assert.deepEqual([read('https://luma.com/event/evt-1').city, read('https://luma.com/event/evt-1').address], ['Berlin', '']);
   assert.equal(read('Zoom').address, '');
+});
+
+test('the page of an event gives its address, and only that of this event', () => {
+  const page = (x) => `<script type="application/ld+json">${JSON.stringify({ '@type': 'Event', name: 'Evening', startDate: '2027-03-12T18:30:00-05:00', url: 'https://www.meetup.com/a-group/events/123/', ...x })}</script>`;
+  const row = { url: 'https://www.meetup.com/a-group/events/123/', start: '2027-03-12', country: 'USA' };
+  const bar = { '@type': 'Place', name: 'The Bar', address: { '@type': 'PostalAddress', streetAddress: '1 Main Street', addressLocality: 'New York', addressRegion: 'NY', addressCountry: 'us' } };
+  assert.equal(pageAddress(page({ location: bar }), row), 'The Bar, 1 Main Street, New York, NY, us');
+  assert.equal(pageAddress(page({ location: { '@type': 'Place', name: 'Register to See Address', address: { addressLocality: 'New York' } } }), row), '');
+  assert.equal(pageAddress(page({ location: bar, url: 'https://www.meetup.com/a-group/events/124/' }), row), null);
+  assert.equal(pageAddress(page({ location: bar, startDate: '2027-04-12' }), row), null);
+  assert.equal(pageAddress('<p>Not found</p>', row), null);
 });
 
 test('a posted address is optional, and an online event has none', () => {

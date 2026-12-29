@@ -10,7 +10,7 @@ import { addressChange } from '../lib/address.js';
 import { checkSource, healthTable, healthWarnings, outage } from '../lib/health.js';
 import { claim, datesTable, dateWarning, leftBehind, openDates, undisputed } from '../lib/moved.js';
 import { isQuick } from '../lib/quick.js';
-import { COPIES } from './adapters.mjs';
+import { COPIES, pageAddress } from './adapters.mjs';
 import { oneAtATime, readAhead } from './ahead.mjs';
 import { loadSource, extract, closeBrowser, feedPages, fromSource, getText } from './extract.mjs';
 import { describe, openPages, plain, seriesAbout, usable } from './about.mjs';
@@ -70,6 +70,7 @@ const before = await lastHealth().catch((err) => { console.log('Could not read t
 const health = {};
 const claims = []; // which date each source gives for a row on the site
 const texts = new Map(); // what an organizer wrote about a row, for its description
+const placed = new Set(); // the rows whose address a feed or a person gave in this run
 const checked = []; // the rows of the events in data/found.json, which is read first
 
 // Read one after another, the sources would soon need more than the 40 minutes a run has.
@@ -180,6 +181,7 @@ for (const [i, src] of reads.entries()) {
           stats.corrected++;
         }
         const address = otherDate ? null : addressChange(dup, e, r, { own: own.includes(dup), copy: COPIES.includes(src.kind) });
+        if (own.includes(dup) && e.address && !COPIES.includes(src.kind)) placed.add(dup);
         if (dry && address == null && !e.address && !dup.address && r.format === 'in person') console.log(`  addr ${dup.id}: none in "${quote(r.location).slice(0, 120)}"`);
         if (address != null) {
           console.log(`  addr ${dup.id}: ${dup.address ? `"${dup.address}" is now ` : ''}"${address}"`);
@@ -234,6 +236,27 @@ if (!quick) stats.health = health;
 stats.dates = openDates(claims, existing);
 
 await closeBrowser();
+
+// The addresses that no feed gave, from the events' own pages. Every full run reads them again, because a venue can change.
+if (!quick) {
+  const rows = existing.filter((x) => x.status === 'published' && x.via === 'auto' && x.id && (x.city || x.country) && !placed.has(x) && !isCancelled(x.title)
+    && /^(meetup|luma)\.com\//.test(eventPage(x.url))).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 60);
+  let refused = 0;
+  for (const row of rows) {
+    if (refused >= 3) break;
+    try {
+      const address = pageAddress(await getText(row.url), row);
+      if (address == null || address === (row.address || '')) continue;
+      console.log(`  addr ${row.id}: ${row.address ? `"${row.address}" is now ` : ''}"${address}" (its page)`);
+      if (!dry) await correctEvent(row.id, { address });
+      row.address = address;
+      stats.corrected++;
+    } catch (err) {
+      console.log(`  page ${row.url}: ${err.message}`);
+      if (/HTTP (403|429)/.test(err.message)) refused++;
+    }
+  }
+}
 
 // Descriptions for the events that have none yet. Posted events are left out: the reader opens only pages that a source led to.
 try {
