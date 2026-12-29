@@ -46,6 +46,23 @@ test('a disputed date is not corrected, only reported', () => {
   assert.equal(openDates([claim(old, now, feed, 'The organizer')], [old]).length, 1);
 });
 
+test('an event that its organizer renamed gets the new title', () => {
+  const named = (title, extra = {}) => normalize({ title, start: '2027-01-04', city: 'Washington', country: 'USA', url: 'https://luma.com/x30v225v', source: 'DC group', ...extra });
+  const row = stored(named('Swarm the office and demand AI safety now!'));
+  const now = named('Visit the office and demand AI safety now!');
+  const raw = { utcDay: '2027-01-04', tz: 'America/New_York' };
+  const set = (e, r = raw, x = row, pages) => corrections(e, r, [x], pages).fixes.map((f) => f.set);
+  assert.deepEqual(set(now), [{ title: 'Visit the office and demand AI safety now!' }]);
+  assert.deepEqual(set(now, {}), [], 'a list is no proof');
+  assert.deepEqual(set({ ...now, source: 'A list' }), [], 'another calendar may shorten a title');
+  assert.deepEqual(set(now, raw, { ...row, source: 'Checked by hand' }), [], 'a title written by hand stays');
+  assert.deepEqual(set(now, raw, { ...row, via: 'post' }), [], 'posted by a person');
+  assert.deepEqual(set(now, raw, row, ['luma.com/x30v225v', 'luma.com/x30v225v']), [], 'a page with several dates');
+  assert.deepEqual(set(named('Monthly meeting'), raw, stored(named('Monthly meeting (PauseAI Freiburg)'))), [], 'only shorter');
+  assert.deepEqual(set(now, raw, { ...row, title: `Cancelled: ${row.title}` }), [], 'a cancelled event stays so');
+  assert.deepEqual(set({ ...now, title: `Cancelled: ${now.title}` }), [{ title: `Cancelled: ${row.title}` }]);
+});
+
 test('an event people can also join online gets marked so by the organizer\'s calendar', () => {
   const row = stored(leeds('2027-01-09'));
   const now = leeds('2027-01-09', { format: 'hybrid' });
