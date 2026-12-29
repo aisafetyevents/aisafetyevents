@@ -126,6 +126,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .sheet.menu{inset:var(--top,7rem) auto auto var(--left,1.5rem);margin:0;width:22rem;max-height:min(34rem,calc(100vh - var(--top,7rem) - 1rem));animation:drop .16s cubic-bezier(.2,0,0,1)}
 @media (min-width:521px){.sheet-back.clear{background:none}}
 .sheet h2{margin:0 0 .75rem;font-size:1.05rem;font-weight:500}
+.place-online{margin:0 0 .5rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
+.place-online .opt{min-height:var(--h)}
 .place-list{display:flex;flex-direction:column}
 .place-list button{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:calc(100% + 1.5rem);min-height:var(--h);margin:0 -.75rem;padding:.35rem .75rem;border-radius:var(--round);font-size:.9375rem;text-align:left}
 @media (hover:hover){.place-list button:hover{background:var(--fill)}}
@@ -443,6 +445,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       </div>
     </div>
     <div class="chips" id="place-chosen" role="group" aria-label="Chosen locations" hidden></div>
+    <div class="place-online" id="place-online" role="group" aria-label="Online events">
+      <label class="opt switch" for="inc-online"><span>Online events</span><input id="inc-online" type="checkbox" checked><i aria-hidden="true"></i></label>
+      <label class="opt switch" for="inc-region" hidden><span>Online, in this region</span><input id="inc-region" type="checkbox" checked><i aria-hidden="true"></i></label>
+      <label class="opt switch" for="inc-world" hidden><span>Online, worldwide</span><input id="inc-world" type="checkbox"><i aria-hidden="true"></i></label>
+    </div>
     <div class="place-list" id="place-list"></div>
     <div class="place-foot" id="place-foot" hidden><button class="sub-btn" id="near-done" type="button">Show events</button></div>
   </div>
@@ -469,9 +476,6 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     <div class="types" id="types" role="group" aria-label="Type of event"></div>
     <div class="opt"><label for="org">Organizer</label><select id="org"><option value="">Anyone</option></select></div>
     <div class="opt"><label for="endorser">Endorsed by</label><select id="endorser"><option value="">Anyone</option></select></div>
-    <label class="opt switch" for="inc-online"><span>Online events</span><input id="inc-online" type="checkbox" checked><i aria-hidden="true"></i></label>
-    <label class="opt switch" for="inc-region" hidden><span>Online, in this region</span><input id="inc-region" type="checkbox" checked><i aria-hidden="true"></i></label>
-    <label class="opt switch" for="inc-world" hidden><span>Online, worldwide</span><input id="inc-world" type="checkbox" checked><i aria-hidden="true"></i></label>
     <label class="opt switch" for="by-org"><span>Group by organizer</span><input id="by-org" type="checkbox"><i aria-hidden="true"></i></label>
   </div>
 
@@ -586,7 +590,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
-  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],offer:{areas:[],cities:[]},unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'',types:[],about:{}};
+  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],offer:{areas:[],cities:[]},unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'region',types:[],about:{}};
   var TYPES=['Conference','Workshop','Talk','Meetup','Course','Fellowship','Competition','Protest','Action','Other'];   // as in lib/type.js
   // Online events are shown in the time of the visitor's device, and every time names its zone: "ET", "CET" or "GMT+9".
   // A device that does not tell its zone gets UTC, and says so.
@@ -665,11 +669,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // In person first, then online from the chosen place, then online from anywhere.
   function rank(e){return isHere(e)?0:isLocal(e)?1:2}
-  // Which online events are wanted, as in the address and the calendar feed: '' for all, '0' for none, and with a place chosen
-  // also 'region' or 'worldwide' alone. state.part keeps that choice while no place is chosen, when it means nothing.
+  // Which online events are wanted, as in the calendar feed: '' for all, '0' for none, and with a place chosen also 'region' or
+  // 'worldwide' alone. The page begins with 'region'. state.part, which can also be 'all', keeps the choice while no place is
+  // chosen, when it means nothing. The address says 'all' in full, because without a word a link gets what the page begins with.
   function hasRegion(){return !!state.place&&state.place!=='@online'}
-  function onlineMode(){return !state.incOnline?'0':hasRegion()&&state.part||''}
-  function setOnline(mode){state.incOnline=mode!=='0';state.part=mode==='region'||mode==='worldwide'?mode:''}
+  function onlineMode(){return !state.incOnline?'0':hasRegion()&&state.part!=='all'?state.part:''}
+  function setOnline(mode){state.incOnline=mode!=='0';state.part=mode==='all'||mode==='worldwide'?mode:'region'}
   function isWanted(e){var m=onlineMode();return e.online&&m!=='0'&&(!m||isLocal(e)===(m==='region'))}
   function isOnlineOnly(e){return e.online===true&&!e.city&&!e.country}
   function place(e){
@@ -757,7 +762,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.place)q.set('place',state.place);
     if(state.org)q.set('org',orgSlug(state.org));
     if(state.endorser)q.set('endorsedBy',state.endorser);
-    if(onlineMode())q.set('online',onlineMode());
+    if(onlineMode()||hasRegion())q.set('online',onlineMode()||'all');
     if(state.types.length)q.set('type',state.types.join(',').toLowerCase());
     if(state.view==='list')q.set('view','list');
     if(state.sort==='org')q.set('sort','org');
@@ -805,13 +810,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function renderPlaces(up){
     var tree=placeTree(up),key=JSON.stringify(tree);
     $('inc-online').checked=state.incOnline;
-    $('inc-online').disabled=state.place==='@online';
-    // With a place chosen, one switch becomes two: the parts of the list.
+    $('place-online').hidden=state.place==='@online'||!$('near-hits').hidden;
+    // They stand in the location list, so that all about where is in one place. With a place chosen, one switch becomes two.
     var region=hasRegion(),mode=onlineMode();
     $('inc-online').parentNode.hidden=region;
     [['inc-region','region'],['inc-world','worldwide']].forEach(function(s){
       $(s[0]).parentNode.hidden=!region;$(s[0]).checked=!mode||mode===s[1];
     });
+    $('inc-region').previousElementSibling.textContent=regionPart();
     if(key===state.placeKey){$('place').value=state.place;if(!$('place-sheet').hidden)listPlaces();return}
     state.placeKey=key;state.tree=tree;
     state.places=[{value:'',label:'All locations'},{value:'@online',label:'Online only'}];
@@ -990,8 +996,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   function typeText(){return state.types.join(', ')}
   function renderHead(){
-    $('where').textContent=placePillText();
-    $('place-btn').setAttribute('aria-label','Location: '+placePillText()+'. Choose a location');
+    $('where').textContent=placePillText()+(state.incOnline?'':', in person');
+    $('place-btn').setAttribute('aria-label','Location: '+$('where').textContent+'. Choose a location');
     var chips=$('chips');chips.replaceChildren();
     var add=function(text,clear){
       var b=el('button',null,text);b.type='button';b.setAttribute('aria-label','Remove filter: '+text);
@@ -1002,7 +1008,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(state.org)add('Run by '+(state.orgs.length?state.org:'…'),function(){filterOrg('')});
     if(state.endorser)add('Endorsed by '+(by?by.name:'…'),function(){state.endorser='';renderEndorsers();state.sel='';state.open='';render()});
     chips.hidden=!chips.children.length;
-    var n=(state.types.length?1:0)+(state.org?1:0)+(state.endorser?1:0)+(onlineMode()?1:0)+(state.sort==='org'?1:0);
+    var n=(state.types.length?1:0)+(state.org?1:0)+(state.endorser?1:0)+(state.sort==='org'?1:0);
     $('filters').textContent=n?'Filters ('+n+')':'Filters';
     $('by-org').checked=state.sort==='org';
     Array.prototype.forEach.call($('types').children,function(b){b.setAttribute('aria-pressed',String(state.types.indexOf(b.textContent)>=0))});
@@ -1106,7 +1112,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       b.addEventListener('click',h.pick);box.appendChild(b);
     });
     if(note)box.appendChild(el('p','hint',note));
-    box.hidden=!box.children.length;$('place-list').hidden=!box.hidden;
+    box.hidden=!box.children.length;$('place-list').hidden=!box.hidden;$('place-online').hidden=!box.hidden||state.place==='@online';
   }
   function fold(s){return s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()}
   // Countries first, then regions, states and cities, then places with events that the city list does not have.
@@ -1330,10 +1336,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   function filterOrg(name){state.org=name;$('missing').hidden=true;state.sel='';state.open='';render()}
 
+  function regionPart(){return placesIn(state.place).length>1?'Online, in these regions':'Online, in this region'}
   // With a place chosen the list has three parts. In one part alone, everything in person, the look of the rows says enough.
   function partsOf(events){
     if(!state.place||state.place==='@online')return [{label:'',events:events}];
-    var parts=['In person',placesIn(state.place).length>1?'Online, in these regions':'Online, in this region','Online, worldwide'].map(function(label,i){return {label:label,events:events.filter(function(e){return rank(e)===i})}})
+    var parts=['In person',regionPart(),'Online, worldwide'].map(function(label,i){return {label:label,events:events.filter(function(e){return rank(e)===i})}})
       .filter(function(p){return p.events.length});
     if(parts.length===1&&isHere(parts[0].events[0]))parts[0].label='';
     return parts;
@@ -1465,6 +1472,18 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       :mode==='month'?'Nothing '+(earlier.length?'more ':'')+'listed for '+monthLabel(state.y,state.m)+'.'
       :'No upcoming events match. Try another location or fewer filters.';
     s.hidden=!msg;s.textContent=msg;
+    // Nothing here, but the switch for online events worldwide is off and would bring some.
+    if(state.got&&!shown.length&&onlineMode()==='region'){
+      state.part='all';
+      var more=mode==='day'?state.events.some(function(e){return pass(e)&&e.start<=state.sel&&e.end>=state.sel})
+        :mode==='month'?inMonth(state.y,state.m).some(function(e){return e.end>=today||month.last<today}):up.some(function(e){return pass(e)});
+      state.part='region';
+      if(more){
+        var w=el('button','link','Show online events worldwide');w.type='button';
+        w.addEventListener('click',function(){setOnline('all');savePlace();render()});
+        s.append(' ',w);
+      }
+    }
     writeQuery();
 
     var eb=$('earlier-btn'),mb=$('more-btn');mb.hidden=true;
@@ -1589,12 +1608,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('endorser').addEventListener('change',function(e){state.endorser=e.target.value;$('missing').hidden=true;state.sel='';state.open='';render()});
   $('inc-online').addEventListener('change',function(e){
     setOnline(e.target.checked?'':'0');
-    if(!state.incOnline&&state.place==='@online')state.place='';
     savePlace();render();
   });
   ['inc-region','inc-world'].forEach(function(id){$(id).addEventListener('change',function(){
     var region=$('inc-region').checked,world=$('inc-world').checked;
-    setOnline(region&&world?'':region?'region':world?'worldwide':'0');
+    setOnline(region&&world?'all':region?'region':world?'worldwide':'0');
     savePlace();render();
   })});
 
