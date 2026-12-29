@@ -43,7 +43,7 @@ const REPEATS = ['2027-03-03', '2027-03-17', '2027-03-24', '2027-03-31', '2027-0
 const NEARBY = [['Potsdam', 'Potsdam Talk'], ['Oranienburg', 'Oranienburg Walk'], ['Leipzig', 'Leipzig Social']]
   .map(([city, title]) => event({ title, start: '2027-03-19', city, country: 'Germany' }));
 
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon', woff2: 'font/woff2' };
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const SHORT = new RegExp(`^${shortLinks.source.replace(':org', '').replace('{/}?', '/?')}$`);
 let broken = false; // makes the events fail to load, as when the database is down
@@ -88,7 +88,7 @@ const server = createServer(async (req, res) => {
   if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime(), Object.fromEntries(searchParams)));
   try {
     const file = pathname.slice(1);
-    if (!/^[a-z-]+\.(js|css|png|ico)$/.test(file)) throw new Error('not a file of the page');
+    if (!/^[a-z-]+\.(js|css|png|ico|woff2)$/.test(file)) throw new Error('not a file of the page');
     const body = await readFile(new URL(`../public/${file}`, import.meta.url));
     res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] }).end(body);
   } catch {
@@ -258,7 +258,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
     const names = async () => (await page.locator('#list .name, #list .part, #list .grp h3').allInnerTexts()).join('|');
     const is = async (want) => { const got = await names(); must(got === want, `the list is ${got} and not ${want}`); };
-    const marks = (day) => page.locator(`[data-day="${day}"] .dots i`).evaluateAll((all) => all.map((i) => i.className).join());
+    const marks = (day) => page.locator(`[data-day="${day}"] .dots i`).evaluateAll((all) => all.map((i) => i.className.split(" ")[0]).join());
     await open('/?place=c:Germany&online=0');
     await is('Berlin Reading Group|Two Day Summit|Courses and programs|Long Fellowship|Already under way|Running Residency');
     must(await marks('2027-03-11') === 'in' && await marks('2027-03-12') === 'in', 'a first day does not have the dot of an event in person');
