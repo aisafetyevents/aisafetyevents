@@ -61,6 +61,8 @@ test('an event that its organizer renamed gets the new title', () => {
   assert.deepEqual(set(now, { ...raw, byHand: true }), [], 'the row was checked by hand');
   assert.deepEqual(set(named('Tabling at the tent'), raw, stored(named('Outreach at the rally and tabling at the tent'))), [{ title: 'Tabling at the tent' }], 'a part is gone');
   assert.deepEqual(set(named('Monthly meeting'), raw, stored(named('Monthly meeting (DC group, Washington)'))), [], 'only the group and the city are missing');
+  const loss = { title: 'Superintelligent AI and Loss of Control', source: 'AI Safety Awareness Project' };
+  assert.deepEqual(set({ ...now, ...loss }, raw, { ...row, ...loss }), [], 'the same title, before a group whose name starts with AI');
   assert.deepEqual(set(named('Monthly meeting with a guest'), raw, stored(named('Monthly meeting'))), [], 'only longer');
   assert.deepEqual(set(now, raw, { ...row, title: `Cancelled: ${row.title}` }), [], 'a cancelled event stays so');
   assert.deepEqual(set({ ...now, title: `Cancelled: ${now.title}` }), [{ title: `Cancelled: ${row.title}` }]);
