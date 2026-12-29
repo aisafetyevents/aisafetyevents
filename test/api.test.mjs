@@ -6,7 +6,7 @@ import { buildCalendar, calendarName, feedQuery, parseFilters } from '../lib/cal
 import { eventProblems, freshProblems } from '../lib/live.js';
 import { listedEvents } from '../lib/listed.js';
 import { answer } from '../lib/pages.js';
-import { TYPES, typeName, typeOf } from '../lib/type.js';
+import { isProgram, TYPES, typeName, typeOf } from '../lib/type.js';
 
 const NOW = Date.parse('2027-03-10T17:00:00Z');
 const row = (e) => ({ id: `${e.start}-${e.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, end: e.start, duration: '', city: '', country: '', online: false, type: 'Meetup',
@@ -118,4 +118,20 @@ test('the live check finds an empty, broken or old list', () => {
   assert.deepEqual(freshProblems(new Date(NOW - 6 * 36e5).toISOString(), NOW), []);
   assert.match(freshProblems(new Date(NOW - 20 * 36e5).toISOString(), NOW)[0], /20 hours/);
   assert.equal(freshProblems(null, NOW).length, 1);
+});
+
+test('courses and long programs are told from events that people can simply go to, alike on the server and on the page', () => {
+  const html = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8');
+  const [long, program] = ['isLong', 'isProgram'].map((name) => html.match(new RegExp(`function ${name}\\(e\\)\\{.*\\}`))[0]);
+  const onPage = new Function(`${long}\n${program}\nreturn isProgram`)();
+  for (const [want, type, end, duration] of [
+    [true, 'Fellowship', '2027-03-26', ''], [true, 'Course', '2027-01-06', ''], [true, 'Competition', '2027-02-12', ''],
+    [true, 'Fellowship', '2027-01-04', '8 weeks'], [true, 'Other', '2027-01-04', '1 month'],
+    [false, 'Conference', '2027-01-11', ''], [false, 'Protest', '2027-01-05', ''], [false, 'Course', '2027-01-04', '1 day'],
+    [false, 'Workshop', '2027-01-04', '1 week'], [false, 'Talk', '2027-01-04', '90 minutes'],
+  ]) {
+    const e = { type, start: '2027-01-04', end, duration, span: (Date.parse(end) - Date.parse('2027-01-04')) / 864e5 };
+    assert.equal(isProgram(e), want, `${type} until ${end} ${duration}`);
+    assert.equal(onPage(e), want, `on the page: ${type} until ${end} ${duration}`);
+  }
 });

@@ -248,6 +248,32 @@ for (const phone of PHONES) for (const colorScheme of ['light', 'dark']) {
     await fits();
     await page.locator('[data-day="2027-03-16"]').tap();
   });
+  await step('ongoing events', async () => {
+    const at = { city: 'Berlin', country: 'Germany' };
+    const rows = [...ROWS, event({ ...at, title: 'Long Fellowship', type: 'Fellowship', start: '2027-03-11', end: '2027-05-20' }),
+      event({ ...at, title: 'Running Residency', type: 'Fellowship', start: '2027-02-01', end: '2027-04-20' }),
+      event({ ...at, title: 'Two Day Summit', type: 'Conference', start: '2027-03-23', end: '2027-03-24' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [] } }));
+    const names = async () => (await page.locator('#list .name, #list .part, #list .grp h3').allInnerTexts()).join('|');
+    const is = async (want) => { const got = await names(); must(got === want, `the list is ${got} and not ${want}`); };
+    const marks = (day) => page.locator(`[data-day="${day}"] .dots i`).evaluateAll((all) => all.map((i) => i.className).join());
+    await open('/?place=c:Germany&online=0');
+    await is('Berlin Reading Group|Two Day Summit|Courses and programs|Long Fellowship|Already under way|Running Residency');
+    must(await marks('2027-03-11') === 'in' && await marks('2027-03-12') === 'in', 'a first day does not have the dot of an event in person');
+    must(await marks('2027-03-23') === 'in' && await marks('2027-03-24') === 'going', 'the second day of an event looks like its first');
+    must(/Mar 11 to May 20/.test(await page.locator('.ev', { hasText: 'Long Fellowship' }).innerText()), 'a program does not show its dates');
+    must(await page.locator('.ev.going').count() === 1, 'not only what has begun is quiet');
+    await page.screenshot({ path: `${OUT}/${label}-ongoing.png`, fullPage: true });
+    await fits();
+    await page.locator('[data-day="2027-03-24"]').tap();
+    await is('Wednesday|Two Day Summit|Already under way|Running Residency|Long Fellowship');
+    must(await page.locator('.ev.going').count() === 3 && await page.locator('.ev.irl').count() === 0, 'an event is as loud on a later day as on its first');
+    await page.locator('[data-day="2027-03-11"]').tap();
+    await is('Thursday|Long Fellowship|Already under way|Running Residency');
+    must(await page.locator('.ev.irl').count() === 1, 'a program is not in blue on its first day');
+    await page.unroute('**/api/events');
+    await open('/?place=');
+  });
   await step('in person first', async () => {
     const rows = [...ROWS, event({ title: 'Morning Call', start: '2027-03-12', online: true, time: '08:00 ET', organizer: 'PauseAI Sverige' }),
       event({ title: 'Berlin Lunch Call', start: '2027-03-12', online: true, time: '09:00 ET', organizer: 'AI Safety Berlin' }),
