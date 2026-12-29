@@ -28,7 +28,7 @@ export default [
   { country: 'UK', act: 'Email', title: 'Email your MP', by: 'ControlAI', asks: 'Asks for a ban on “runaway machine intelligence”', url: 'https://act.controlai.org/actions/contact-your-representatives?country=uk' },
   { country: 'UK', act: 'Email', title: 'Email your MP', by: 'PauseAI UK', asks: 'Asks for support for the Artificial Superintelligence Bill', url: 'https://pauseai.uk/campaigns/support-sobel-bill' },
 
-  { country: '', act: 'Email', title: 'Write an email to a politician', by: 'PauseAI', asks: 'Asks for a pause on the most advanced AI. You find the address yourself', url: 'https://pauseai.info/email-builder' },
+  { country: '', act: 'Email', title: 'Write an email to a politician', by: 'PauseAI Global', asks: 'Asks for a pause on the most advanced AI. You find the address yourself', url: 'https://pauseai.info/email-builder' },
   { country: '', act: 'Sign', title: 'Sign the Statement on Superintelligence', by: 'Future of Life Institute', asks: 'Calls for no superintelligence until it is safe and the public wants it', url: 'https://superintelligence-statement.org/' },
-  { country: '', act: 'Sign', title: 'Sign the PauseAI statement', by: 'PauseAI', asks: 'Calls for a treaty to pause training of the most powerful AI. Your name is public unless you choose otherwise', url: 'https://pauseai.info/statement' },
+  { country: '', act: 'Sign', title: 'Sign the PauseAI statement', by: 'PauseAI Global', asks: 'Calls for a treaty to pause training of the most powerful AI. Your name is public unless you choose otherwise', url: 'https://pauseai.info/statement' },
 ];

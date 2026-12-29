@@ -82,6 +82,8 @@ With the repository variable `READ_WITH_MODEL` set to `yes`, a paid model (`ANTH
 
 To add an organization or change what it endorses, edit `orgs.js` and open a pull request. A new link also goes into the first redirect in `vercel.json`, in capitals and small letters like the others; `npm test` fails until it is there. An organization can endorse everything another one runs (`endorsesOrgs`), leave out single events (`exclude`) and add single events from anyone (`include`).
 
+PauseAI is two organizations here: PauseAI US (`/pauseai-us`), and PauseAI Global (`/pauseai`) with the groups of all other countries. `pauseOrg` in `lib/org.js` decides by the place in the group's name, then by the event's place, the chapter in its title and the calendar it came from. In the API, `organizer=PauseAI` finds both.
+
 Events posted through the public form are not endorsed automatically, because anyone can type any organizer there. Add the event's id to `include` once the organization confirms it.
 
 ## Submitting events and calendars

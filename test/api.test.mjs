@@ -56,6 +56,9 @@ test('each parameter filters, in the spellings people use', () => {
   assert.equal(titles({ city: 'berlin' }), 'Berlin Talk');
   assert.equal(titles({ city: 'nyc', from: '2027-02-20' }), 'Over');
   assert.equal(titles({ organizer: 'pauseai uk' }), 'Late Call');
+  const both = listedEvents([row({ title: 'Tokyo', start: '2027-03-12', city: 'Tokyo', country: 'Japan', organizer: 'PauseAI' }), row({ title: 'Texas', start: '2027-03-13', city: 'Houston', country: 'USA', organizer: 'PauseAI' })]);
+  const by = (organizer) => eventsAnswer({ organizer }, both, null, NOW).body.events.map((e) => e.title).join('|');
+  assert.deepEqual([by('PauseAI'), by('PauseAI Global'), by('PauseAI US')], ['Tokyo|Texas', 'Tokyo', 'Texas'], 'the name from before the split finds both');
   assert.equal(titles({ from: '2027-03-11', to: '2027-03-12' }), 'Big Conference|Berlin Talk');
 });
 
