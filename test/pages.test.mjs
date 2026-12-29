@@ -284,7 +284,7 @@ test('an organizer has a page with its events, its feed and its place in the dat
 });
 
 test('the calendar and the feed understand the address an organizer page gives them', () => {
-  for (const name of ['PauseAI', 'AI Safety Montréal', 'Lisbon AI Safety Hub – LAISH', 'NYC AI Governance & Safety']) {
+  for (const name of ['PauseAI Global', 'PauseAI US', 'AI Safety Montréal', 'Lisbon AI Safety Hub – LAISH', 'NYC AI Governance & Safety']) {
     const events = [group(name, 'One'), group(name, 'Two')];
     const { body } = get({ org: decodeURIComponent(orgPath(name).slice(4)) }, events);
     const org = new URLSearchParams(body.match(/class="go" href="\/\?([^"]+)"/)[1].replace(/&amp;/g, '&')).get('org');
@@ -313,7 +313,7 @@ test('only organizers with two upcoming events are in the sitemap, and posts and
 
 test('the preview of a shared view says what it shows, with known names only', () => {
   const stair = make({ title: 'March', start: '2027-03-14', city: 'London', country: 'UK', org: 'Stop The AI Race', endorsedBy: ['stair'] });
-  const ny = make({ title: 'Social "one"', start: '2027-03-15', city: 'New York', state: 'New York', country: 'USA', org: 'PauseAI', at: [[40.71, -74.01]] });
+  const ny = make({ title: 'Social "one"', start: '2027-03-15', city: 'New York', state: 'New York', country: 'USA', org: 'PauseAI US', at: [[40.71, -74.01]] });
   const events = [...EVENTS, stair, ny, make({ title: 'Cancelled: Dinner', start: '2027-03-11', city: 'Berlin', country: 'Germany' })];
   const said = (query) => ['title', 'description'].map((k) => homePage(events, NOW, query).match(new RegExp(`og:${k}" content="([^"]*)"`))[1]);
   const plain = said({});
@@ -322,7 +322,7 @@ test('the preview of a shared view says what it shows, with known names only', (
   for (const [query, title] of [
     [{ place: 'c:UK' }, 'AI safety events in the UK'], [{ place: 's:USA|New York' }, 'AI safety events in New York State, USA'],
     [{ place: 'n:40.71,-74.01,80|New York, NY, USA' }, 'AI safety events near New York, NY, USA'], [{ place: '@online' }, 'AI safety events online'],
-    [{ endorsedBy: 'STAIR' }, 'AI safety events endorsed by Stop The AI Race'], [{ org: 'pauseai', place: 'c:USA' }, 'PauseAI events in the USA'],
+    [{ endorsedBy: 'STAIR' }, 'AI safety events endorsed by Stop The AI Race'], [{ org: 'pauseai-us', place: 'c:USA' }, 'PauseAI US events in the USA'],
     [{ org: 'ai-safety-berlin' }, 'AI Safety Berlin events'],
     [{ place: 'c:UK;p:Germany|Berlin' }, 'AI safety events in the UK and Berlin'], [{ place: 'c:UK;n:40.71,-74.01,80|New York, NY, USA' }, 'AI safety events in or near the UK and New York'],
   ]) assert.equal(said(query)[0], title);
@@ -331,7 +331,7 @@ test('the preview of a shared view says what it shows, with known names only', (
   for (const query of [{ place: 'c:Buy now' }, { place: 'c:UK;c:Buy now' }, { place: 'p:Germany|Buy now' }, { place: 'n:52.5,13.4,80|Buy now' }, { org: 'Buy now' }, { org: 'other' }, { endorsedBy: 'buy-now' }, { place: ['c:UK', 'x'] }, { view: 'list' }, { place: 'x' }]) {
     assert.deepEqual(said(query), plain, JSON.stringify(query));
   }
-  assert.equal(said({ place: 'c:Buy now', org: 'pauseai' })[0], 'PauseAI events');
+  assert.equal(said({ place: 'c:Buy now', org: 'pauseai' })[0], 'PauseAI Global events');
 });
 
 test('search engines learn the address of the homepage from a header, and phones find no other address to share', async () => {

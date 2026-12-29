@@ -17,7 +17,8 @@
 // Only add an endorsement the organization itself asked for.
 export default [
   { slug: 'stair', name: 'Stop The AI Race', short: 'STAIR', hue: 310 },
-  { slug: 'pauseai', name: 'PauseAI', hue: 350 },
+  { slug: 'pauseai', name: 'PauseAI Global', hue: 350 },
+  { slug: 'pauseai-us', name: 'PauseAI US', hue: 205 },
   { slug: 'controlai', name: 'ControlAI', hue: 150 },
   { slug: 'firebell', name: 'Firebell', hue: 55 },
   { slug: 'stop-ai', name: 'Stop AI', hue: 25 },

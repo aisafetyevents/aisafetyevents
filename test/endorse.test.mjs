@@ -26,14 +26,14 @@ test('every entry in orgs.js is complete and refers to things that exist', () =>
 });
 
 test('an org endorses the events it runs, chapters included', () => {
-  const orgs = [org('pauseai', 'PauseAI', { exclude: ['not-ours'] }), org('stair', 'Stop The AI Race')];
+  const orgs = [org('pauseai', 'PauseAI Global', { exclude: ['not-ours'] }), org('stair', 'Stop The AI Race')];
   assert.deepEqual(endorsers(event('x', 'PauseAI UK'), orgs), ['pauseai']);
   assert.deepEqual(endorsers(event('y', 'Someone else'), orgs), []);
   assert.deepEqual(endorsers(event('not-ours', 'Critics of PauseAI'), orgs), [], 'exclude corrects a wrong guess');
 });
 
 test('an org can endorse another org, except for single events', () => {
-  const orgs = [org('stair', 'Stop The AI Race', { endorsesOrgs: ['pauseai'], exclude: ['skip'] }), org('pauseai', 'PauseAI')];
+  const orgs = [org('stair', 'Stop The AI Race', { endorsesOrgs: ['pauseai'], exclude: ['skip'] }), org('pauseai', 'PauseAI Global')];
   assert.deepEqual(endorsers(event('a', 'PauseAI'), orgs), ['stair', 'pauseai']);
   assert.deepEqual(endorsers(event('skip', 'PauseAI'), orgs), ['pauseai']);
   assert.deepEqual(endorsers(event('b', 'Stop The AI Race'), orgs), ['stair'], 'endorsement is one-way');
@@ -52,7 +52,7 @@ test('endorsement does not cascade', () => {
 });
 
 test('a publicly posted event is not endorsed on the strength of its organizer field', () => {
-  const orgs = [org('stair', 'Stop The AI Race', { endorsesOrgs: ['pauseai'] }), org('pauseai', 'PauseAI', { include: ['checked'] })];
+  const orgs = [org('stair', 'Stop The AI Race', { endorsesOrgs: ['pauseai'] }), org('pauseai', 'PauseAI Global', { include: ['checked'] })];
   assert.deepEqual(endorsers(event('spoof', 'PauseAI', 'post'), orgs), []);
   assert.deepEqual(endorsers(event('checked', 'PauseAI', 'post'), orgs), ['pauseai']);
 });
