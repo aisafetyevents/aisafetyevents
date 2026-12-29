@@ -90,7 +90,7 @@ Events posted through the public form are not endorsed automatically, because an
 
 ## Calendar subscriptions
 
-Subscribe on the calendar adds a live feed for the location and filters currently on the page. The email box only looks at the part after the @ to open the right calendar app. The site does not store the address or send email. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too: with `online=region` only those of groups in Germany, with `online=worldwide` only the others. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.
+Subscribe on the calendar adds a live feed for the location and filters currently on the page. The email box only looks at the part after the @ to open the right calendar app. The site does not store the address or send email. `/api/events.ics` is every published event. `/api/events.ics?place=c:Germany` is Germany and, unless `online=0` is set, online events too: with `online=region` only those of groups in Germany, with `online=worldwide` only the others. The page itself starts with `online=region` when a location is chosen, and writes `online=all` in its address when both are on. Calendar apps refresh the feed on their own schedule, so a newly posted event shows up without downloading the file again.
 
 ## Tests
 
