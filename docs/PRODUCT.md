@@ -9,6 +9,7 @@
 The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That text decides; this is the idea behind it.
 
 - Yes: technical safety, alignment, governance and policy, existential risk, and advocacy about those risks. Small counts: a reading group, a student club, a flyering afternoon or a protest is as welcome as a conference.
+- Yes, too: related public events and protests about AI, such as one against AI data centers (Michael, 29 December 2026).
 - No: general AI meetups, product and marketing events, compliance webinars, and classes on using AI tools safely.
 - In doubt, an event of an AI safety group is listed. An event from a general list, such as LessWrong or a list of AI conferences, needs a clear link to AI safety.
 - The site takes no side between the groups it lists.

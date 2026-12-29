@@ -1,4 +1,8 @@
 { "read": {
+  "22c00cb82c": {"day": "2027-01-11", "format": "hybrid", "city": "London", "country": "UK", "type": "Talk"},
+  "21c7dee2f2": {"day": "2027-01-14", "skip": "tech companies and warfare, its page does not speak of AI"},
+  "2398f584d9": {"day": "2027-03-22", "format": "hybrid", "city": "Austin", "country": "USA", "type": "Conference"},
+  "13ff7d3ab3": {"day": "2027-05-21", "skip": "machine consciousness research, not AI safety, and the first day is only for invited guests"},
   "e095462237": {"day": "2027-01-14", "format": "in person", "city": "Washington", "country": "USA", "type": "Meetup"},
   "988313a86a": {"day": "2027-02-20", "skip": "friendship with chatbots, not AI safety"},
   "bf183f42ed": {"day": "2026-12-30", "skip": "a deadline for applications"},

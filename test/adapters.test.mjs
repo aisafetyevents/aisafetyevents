@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockedPage, catalogFeed, entriesFeed, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, refusal, structuredFeed } from '../pipeline/adapters.mjs';
+import { blockedPage, boardFeed, catalogFeed, entriesFeed, feedAddress, forumFeed, forumQuery, isoTime, lumaCalendarId, refusal, structuredFeed, trackerFeed } from '../pipeline/adapters.mjs';
+import { readFeed } from '../pipeline/plain.mjs';
 import { extract, icsFeed, textParts, renderedPage, setRetryDelay } from '../pipeline/extract.mjs';
 import { normalize } from '../lib/normalize.js';
 
@@ -151,6 +152,46 @@ test('the list behind pauseai.info/events gives every country, each event in its
   assert.equal(read.find((r) => r.title === 'Party').url, 'https://lu.ma/pauseai-achieved');
   const [day] = read.find((r) => r.title === 'All day').times;
   assert.deepEqual([day.start, day.lastDay], [{ day: '2027-02-27' }, '2027-02-27'], 'it ends at midnight, not on the next day');
+});
+
+test("the 80,000 Hours list gives the organizer's page and local time, but no moment that could move an event", () => {
+  const row = { url: 'https://luma.com/tgjum4xt', category: 'Talk / panel', problem_areas: ['AI safety & policy'], start_date: '2027-01-12', end_date: '2027-01-12', starts_at: '2027-01-12T19:00+01:00', time_zones: ['Europe/Berlin'], locations: ['Berlin, Germany'], online: false, organisations: [{ name: 'PauseAI' }] };
+  const content = boardFeed(JSON.stringify({ events: [
+    { ...row, name: 'Talk, Pause Is All You Need' },
+    { ...row, name: 'Residency on AI risk', url: 'https://example.org/r', end_date: '2027-01-15' },
+    { ...row, name: 'Canada AI Safety Meetup', url: 'https://luma.com/ehxg74ha', locations: ['Remote, Canada'], online: true },
+    { ...row, name: 'Effective Altruism Meetup', problem_areas: ['Building effective altruism'] },
+    { ...row, name: 'Over', start_date: '2026-11-01', end_date: '2026-11-01' },
+  ] }), { today });
+  const events = readFeed({ name: '80,000 Hours events', kind: 'board' }, content.refs, { today });
+  assert.deepEqual(events.map((e) => [e.title, e.start, e.end, e.time, e.format, e.city, e.organizer, e.type]), [
+    ['Pause Is All You Need', '2027-01-12', '2027-01-12', '19:00 CET', 'in person', 'Berlin', 'PauseAI', 'Talk'],
+    ['Residency on AI risk', '2027-01-12', '2027-01-15', '', 'in person', 'Berlin', 'PauseAI', 'Talk'],
+    ['Canada AI Safety Meetup', '2027-01-12', '2027-01-12', '19:00 CET', 'online', '', 'PauseAI', 'Talk'],
+  ]);
+  assert.ok(events.every((e) => !e.utcDay), 'an exact time would let the list move a row');
+  assert.throws(() => boardFeed('{"error":"gone"}'), /not a list/);
+});
+
+test('the AI Protest Tracker is read protest by protest, and an entry with a warning is asked about', () => {
+  const li = (date, time, where, details) => `<li class="protest" id="p"><div class="when"><span class="date">${date}</span>${time && `<span class="time">${time}</span>`}<span class="org">PauseAI</span></div>
+<div class="what"><h3><a href="https://example.org/r" rel="nofollow">Visit &amp; march</a></h3><p class="where">${where}</p><p class="details">${details}</p></div></li>`;
+  const page = (...items) => `<ul class="protests">${items.join('')}</ul>`;
+  const read = (html) => readFeed({ name: 'AI Protest Tracker', kind: 'tracker', all: true }, trackerFeed(html, { today }).refs, { today });
+  const events = read(page(
+    li('Mon, Jan 4, 2027', '11:00 AM', 'Washington, D.C., District of Columbia, United States', 'Don&#39;t miss it'),
+    li('Sat, Feb 6, 2027', '', 'Gothenburg, Sweden', 'Time not announced yet'),
+    li('Sat, Apr 10, 2027', '12:30 PM', 'London, United Kingdom', '⚠️ The listing for this event is gone. ⚠️'),
+  ));
+  assert.deepEqual(events.map((e) => [e.title, e.start, e.end, e.time, e.city, e.format, e.type, e.organizer, Boolean(e.unsure)]), [
+    ['Visit & march', '2027-01-04', '2027-01-04', '11:00 ET', 'Washington, DC', 'in person', 'Protest', 'PauseAI', false],
+    ['Visit & march', '2027-02-06', '2027-02-06', '', 'Göteborg', 'in person', 'Protest', 'PauseAI', false],
+    ['Visit & march', '2027-04-10', '2027-04-10', '12:30 UK time', 'London', 'in person', 'Protest', 'PauseAI', true],
+  ]);
+  assert.ok(events.every((e) => !e.utcDay));
+  assert.match(trackerFeed(page(li('Soon', '', 'Oslo, Norway', '')), { today }).problems[0], /1 protests not read/);
+  assert.deepEqual(read(page()), [], 'no protest ahead is no fault');
+  assert.throws(() => trackerFeed('<p>Moved</p>'), /no list of protests/);
 });
 
 test("AISafety.com's list is read in full, and an entry without a day is named", async () => {

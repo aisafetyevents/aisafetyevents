@@ -1,6 +1,7 @@
 // Readers for sites that need more than a page or a feed address: finding the feed behind a Luma, Meetup or Google
 // Calendar address, the LessWrong and EA Forum APIs, and the event data many pages carry for search engines (JSON-LD).
-import { validZone } from '../lib/time.js';
+import { placeIn, zoneAt } from '../lib/geo.js';
+import { localTimes, momentOf, validZone } from '../lib/time.js';
 
 // A check for bots loads without an error, and the pipeline would then read "no events" from it. It is not worked
 // around: the source is reported, so that someone can find another address or ask the site.
@@ -58,7 +59,7 @@ function feedOf(header, events, { today, tz = '', home = '', note }) {
     const show = (t) => (!t ? '' : t.clock ? `${t.day} ${t.clock} (local time)` : t.day || new Date(t.ms).toISOString().slice(0, 16).replace('T', ' ') + ' (UTC)');
     lines.push([`REF: ${ref}`, `EVENT: ${clean(e.title, 200)}`, `START: ${show(e.start)}`, `END: ${show(e.end)}`, `LOCATION: ${clean(e.location, 200)}`,
       `FORMAT: ${e.format || ''}`, `HOST: ${clean(e.host, 100)}`, `URL: ${e.url}`, `ABOUT: ${clean(e.about, 300)}`].join(' | '));
-    refs.set(ref, { title: e.title, text: e.about, location: e.location, host: e.host, type: e.type, applyBy: e.applyBy, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: e.start.tz || tz, homeTz: home, format: e.format });
+    refs.set(ref, { title: e.title, text: e.about, location: e.location, host: e.host, type: e.type, time: e.time, caution: e.caution, applyBy: e.applyBy, times: [{ start: e.start, end: e.end, lastDay, cancelled: Boolean(e.cancelled) }], url: e.url, idUrl: '', knownTz: e.start.tz || tz, homeTz: home, format: e.format });
   }
   return { header, lines, refs, problems: [], note: note || `${events.length} events, ${lines.length} upcoming` };
 }
@@ -113,6 +114,67 @@ export function catalogFeed(body, { home = '', today = utcToday() } = {}) {
     about: `TYPE: ${word(x.type)}. APPLY BY: ${String(x.applicationsClose || '').slice(0, 10)}. ${word(x.description)}`,
   })), { today, home });
   return { ...content, undated, note: `${content.note}${named.length > dated.length ? `, ${named.length - dated.length} without a day` : ''}` };
+}
+
+// The event list of 80,000 Hours (https://jobs.80000hours.org/collections/events), which people there keep. It gives the
+// organizer's own page for each event. What it has under effective altruism or biosecurity alone is left out.
+// It is a copy, so its times are given as words (time) and not as moments: only an organizer's calendar moves an event.
+export const COPIES = ['catalog', 'board', 'tracker']; // lists by others: they copy a date, so they never decide one
+const BOARD_TYPE = { talk: 'Talk', conference: 'Conference', workshop: 'Workshop', hackathon: 'Hackathon', advocacy: 'Action' };
+export function boardFeed(body, { home = '', today = utcToday() } = {}) {
+  let rows;
+  try { ({ events: rows } = JSON.parse(body)); } catch { /* not JSON */ }
+  if (!Array.isArray(rows)) throw new Error('The answer is not a list of events');
+  const events = rows.filter((x) => x?.name && isoTime(x.start_date)?.day && [].concat(x.problem_areas || []).some((a) => /\bAI\b/.test(a)));
+  const content = feedOf('LISTED EVENTS:', events.map((x) => {
+    const places = [].concat(x.locations || []).filter((p) => !/^remote\b/i.test(p));
+    const zones = [].concat(x.time_zones || []).map(validZone).filter(Boolean);
+    const at = isoTime(x.starts_at);
+    const oneDay = !x.end_date || x.end_date === x.start_date;
+    const local = oneDay && zones.length === 1 && at?.ms && localTimes(at.ms, NaN, zones[0]);
+    return {
+      // "Talk, Pause Is All You Need": the first word is the list's, not the organizer's.
+      title: clean(x.name, 200).replace(/^(social|meetup|talk|panel|workshop|conference|discussion|seminar|protest), /i, ''),
+      start: { day: x.start_date }, end: isoTime(x.end_date) && { day: x.end_date },
+      time: local && local.start === x.start_date ? local.time : '',
+      location: places.join('; '), format: x.online ? (places.length ? 'hybrid' : 'online') : 'in person',
+      host: [].concat(x.organisations || []).map((o) => o?.name).filter(Boolean).join(', '),
+      type: BOARD_TYPE[String(x.category || '').toLowerCase().split(' / ')[0]] || '',
+      applyBy: String(x.application_deadline || '').slice(0, 10), url: String(x.url || '').replace(/^http:/, 'https:'), about: x.description,
+    };
+  }), { today, home });
+  return { ...content, note: `${content.note}, ${rows.length - events.length} not about AI` };
+}
+
+// The AI Protest Tracker (https://ai-protests.com), which people keep by hand: one <li class="protest"> for each protest.
+// A warning on an entry (two dates, the organizer's page is gone) leaves the protest to Claude.
+export function trackerFeed(html, { home = '', today = utcToday() } = {}) {
+  if (blockedPage(html)) throw new Error('The site showed a browser check instead of the page');
+  if (!/class="protests"/.test(html)) throw new Error('The page has no list of protests any more');
+  const text = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const items = String(html).split(/<li class="protest\b/).slice(1).map((x) => x.split('</li>')[0]);
+  const unread = [];
+  const events = items.flatMap((item) => {
+    const part = (name) => text(item.match(new RegExp(`class="${name}">([\\s\\S]*?)</(?:span|p)>`))?.[1]);
+    const [, url, title] = item.match(/<h3><a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/) || [];
+    const at = Date.parse(`${part('date')} UTC`);
+    if (!title || !/\b20\d\d$/.test(part('date')) || Number.isNaN(at)) { unread.push(text(item).slice(0, 80)); return []; }
+    const day = new Date(at).toISOString().slice(0, 10);
+    const [, h, m, half] = part('time').match(/^(\d{1,2}):(\d\d) ([AP])M$/) || [];
+    const place = placeIn(part('where'));
+    const tz = place && zoneAt(place);
+    const clock = h && `${String((h % 12) + (half === 'P' ? 12 : 0)).padStart(2, '0')}:${m}`;
+    const about = part('details');
+    return [{
+      title: text(title), url: text(url), start: { day }, end: null, location: part('where'), format: 'in person', host: part('org'), type: 'Protest', about,
+      time: clock && tz ? localTimes(momentOf(day, clock, tz), NaN, tz).time : '',
+      caution: /⚠/.test(about) ? 'the list has a warning about it: is it on, and on which day?' : '',
+    }];
+  });
+  const content = feedOf('PROTESTS:', events, { today, home });
+  if (unread.length) content.problems.push(`${unread.length} protests not read, starting with: ${unread[0]}`);
+  return content;
 }
 
 // LessWrong and the EA Forum run related software with a public GraphQL API. Their event pages load a few events at a

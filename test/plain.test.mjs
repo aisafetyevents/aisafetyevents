@@ -179,3 +179,10 @@ test('the dates of a series share a description, unless one has a text of its ow
   const texts = new Map([[rows[2], 'This time a guest speaks about interpretability, and we read nothing at all beforehand.']]);
   assert.deepEqual(rows.slice(1).map((x) => seriesAbout(x, rows, texts)), ['We read papers together.', '', '', '']);
 });
+
+test('a protest about AI or its data centers belongs here, also from a general list', () => {
+  const list = { name: 'Indybay calendar', strict: true };
+  for (const title of ['Protest to Ban All Data Center Construction', 'Rally against AI layoffs']) assert.deepEqual(aboutSafety({ title, text: '' }, list), { relevant: true }, title);
+  assert.equal(aboutSafety({ title: 'Rally for higher wages', text: '' }, list).relevant, false);
+  assert.ok(aboutSafety({ title: 'Data center investor day', text: '' }, list).relevant === false);
+});
