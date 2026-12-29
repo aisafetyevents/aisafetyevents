@@ -219,8 +219,11 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 /* A later day of an event that began before: a short grey line, not a dot. */
 .dots .going{width:7px;height:2px;border:0;border-radius:1px;background:var(--muted)}
 .past .dots{opacity:.6}
-.legend{display:flex;align-items:center;gap:1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
+.legend .dots{height:auto;margin:0}
+.legend .dots .in,.legend .dots .past{width:1.1rem;height:.7rem;border-radius:3px}
+.legend .dots .past{border:0;background:var(--muted);opacity:.45}
 
 /* Its rows follow the width of the schedule and not that of the window. */
 .agenda{container-type:inline-size}
@@ -427,8 +430,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .past .chip.in{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--ink)}
   .legend{min-height:var(--h);margin:0}
   .legend .dots{height:auto;margin:0}
-  .legend .dots i:not(.going){width:7px;height:7px}
-  .legend .dots .in{width:1.1rem;height:.7rem;border-radius:3px}
+  .legend .dots i:not(.going,.in,.past){width:7px;height:7px}
+  .legend .dots .in,.legend .dots .past{width:1.1rem;height:.7rem;border-radius:3px}
 }
 @media (min-width:1100px) and (hover:hover){
   .chip:hover{background:var(--fill)}
@@ -488,7 +491,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <span class="dots-key"><span class="dots"><i class="in"></i></span>In person</span>
         <span class="dots-key"><span class="dots"><i></i></span>Online</span>
         <span class="dots-key"><span class="dots"><i class="going"></i></span>Under way</span>
-        <span class="dots-key">Past</span>
+        <span class="dots-key"><span class="dots"><i class="past"></i></span>Faded = past</span>
       </div>
     </section>
 
@@ -713,7 +716,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function mix(a,b,t){var A=hexOf(a),B=hexOf(b);return toHex(A.map(function(c,i){return c+(B[i]-c)*t}))}
   function hsl(h,s,l){s/=100;l/=100;var a=s*Math.min(l,1-l);function f(n){var k=(n+h/30)%12;return l-a*Math.max(Math.min(k-3,9-k,1),-1)}return toHex([f(0),f(8),f(4)].map(function(x){return x*255}))}
   function fallbackColor(name){var h=0,s=String(name||'Other');for(var i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return hsl(h%360,42,38)}
-  function knownColor(name){var o=state.orgs.filter(function(x){return x.name===name})[0];return o&&o.color||''}
+  function knownColor(name){
+    var o=state.orgs.filter(function(x){return x.name===name})[0];
+    if(o&&o.color)return o.color;
+    var c=String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+    if(c.indexOf('pauseai')>=0||c.indexOf('pauseia')===0){o=state.orgs.filter(function(x){return x.name==='PauseAI Global'||x.name==='PauseAI US'})[0];return o&&o.color||'#ff9416'}
+    return '';
+  }
   function sourceColor(name){return knownColor(name)||fallbackColor(name)}
   function pair(fill,ink){var white=contrast(fill,'#ffffff'),dark=contrast(fill,ink);if(white>=4.5&&white>=dark)return {fill:fill,on:'#ffffff'};if(dark>=4.5)return {fill:fill,on:ink};return null}
   function paint(name){

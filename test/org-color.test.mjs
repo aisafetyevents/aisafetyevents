@@ -14,6 +14,14 @@ test('a known organization keeps its brand color as the source, and every fill c
   }
 });
 
+test('PauseAI chapters share the PauseAI color', () => {
+  for (const name of ['PauseAI UK', 'PauseAI Sverige', 'PauseAI Danmark (Søren Elverlin)', 'PauseAI Australia', 'PauseAI CZ Brno']) {
+    assert.equal(sourceColor(name), sourceColor('PauseAI Global'), name);
+    assert.equal(knownColor(name), '#ff9416', name);
+  }
+  assert.notEqual(sourceColor('People for a Pause'), sourceColor('PauseAI Global'));
+});
+
 test('an unknown organization gets the same fallback every time, and a readable fill', () => {
   assert.equal(fallbackColor('AI Safety Berlin'), fallbackColor('AI Safety Berlin'));
   assert.notEqual(fallbackColor('AI Safety Berlin'), fallbackColor('PauseAI Global'));
@@ -30,4 +38,6 @@ test('the homepage uses the same fallback and contrast rule as lib/org-color.js'
   assert.match(home, /function fallbackColor\(/);
   assert.match(home, /function paint\(/);
   assert.match(home, /h\*33\+s\.charCodeAt/);
+  assert.match(home, /Faded = past/);
+  assert.match(home, /indexOf\('pauseai'\)/);
 });
