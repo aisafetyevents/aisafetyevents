@@ -142,11 +142,28 @@ test('an address that does not exist answers 404', () => {
 
 test('the icons are images of the size they say', () => {
   const file = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url));
-  for (const [f, size] of [['apple-touch-icon.png', 180], ['logo.png', 512]]) assert.deepEqual([file(f).readUInt32BE(16), file(f).readUInt32BE(20)], [size, size], f);
+  for (const [f, size] of [['favicon-48.png', 48], ['apple-touch-icon.png', 180], ['icon-192.png', 192], ['icon-512.png', 512], ['logo.png', 512]]) {
+    const png = file(f);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], f);
+    assert.equal(png[25], 2, `${f} is RGB with no transparency`);
+  }
   const ico = file('favicon.ico');
-  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i]);
-  assert.ok(ico.readUInt16LE(2) === 1 && sizes.includes(48));
-  for (const body of [homePage(EVENTS, NOW), get({ event: berlin.id }).body]) assert.ok(body.includes('href="/favicon.ico"') && body.includes('href="/apple-touch-icon.png"'));
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i] || 256);
+  assert.ok(ico.readUInt16LE(2) === 1 && [16, 32, 48].every((s) => sizes.includes(s)));
+  const svg = file('favicon.svg').toString();
+  assert.ok(svg.includes('viewBox="0 0 48 48"') && svg.includes('#1a73e8'));
+  const manifest = JSON.parse(file('site.webmanifest'));
+  assert.equal(manifest.name, 'AI Safety Events');
+  assert.deepEqual(manifest.icons.map((i) => i.src), ['/icon-192.png', '/icon-512.png']);
+  const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
+  assert.ok(robots.includes('Allow: /') && !/Disallow: \/(favicon|icon-|apple-touch|site\.webmanifest|logo\.png)/.test(robots));
+  const home = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8');
+  assert.ok(home.includes('viewBox="0 0 24 24"') && home.includes('r="3.75"') && !home.includes('M18.00 26.85'));
+  assert.ok(!svg.includes('M18.00 26.85') && svg.includes('r="3.75"'));
+  const links = ['href="/favicon.ico"', 'href="/favicon-48.png"', 'href="/icon-192.png"', 'href="/favicon.svg"', 'href="/apple-touch-icon.png"', 'href="/site.webmanifest"'];
+  for (const body of [homePage(EVENTS, NOW), get({ event: berlin.id }).body, home]) {
+    for (const link of links) assert.ok(body.includes(link), link);
+  }
 });
 
 test('a cancelled event says so', () => {

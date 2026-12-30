@@ -27,6 +27,8 @@ test('a confirmation link asks before it changes anything', async () => {
   assert.equal(r.status, 200);
   assert.match(r.body, /Confirm email alerts/);
   assert.match(r.body, /method="post"/);
+  for (const link of ['href="/favicon.ico"', 'href="/favicon-48.png"', 'href="/favicon.svg"', 'href="/apple-touch-icon.png"', 'href="/site.webmanifest"']) assert.ok(r.body.includes(link), link);
+  assert.match(r.body, /<svg class="logo"/);
 });
 
 test('an old or forged confirmation link is refused', async () => {
