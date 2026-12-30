@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       events,
       offer: offeredPlaces(events), // regions and main cities for the location list
       placeNames: PLACE_NAMES,
-      orgs: ORGS.map(({ slug, name, short, hue, color }) => ({ slug, name, short, hue, color })),
+      orgs: ORGS.map(({ slug, name, short }) => ({ slug, name, short })),
     });
   } catch (err) {
     console.error('events failed:', err.message);

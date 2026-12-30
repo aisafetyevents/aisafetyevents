@@ -1,8 +1,8 @@
 /* For the pages written on the server (lib/pages.js). Colors and shapes are those of lib/home.html. */
 @font-face{font-family:"Google Sans";font-weight:400 700;font-display:swap;src:url(/google-sans.woff2) format("woff2");unicode-range:U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-304,U+308-30A,U+323,U+1EA0-1EA1,U+1EA4-1EAD,U+1EB8-1EB9,U+1EBE-1EC7,U+1ECC-1ECD,U+1ED0-1ED9,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Google Sans";font-weight:400 700;font-display:swap;src:url(/google-sans-ext.woff2) format("woff2");unicode-range:U+D,U+20,U+A0,U+100-130,U+132-148,U+14A-151,U+154-17E,U+181,U+186,U+18A,U+18F-190,U+192,U+198-199,U+1A0-1A1,U+1AF-1B0,U+1B3-1B4,U+1CD-1CE,U+1FA-1FF,U+218-21B,U+237,U+253-254,U+257,U+259,U+25B,U+2BC,U+2C7,U+2DD,U+300-301,U+303-304,U+308-309,U+323,U+1E44-1E45,U+1E62-1E63,U+1E80-1E85,U+1E9E,U+1EF2-1EF9,U+2020,U+20A3-20A4,U+20A9-20AB,U+20AD-20AE,U+20B1,U+20B4,U+20B8-20BA,U+20BD-20BE,U+20C1,U+2113}
-:root{--bg:#fff;--ink:#1f1f1f;--muted:#5f6368;--line:#dadce0;--fill:#f1f3f4;--blue:#1a73e8;--on-blue:#fff;--pick:#d2e3fc;--meet:#0b57d0;--act:#c5221f;--talk:#137a3a;--learn:#b85a00;--other:#5f6368;--on:#fff;color-scheme:light}
-:root[data-theme="dark"]{--bg:#131314;--ink:#e3e3e3;--muted:#a2a6aa;--line:#3c4043;--fill:#282a2c;--blue:#a8c7fa;--on-blue:#062e6f;--pick:#004a77;--meet:#8ab4f8;--act:#f28b82;--talk:#81c995;--learn:#fcad70;--other:#bdc1c6;--on:#1f1f1f;color-scheme:dark}
+:root{--bg:#fff;--ink:#1f1f1f;--muted:#5f6368;--line:#dadce0;--fill:#f1f3f4;--blue:#1a73e8;--on-blue:#fff;--pick:#d2e3fc;color-scheme:light}
+:root[data-theme="dark"]{--bg:#131314;--ink:#e3e3e3;--muted:#a2a6aa;--line:#3c4043;--fill:#282a2c;--blue:#a8c7fa;--on-blue:#062e6f;--pick:#004a77;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -46,12 +46,11 @@ dt{color:var(--muted)}
 li+li{border-top:1px solid var(--line)}
 li a{display:block;padding:.75rem 0;color:var(--ink)}
 li b{display:block;font-weight:400}
-/* Events as in the schedule of the homepage: white rows, a solid blue dot in person and online. */
-.k-meet{--c:var(--meet)}.k-act{--c:var(--act)}.k-talk{--c:var(--talk)}.k-learn{--c:var(--learn)}.k-other{--c:var(--other)}
+/* Events as in the schedule of the homepage: white rows, a filled blue dot in person and a blue ring online. */
 .evs{border-width:1px 0 0;padding-top:.35rem}
 .evs li{border:0;border-radius:8px}
 .evs li a{position:relative;padding:.625rem .75rem .625rem calc(1.45rem + 10px);border-radius:8px}
-.evs li a::before{content:"";position:absolute;left:.75rem;top:1.05rem;box-sizing:border-box;width:10px;height:10px;border:0;background:var(--blue);border-radius:50%}
+.evs li a::before{content:"";position:absolute;left:.75rem;top:1.05rem;box-sizing:border-box;width:10px;height:10px;border:1.5px solid var(--blue);background:transparent;border-radius:50%}
 .evs .going a::before{top:1.3rem;height:2px;border:0;border-radius:1px;background:var(--muted)}
 .evs .irl a::before{border:0;background:var(--blue)}
 .irl{background:transparent}

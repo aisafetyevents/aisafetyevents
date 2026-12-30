@@ -33,11 +33,9 @@ test('an unknown organization gets the same fallback every time, and a readable 
   }
 });
 
-test('the homepage uses the same fallback and contrast rule as lib/org-color.js', () => {
+test('the homepage does not paint an event with an organizer color', () => {
   const home = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8');
-  assert.match(home, /function fallbackColor\(/);
-  assert.match(home, /function paint\(/);
-  assert.match(home, /h\*33\+s\.charCodeAt/);
+  assert.doesNotMatch(home, /function fallbackColor\(/);
+  assert.doesNotMatch(home, /function paint\(/);
   assert.match(home, /Faded = past/);
-  assert.match(home, /indexOf\('pauseai'\)/);
 });
