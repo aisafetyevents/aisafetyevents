@@ -768,6 +768,16 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   });
   await step('email alerts', async () => {
     await open('/');
+    const jump = page.locator('.alerts-jump');
+    must(await jump.isVisible(), 'the email alerts link is missing');
+    const jumpBox = await jump.boundingBox();
+    must(jumpBox && jumpBox.y >= 0 && jumpBox.y + jumpBox.height <= phone.height, 'the email alerts link is not on the first screen');
+    const headBox = await page.locator('header h1').boundingBox();
+    must(headBox && Math.abs(jumpBox.y + jumpBox.height / 2 - (headBox.y + headBox.height / 2)) < 16, 'the email alerts control is not in the heading line');
+    must(headBox.height < 36, 'the heading wraps onto a second line');
+    await jump.tap();
+    const titleBox = await page.locator('#alerts-title').boundingBox();
+    must(titleBox && titleBox.y >= 0 && titleBox.y < phone.height, 'the email alerts link does not bring the signup into view');
     await page.locator('#alerts').scrollIntoViewIfNeeded();
     must(await page.locator('#alert-form').isVisible(), 'the email alert form is missing');
     must(await page.locator('#subscribe').evaluate((b) => Boolean(document.querySelector('#alerts').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING)), 'email alerts stand before Subscribe');
@@ -925,6 +935,9 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     await page.goto(`${SITE}/`);
     await page.locator('#status').waitFor({ state: 'hidden' });
     must(await page.locator('#first').isVisible(), 'a first visit is not asked for a location');
+    must(await page.locator('.alerts-jump').isVisible(), 'the email alerts link is missing');
+    const [jumpBox, headBox] = [await page.locator('.alerts-jump').boundingBox(), await page.locator('header h1').boundingBox()];
+    must(jumpBox && headBox && Math.abs(jumpBox.y - headBox.y) < 16, 'the email alerts control is not in the heading line');
     await page.screenshot({ path: `${OUT}/${label}-first.png` });
     // In a low window the question of a first visit pushes the end of the month down, until it is answered.
     if (height < 800) await page.locator('#first-all').click();
