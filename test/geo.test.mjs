@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALIKE, areasOf, cityNear, cityOfGroup, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { ALIKE, areasOf, cityNear, cityOfGroup, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, radiusOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates, withRadius } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters, publishedEvents } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -96,6 +96,21 @@ test('a distance filter works on the page and in the calendar feed', () => {
   assert.match(buildCalendar(events, parseFilters({ place }, events)), /SUMMARY:Oakland/);
   assert.equal(nearPlace('n:abc|x'), null);
   assert.equal(isNear({ at: [] }, nearPlace(place)), false);
+});
+
+test('a radius in the address limits in-person events, and any distance does not', () => {
+  const at = (city, country, more) => ({ id: city, title: city, start: '2027-01-12', end: '2027-01-12', time: '', city, country, state: stateOf({ city, country }), online: false, at: pointsOf({ city, country }), ...more });
+  const events = [at('Oakland', 'USA'), at('Sacramento', 'USA'), at('Seattle', 'USA'), { id: 'town', title: 'town', start: '2027-01-12', end: '2027-01-12', time: '', city: 'San Francisco', country: 'USA', state: 'California', online: false, at: [] }, at('', '', { id: 'call', title: 'call', online: true })];
+  const place = 'n:37.77,-122.42,80|San Francisco, CA, USA';
+  const names = (query) => events.filter((e) => eventPasses(e, parseFilters(query, events))).map((e) => e.id);
+  assert.equal(withRadius(place, '25'), 'n:37.77,-122.42,40|San Francisco, CA, USA');
+  assert.equal(withRadius('s:USA|California', '50'), 's:USA|California');
+  assert.equal(radiusOf(place), '50');
+  assert.deepEqual(names({ place, radius: '25', online: '0' }), ['Oakland', 'town']);
+  assert.deepEqual(names({ place, radius: '100', online: '0' }), ['Oakland', 'Sacramento', 'town']);
+  assert.deepEqual(names({ place, radius: 'any', online: '0' }), ['Oakland', 'Sacramento', 'Seattle', 'town']);
+  assert.deepEqual(names({ place: 's:USA|California', radius: '25', online: '0' }), ['Oakland', 'Sacramento', 'town']);
+  assert.equal(parseFilters({ place, radius: 'any' }, events).place, 'n:37.77,-122.42,0|San Francisco, CA, USA');
 });
 
 test('an event in the USA has its state', () => {

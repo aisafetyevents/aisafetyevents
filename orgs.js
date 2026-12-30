@@ -3,8 +3,8 @@
 //   slug          the link. Printed on QR codes and flyers, so never change it once it is in use.
 //   name          the running organization exactly as lib/org.js names it. Can change; the link stays the same.
 //   short         optional shorter name for tight spots such as "endorsed by STAIR"
-//   hue           optional color for its name, 0 to 359 around the color wheel
-//   color         optional primary brand color, as a hex value. The calendar uses it for that organization's events.
+//   hue           unused by the site. Kept only so an old record still reads.
+//   color         unused by the site. The calendar paints every event in the one blue.
 //   endorsesOrgs  slugs of other organizations whose events it endorses. Not passed on: if A lists B and
 //                 B lists C, A does not endorse C's events unless A lists C too.
 //   include       ids of single events it also endorses

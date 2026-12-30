@@ -5,7 +5,6 @@ import { answer, bareHome, eventData, eventPath, homePage, orgPath, organizersOf
 import { parseFilters } from '../lib/calendar.js';
 import { listedEvents } from '../lib/listed.js';
 import { normalize } from '../lib/normalize.js';
-import { KIND } from '../lib/type.js';
 import ORGS from '../orgs.js';
 
 const NOW = Date.parse('2027-03-10T17:00:00Z');
@@ -358,24 +357,13 @@ test('a list begins with what people can go to, then has programs, then what beg
   assert.match(homePage(events, NOW, { place: 'c:Germany' }), /Coming up: Reading Group, New Fellowship\./);
 });
 
-test('a type has the same color on every page, and each color can be read', () => {
+test('events have no color of their type or their organizer', () => {
   const home = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../public/page.css', import.meta.url), 'utf8');
-  const own = Object.fromEntries([.../var KIND=\{([^}]*)\}/.exec(home)[1].matchAll(/(\w+):'(\w+)'/g)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(own, KIND);
-  assert.match(home, /function paint\(/);
-  const colors = (text) => [...text.matchAll(/--meet:#[^/\n}]*?--on:#\w+/g)].map((m) => m[0].replace(/\s/g, ''));
-  const [light, dark, chosen] = colors(home);
-  assert.equal(dark, chosen);
-  assert.deepEqual(colors(css), [light, dark, dark]);
-  const light1 = (hex) => (hex.length === 4 ? [...hex.slice(1)].map((c) => c + c) : hex.slice(1).match(/../g))
-    .map((c) => parseInt(c, 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
-  for (const set of [light, dark]) {
-    const c = Object.fromEntries(set.split(';').map((x) => x.slice(2).split(':')));
-    for (const k of ['meet', 'act', 'talk', 'learn', 'other']) {
-      const [a, b] = [light1(c.on), light1(c[k])].sort((x, y) => y - x);
-      assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `--${k} has too little contrast`);
-    }
+  for (const text of [home, css]) {
+    assert.doesNotMatch(text, /--meet:|--act:|--talk:|--learn:|--other:/);
+    assert.doesNotMatch(text, /\.k-meet|\.k-act|function paint\(|function fallbackColor\(/);
   }
+  const api = readFileSync(new URL('../api/events.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(api, /hue, color/);
 });

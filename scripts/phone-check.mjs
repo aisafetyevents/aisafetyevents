@@ -67,7 +67,7 @@ const server = createServer(async (req, res) => {
   }
   if (pathname === '/api/events') {
     if (broken) return res.writeHead(500).end('{}');
-    const orgs = ORGS.map(({ slug, name, short, hue, color }) => ({ slug, name, short, hue, color }));
+    const orgs = ORGS.map(({ slug, name, short }) => ({ slug, name, short }));
     res.writeHead(200, { 'content-type': 'application/json' });
     const events = listedEvents(ROWS);
     return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs }));
@@ -120,6 +120,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     viewport: { width: phone.width, height: phone.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     colorScheme, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'America/New_York',
   });
+  if (colorScheme === 'dark') await context.addInitScript(() => { if (!localStorage.getItem('aise-theme')) localStorage.setItem('aise-theme', 'dark'); });
   await context.route((url) => url.origin !== SITE, (route) => route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -334,8 +335,8 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await open('/?place=');
     must(/^Berlin Reading Group\|Morning Call\|Berlin Lunch Call\|/.test(await names()), `an online call stands above an event in person: ${await names()}`);
     must(await page.locator('#list .ev.irl').count() === ROWS.length - 1, 'not every event in person has its own look');
-    const fill = (name) => page.locator('#list .ev', { hasText: name }).evaluate((n) => getComputedStyle(n).backgroundColor);
-    must(await fill('Berlin Reading Group') !== await fill('Morning Call'), 'in person and online look the same');
+    const weight = (name) => page.locator('#list .ev', { hasText: name }).locator('.name').evaluate((n) => getComputedStyle(n).fontWeight);
+    must(Number(await weight('Berlin Reading Group')) > Number(await weight('Morning Call')), 'in person and online look the same');
     await page.locator('[data-day="2027-03-17"]').tap();
     await is('Wednesday|Evening Talk|Three Day Conference|Conference Day Call'); // the conference is on its second day
     // With a place chosen: in person there, then online by groups there, then online from anywhere.
@@ -570,6 +571,35 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#near-city').fill('');
     await page.locator('#place-list').waitFor();
     await page.keyboard.press('Escape');
+  });
+  await step('radius under the location', async () => {
+    const rows = [...ROWS,
+      event({ title: 'Oakland Meetup', start: '2027-03-14', city: 'Oakland', country: 'USA' }),
+      event({ title: 'Sacramento Meetup', start: '2027-03-15', city: 'Sacramento', country: 'USA' }),
+      event({ title: 'Seattle Meetup', start: '2027-03-16', city: 'Seattle', country: 'USA' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), offer: offeredPlaces(listedEvents(rows)), placeNames: PLACE_NAMES, orgs: [] } }));
+    await open('/?place=s:USA%7CNew%20York');
+    must(await page.locator('#radius').isHidden(), 'a state still has a distance slider');
+    await open(`/?place=${encodeURIComponent('n:37.77,-122.42,40|San Francisco, CA, USA')}`);
+    await page.locator('#radius').waitFor();
+    must(await page.locator('#radius-text').innerText() === '25 miles', `the slider says ${await page.locator('#radius-text').innerText()}`);
+    must(/radius=25/.test(page.url()), `the radius is not in the link: ${page.url()}`);
+    await shows('Oakland Meetup');
+    must(await page.locator('#list .ev', { hasText: 'Sacramento Meetup' }).count() === 0, 'an event beyond 25 miles is still listed');
+    await page.locator('#radius-km').fill('2');
+    await shows('Sacramento Meetup');
+    must(/radius=100/.test(page.url()), `100 miles is not in the link: ${page.url()}`);
+    must(await page.locator('#list .ev', { hasText: 'Seattle Meetup' }).count() === 0, 'an event beyond 100 miles is still listed');
+    await page.locator('#view-list').tap();
+    await shows('Sacramento Meetup');
+    must(await page.locator('#radius').isVisible(), 'the list has no distance slider');
+    await page.locator('#radius-km').fill('5');
+    must(/radius=any/.test(page.url()), `any distance is not in the link: ${page.url()}`);
+    await shows('Seattle Meetup');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-radius.png` });
+    await page.unroute('**/api/events');
+    await open('/?place=');
   });
   await step('next event at a place', async () => {
     const rows = [...ROWS, event({ title: 'Cancelled: Seville Social', start: '2027-04-10', city: 'Seville', country: 'Spain' }),
@@ -903,12 +933,14 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     must(cal.y + cal.height <= height, 'the month does not fit in the window');
     must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
     const chips = await day(13).locator('.chip').allInnerTexts();
-    must(chips[0] === 'New York Social', `the day does not start with its event in person: ${chips}`);
+    must(/New York Social/.test(chips[0]), `the day does not start with its event in person: ${chips}`);
     must(chips.length - 1 + Number(/^\+(\d+) more$/.exec(chips.at(-1))?.[1]) === 14, `the day does not count its 14 events: ${chips}`);
-    must(await day(13).evaluate((b) => b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom), 'a name is cut off at the end of its day');
+    must(chips.filter((t) => !/^\+\d+ more$/.test(t)).length >= 3, `a busy day names only ${chips.filter((t) => !/^\+\d+ more$/.test(t)).length} events: ${chips}`);
+    must(await day(13).evaluate((b) => b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom + 1), 'a name is cut off at the end of its day');
     const whole = day(20).locator('.chip').first(); // a long name alone on its day
-    must((await whole.boundingBox()).height > 30, 'a long name does not use the room of its day');
-    must(await page.evaluate(() => [...document.querySelectorAll('#cal .day')].every((b) => !b.querySelector('.chip') || b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom)), 'a name reaches past the end of its day');
+    must(await whole.evaluate((chip) => chip.getBoundingClientRect().height <= parseFloat(getComputedStyle(chip).lineHeight) + 2), 'a name in the month is more than one line');
+    must(await whole.locator('.name').evaluate((n) => n.getBoundingClientRect().height <= parseFloat(getComputedStyle(n).lineHeight) + 2 && getComputedStyle(n).whiteSpace === 'nowrap'), 'a name in the month wraps inside its chip');
+    must(await page.evaluate(() => [...document.querySelectorAll('#cal .day')].every((b) => !b.querySelector('.chip') || b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom + 1)), 'a name reaches past the end of its day');
     await page.screenshot({ path: `${OUT}/${label}.png` });
     await day(17).locator('.chip', { hasText: 'Three Day Conference' }).click();
     must(await page.locator('#list .ev.open .name').innerText() === 'Three Day Conference', 'a click on an event does not open it');
@@ -916,8 +948,8 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     await day(17).locator('.n').click();
     must(await page.locator('#list .part, #list .grp').count() === 0, 'a second click on the day does not show the month again');
     // The schedule stands on the lines of the month, and the weeks are full.
-    const [grid, side] = [await page.locator('#cal').boundingBox(), await page.locator('#agenda').boundingBox()];
-    must(Math.abs(grid.y - side.y) < 2 && Math.abs(grid.y + grid.height - side.y - side.height) < 6, `the schedule (${side.y} to ${side.y + side.height}) does not stand on the lines of the month (${grid.y} to ${grid.y + grid.height})`);
+    const [grid, table, side] = [await page.locator('.month').boundingBox(), await page.locator('#cal').boundingBox(), await page.locator('#agenda').boundingBox()];
+    must(Math.abs(table.y - side.y) < 2 && Math.abs(grid.y + grid.height - side.y - side.height) < 8, `the schedule (${side.y} to ${side.y + side.height}) does not stand with the month (${table.y} to ${grid.y + grid.height})`);
     must(await page.locator('#cal td.empty').count() === 0 && await page.locator('#cal td.other').count() > 0, 'the first or last week has empty days');
     await page.locator('.other .day').last().click();
     must(await page.locator('#month-label').innerText() === 'April 2027', 'a day of the next month does not lead there');
