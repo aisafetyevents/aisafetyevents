@@ -335,8 +335,8 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await open('/?place=');
     must(/^Berlin Reading Group\|Morning Call\|Berlin Lunch Call\|/.test(await names()), `an online call stands above an event in person: ${await names()}`);
     must(await page.locator('#list .ev.irl').count() === ROWS.length - 1, 'not every event in person has its own look');
-    const fill = (name) => page.locator('#list .ev', { hasText: name }).evaluate((n) => getComputedStyle(n).backgroundColor);
-    must(await fill('Berlin Reading Group') !== await fill('Morning Call'), 'in person and online look the same');
+    const weight = (name) => page.locator('#list .ev', { hasText: name }).locator('.name').evaluate((n) => getComputedStyle(n).fontWeight);
+    must(Number(await weight('Berlin Reading Group')) > Number(await weight('Morning Call')), 'in person and online look the same');
     await page.locator('[data-day="2027-03-17"]').tap();
     await is('Wednesday|Evening Talk|Three Day Conference|Conference Day Call'); // the conference is on its second day
     // With a place chosen: in person there, then online by groups there, then online from anywhere.
