@@ -11,7 +11,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="manifest" href="/site.webmanifest">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://aisafetyevents.com/#website","name":"AI Safety Events","alternateName":"aisafetyevents.com","url":"https://aisafetyevents.com/","publisher":{"@id":"https://aisafetyevents.com/#organization"}},{"@type":"Organization","@id":"https://aisafetyevents.com/#organization","name":"AI Safety Events","url":"https://aisafetyevents.com/","logo":"https://aisafetyevents.com/logo.png"}]}</script>
 <script>
 try{var t=localStorage.getItem('aise-theme');if(t==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('[name=theme-color]').content='#131314'}else document.documentElement.dataset.theme='light'}catch(e){}
@@ -53,7 +57,7 @@ button:active,.acts a:active,.sub-acts a:active{opacity:.7}
 header{display:flex;align-items:center;gap:.6rem;max-width:75rem;margin:0 auto;padding:.75rem 1.5rem 0}
 @media (min-width:1100px){header{padding-top:.4rem}}
 header h1{font-size:1.375rem;line-height:1.3;font-weight:500;letter-spacing:-.01em}
-.logo{flex:none;width:1.5rem;height:1.5rem}
+.logo{flex:none;width:1.5rem;height:1.75rem}
 .alerts-jump{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;flex:none;min-height:2.5rem;margin:0 0 0 auto;padding:0 .85rem;border:1px solid var(--line);border-radius:var(--pill);background:var(--card);color:var(--ink);font-size:.875rem;font-weight:500;box-shadow:var(--shadow);white-space:nowrap}
 .alerts-jump svg{flex:none;width:1rem;height:1rem;color:var(--blue)}
 .post-btn{display:inline-flex;align-items:center;gap:.3rem;flex:none;min-height:2.5rem;margin:0;padding:0 1rem 0 .7rem;border:1px solid var(--line);border-radius:var(--pill);background:var(--card);color:var(--ink);font-size:.875rem;font-weight:500;box-shadow:var(--shadow)}
@@ -495,7 +499,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 </head>
 <body>
 <header>
-  <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--blue)"/><circle cx="18" cy="6" r="5" fill="var(--blue)"/><circle cx="6" cy="18" r="5" fill="var(--blue)"/><circle cx="18" cy="18" r="3.75" fill="none" stroke="var(--blue)" stroke-width="2.5"/></svg>
+  <svg class="logo" viewBox="0 0 24 28" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--blue)"/><circle cx="18" cy="6" r="5" fill="var(--blue)"/><circle cx="6" cy="18" r="5" fill="var(--blue)"/><path fill="var(--blue)" fill-rule="evenodd" d="M18.00 26.85L13.87 20.82A5.00 5.00 0 1 1 22.13 20.82ZM20.35 18.00A2.35 2.35 0 1 0 15.65 18.00A2.35 2.35 0 1 0 20.35 18.00Z"/></svg>
   <h1>AI safety events</h1>
   <a class="alerts-jump" href="#alerts" aria-label="Get emailed about events near you"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.2" y="4.2" width="15.6" height="11.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m3.2 5.4 6.8 5.1 6.8-5.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="alerts-jump-label">Email alerts</span></a>
   <button class="post-btn" id="go-post" type="button"><span class="plus" aria-hidden="true">+</span><span class="post-label">Post an event</span></button>

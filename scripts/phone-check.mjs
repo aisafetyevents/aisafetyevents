@@ -43,7 +43,7 @@ const REPEATS = ['2027-03-03', '2027-03-17', '2027-03-24', '2027-03-31', '2027-0
 const NEARBY = [['Potsdam', 'Potsdam Talk'], ['Oranienburg', 'Oranienburg Walk'], ['Leipzig', 'Leipzig Social']]
   .map(([city, title]) => event({ title, start: '2027-03-19', city, country: 'Germany' }));
 
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon', woff2: 'font/woff2' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const SHORT = new RegExp(`^${shortLinks.source.replace(':org', '').replace('{/}?', '/?')}$`);
 let broken = false; // makes the events fail to load, as when the database is down
@@ -98,7 +98,7 @@ const server = createServer(async (req, res) => {
   if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime(), Object.fromEntries(searchParams)));
   try {
     const file = pathname.slice(1);
-    if (!/^[a-z-]+\.(js|css|png|ico|woff2)$/.test(file)) throw new Error('not a file of the page');
+    if (!/^[a-z0-9-]+\.(js|css|png|ico|svg|woff2|webmanifest)$/.test(file)) throw new Error('not a file of the page');
     const body = await readFile(new URL(`../public/${file}`, import.meta.url));
     res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] }).end(body);
   } catch {
