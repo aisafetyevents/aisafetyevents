@@ -158,7 +158,8 @@ test('the icons are images of the size they say', () => {
   const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
   assert.ok(robots.includes('Allow: /') && !/Disallow: \/(favicon|icon-|apple-touch|site\.webmanifest|logo\.png)/.test(robots));
   const home = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8');
-  assert.ok(home.includes('viewBox="0 0 24 28"') && home.includes('M18.00 26.85'));
+  assert.ok(home.includes('viewBox="0 0 24 24"') && home.includes('r="3.75"') && !home.includes('M18.00 26.85'));
+  assert.ok(!svg.includes('M18.00 26.85') && svg.includes('r="3.75"'));
   const links = ['href="/favicon.ico"', 'href="/favicon-48.png"', 'href="/icon-192.png"', 'href="/favicon.svg"', 'href="/apple-touch-icon.png"', 'href="/site.webmanifest"'];
   for (const body of [homePage(EVENTS, NOW), get({ event: berlin.id }).body, home]) {
     for (const link of links) assert.ok(body.includes(link), link);

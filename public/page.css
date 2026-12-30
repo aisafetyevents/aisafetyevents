@@ -14,7 +14,7 @@ a{color:var(--blue);text-decoration:none}
 header,main,footer{max-width:46rem;margin:0 auto;padding:0 1.5rem}
 header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:.6rem}
 .home{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;color:var(--ink);font-weight:500}
-.logo{flex:none;width:1.25rem;height:1.458rem}
+.logo{flex:none;width:1.25rem;height:1.25rem}
 .back{display:inline-flex;align-items:center;min-height:2.75rem;margin-right:-.75rem;padding:0 .75rem;border-radius:99px;font-size:.875rem;font-weight:500}
 @media (hover:hover){.back:hover,.acts a:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}}
 h1{margin:1rem 0 .35rem;font-size:1.625rem;line-height:1.25;font-weight:400;letter-spacing:-.01em;text-wrap:pretty}
