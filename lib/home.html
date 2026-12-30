@@ -112,6 +112,19 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .mail button{flex:none;min-height:var(--h);padding:0 1.35rem;border-radius:var(--pill);background:var(--blue);color:var(--on-blue);font-weight:500}
 .mail-msg{min-height:1.3em}
 .join .mail-msg{margin-top:.6rem;font-size:.875rem}
+.alerts{margin:2.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
+.alerts h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
+.alerts p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45}
+.alert-form{max-width:27rem;margin:1rem 0 0}
+.alert-form .f{margin:0 0 .9rem}
+.alert-form label,.alert-form .lab{display:block;margin:0 0 .35rem;font-size:.9375rem;font-weight:500}
+.alert-form input[type=email],.alert-form input[type=text],.alert-form select{display:block;width:100%;min-height:var(--h);padding:0 .9rem;border:1px solid var(--line);border-radius:var(--round);background:var(--bg);font-size:1rem}
+.alert-form .types{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin:.2rem 0 0}
+.alert-form .types label{display:inline-flex;align-items:center;gap:.35rem;min-height:2.25rem;font-weight:400}
+.alert-form button[type=submit]{min-height:var(--h);padding:0 1.35rem;border-radius:var(--pill);background:var(--blue);color:var(--on-blue);font-weight:500}
+#alert-hits{margin:.35rem 0 0}
+#alert-hits button{display:block;width:100%;min-height:var(--h);padding:.35rem .2rem;text-align:left;color:var(--blue)}
+#alert-msg{min-height:1.3em;margin:.6rem 0 0;font-size:.875rem}
 .sub-panel .mail{margin:0 0 .35rem;max-width:none}
 .sub-panel .mail-msg{margin:.6rem 0 .9rem;font-size:.8125rem}
 
@@ -513,6 +526,39 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <p class="mail-msg" role="status" aria-live="polite">Only used to open the right calendar. Not stored, and you get no email.</p>
       <button class="link" id="subscribe" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-panel">Choose a calendar app instead</button>
     </section>
+
+    <section class="alerts" id="alerts" aria-labelledby="alerts-title">
+      <h2 id="alerts-title">Email me about events near me</h2>
+      <p>A note when something new is listed in your area, and a weekly list of what is coming up. Confirm the email first. Every message has a link to stop.</p>
+      <form class="alert-form" id="alert-form" data-source="home" novalidate>
+        <div class="f"><label for="alert-email">Email</label><input id="alert-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" required></div>
+        <div class="f"><label for="alert-city">City, state or country</label><input id="alert-city" name="city" type="text" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" required>
+          <div id="alert-hits" hidden></div></div>
+        <div class="f" id="alert-radius-wrap"><label for="alert-radius">Distance</label>
+          <select id="alert-radius" name="radius"><option value="40">25 miles</option><option value="80" selected>50 miles</option><option value="161">100 miles</option><option value="402">250 miles</option></select></div>
+        <div class="f"><label for="alert-online">Online events</label>
+          <select id="alert-online" name="online"><option value="region" selected>From groups in this region</option><option value="all">From anywhere</option><option value="none">Not at all</option></select></div>
+        <div class="f"><label for="alert-frequency">How often</label>
+          <select id="alert-frequency" name="frequency"><option value="both" selected>New events, and a weekly list</option><option value="new">Only new events</option><option value="weekly">Only the weekly list</option></select></div>
+        <details class="f"><summary class="lab">Event types</summary>
+          <div class="types">
+            <label><input type="checkbox" name="types" value="Meetup" checked> Meetup</label>
+            <label><input type="checkbox" name="types" value="Protest" checked> Protest</label>
+            <label><input type="checkbox" name="types" value="Action" checked> Action</label>
+            <label><input type="checkbox" name="types" value="Talk" checked> Talk</label>
+            <label><input type="checkbox" name="types" value="Workshop" checked> Workshop</label>
+            <label><input type="checkbox" name="types" value="Conference" checked> Conference</label>
+            <label><input type="checkbox" name="types" value="Course" checked> Course</label>
+            <label><input type="checkbox" name="types" value="Fellowship" checked> Fellowship</label>
+            <label><input type="checkbox" name="types" value="Competition" checked> Competition</label>
+            <label><input type="checkbox" name="types" value="Other" checked> Other</label>
+          </div>
+        </details>
+        <div class="hp" aria-hidden="true"><label for="alert-website">Leave this empty</label><input id="alert-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <button type="submit">Sign up</button>
+        <p id="alert-msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </div>
 
   <div class="sheet-back" id="sheet-back" hidden></div>
@@ -642,6 +688,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 <script src="/count.js" defer></script>
 <script src="/time.js"></script>
 <script src="/calendars.js"></script>
+<script src="/alerts.js" defer></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};

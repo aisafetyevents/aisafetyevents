@@ -73,6 +73,16 @@ const server = createServer(async (req, res) => {
     return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs }));
   }
   if (pathname === '/api/about') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Object.fromEntries(ROWS.filter((e) => e.about).map((e) => [e.id, e.about]))));
+  if (pathname === '/api/alerts') {
+    let body = '';
+    for await (const part of req) body += part;
+    const data = body ? JSON.parse(body) : {};
+    const ok = data.email && data.city;
+    return res.writeHead(ok ? 200 : 400, { 'content-type': 'application/json' }).end(JSON.stringify(ok ? { status: 'pending', message: 'Check your email and confirm the address.' } : { error: 'Write your email address, such as name@example.com.' }));
+  }
+  if (pathname === '/alerts' || pathname.startsWith('/alerts/')) {
+    return res.writeHead(200, { 'content-type': TYPES.html }).end('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Email alerts</title><link rel="stylesheet" href="/page.css"></head><body><main><h1>Email alerts</h1></main></body></html>');
+  }
   const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
@@ -725,6 +735,25 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     must(await page.locator('#subscribe').evaluate((b) => Boolean(document.querySelector('#list').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Subscribe stands before the events');
     await page.locator('#subscribe').tap();
     await fits('#sub-panel');
+  });
+  await step('email alerts', async () => {
+    await open('/');
+    await page.locator('#alerts').scrollIntoViewIfNeeded();
+    must(await page.locator('#alert-form').isVisible(), 'the email alert form is missing');
+    must(await page.locator('#subscribe').evaluate((b) => Boolean(document.querySelector('#alerts').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING)), 'email alerts stand before Subscribe');
+    await page.locator('#alert-email').fill('visitor@example.org');
+    await page.locator('#alert-city').fill('Berlin');
+    await page.locator('#alert-hits button', { hasText: 'Berlin' }).first().waitFor();
+    await page.locator('#alert-hits button', { hasText: 'Berlin' }).first().tap();
+    await page.locator('#alert-form button[type=submit]').tap();
+    await page.locator('#alert-msg').getByText('Check your email').waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-alerts.png` });
+    await page.goto(`${SITE}/event/${ROWS[0].id}`);
+    await page.locator('#alert-form').waitFor();
+    must((await page.locator('#alert-city').inputValue()).includes('Berlin'), 'the event page does not name its city');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-event-alerts.png` });
   });
   await step('short link', async () => {
     await open('/stair');

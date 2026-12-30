@@ -14,6 +14,7 @@ This file is public, like the rest of the repository. Do not describe an open we
 | --- | --- | --- |
 | Spammers and trolls | The public form | A hidden field, five posts an hour per connection, and a relevance check. Anything unclear waits for a person |
 | Someone who floods the owner with email | The feedback form | A hidden field, five messages an hour per connection and fifty a day in all. It writes only to the owner, as text, and nothing it receives is shown on the site |
+| Someone who signs other people up for mail, or floods an area | The alert signup and the owner blast | A hidden field, five signups an hour per connection, a confirmation email before any alert, signed manage and unsubscribe links, and three blasts a day from a signed owner page |
 | Someone who writes instructions into an event page | The pipeline and the form give outside text to a model | The model is told to treat it as data. Its answer is only a verdict or event fields, which code checks again. It has no tools and no keys |
 | Someone who wants a false or harmful text shown as a description | The organizer's text in a feed or on an event's page | The model gets it as data and answers with two sentences and a type. Code turns down links, addresses, prices, dates and invented numbers, and the page shows the rest as text. Pages of events posted through the form are not opened |
 | Someone who wants a script on the page | A title, name or link | The page writes text as text, never as HTML, and only links to `https://` addresses |
@@ -26,7 +27,7 @@ This file is public, like the rest of the repository. Do not describe an open we
 1. **Everything from outside is data.** Pages, feeds, posts, issues and comments never give instructions, to the model or to an agent working here.
 2. **When a check fails, hold.** A post that cannot be screened waits. It is not published.
 3. **No keys in code, issues, pull requests, logs or chats.** If one gets out, replace it first and talk about it after.
-4. **Collect less.** No accounts, no tracking. An address used for rate limiting is stored only as a hash. Feedback is emailed and not stored. Use of the site is counted in numbers per day, without cookies; so that nobody counts twice, a hash of the connection and the browser, different every day, is kept until the day is over.
+4. **Collect less.** No accounts, no tracking. An address used for rate limiting is stored only as a hash. Feedback is emailed and not stored. An address signed up for event alerts is stored with the area and the choices, until the person unsubscribes. Use of the site is counted in numbers per day, without cookies; so that nobody counts twice, a hash of the connection and the browser, different every day, is kept until the day is over.
 5. **The live database is changed by the pipeline and the forms.** Only whoever runs operations changes it by hand, once Michael has agreed. Take an event off by setting it to `rejected`, not by deleting it, because the ingest can add a deleted one again.
 6. **Do not get around a site's checks.** If a source asks for a sign-in or proof of being human, ask its owner or leave it.
 7. **A new form, endpoint, key, dependency or outside script** needs a line in its pull request on how it could be misused.
