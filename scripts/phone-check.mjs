@@ -935,7 +935,7 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     const chips = await day(13).locator('.chip').allInnerTexts();
     must(/New York Social/.test(chips[0]), `the day does not start with its event in person: ${chips}`);
     must(chips.length - 1 + Number(/^\+(\d+) more$/.exec(chips.at(-1))?.[1]) === 14, `the day does not count its 14 events: ${chips}`);
-    if (width >= 1440) must(chips.filter((t) => !/^\+\d+ more$/.test(t)).length >= 3, `a busy day names only ${chips.length} lines: ${chips}`);
+    must(chips.filter((t) => !/^\+\d+ more$/.test(t)).length >= 3, `a busy day names only ${chips.filter((t) => !/^\+\d+ more$/.test(t)).length} events: ${chips}`);
     must(await day(13).evaluate((b) => b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom + 1), 'a name is cut off at the end of its day');
     const whole = day(20).locator('.chip').first(); // a long name alone on its day
     must(await whole.evaluate((chip) => chip.getBoundingClientRect().height <= parseFloat(getComputedStyle(chip).lineHeight) + 2), 'a name in the month is more than one line');
