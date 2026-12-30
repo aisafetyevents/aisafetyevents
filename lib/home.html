@@ -434,10 +434,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .legend .dots i:not(.going,.in,.past){width:7px;height:7px}
   .legend .dots .in,.legend .dots .past{width:1.1rem;height:.7rem;border-radius:3px}
   .legend .dots .in{border:0;background:var(--blue)}
+  .legend .dots .past{background:color-mix(in srgb,var(--blue) 38%,var(--bg));opacity:1}
 }
 @media (min-width:1100px) and (hover:hover){
   .chip:hover{background:var(--fill)}
   .chip.in:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}
+  .past .chip.in:hover{background:color-mix(in srgb,var(--blue) 52%,var(--bg));color:var(--ink)}
+  :root[data-theme="dark"] .past .chip.in:hover{background:color-mix(in srgb,var(--blue) 46%,var(--bg))}
 }
 /* A very wide window is a large screen seen from further away. */
 @media (min-width:2200px){html{font-size:112.5%}body{font-size:1rem}}
