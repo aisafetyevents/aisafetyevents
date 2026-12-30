@@ -109,7 +109,8 @@ test('the page for developers names every parameter and type', () => {
   assert.equal(status, 200);
   for (const word of [...PARAMS, ...TYPES]) assert.ok(body.includes(word), word);
   const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
-  assert.ok(rewrites.findIndex((r) => r.source === '/developers') < rewrites.findIndex((r) => r.source === '/(.*)'));
+  assert.ok(rewrites.some((r) => r.source === '/developers'));
+  assert.ok(!rewrites.some((r) => r.source === '/(.*)'));
 });
 
 test('the live check finds an empty, broken or old list', () => {

@@ -137,7 +137,7 @@ test('an address that does not exist answers 404', () => {
   assert.equal(status, 404);
   assert.ok(body.includes('<h1>Not listed</h1>') && body.includes('noindex') && !body.includes('canonical'));
   const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
-  assert.deepEqual(rewrites.at(-1), { source: '/(.*)', destination: '/api/page?missing=1' }); // last, or it hides the others
+  assert.ok(!rewrites.some((r) => r.source === '/(.*)')); // unknown addresses are the static 404, not a function
 });
 
 test('the icons are images of the size they say', () => {
@@ -339,7 +339,7 @@ test('search engines learn the address of the homepage from a header, and phones
   let body = '';
   const res = { setHeader: (k, v) => { headers[k] = v; }, status: () => res, send: (b) => { body = b; } };
   const { error } = console;
-  console.error = () => {}; // there is no database here
+  console.error = () => {}; // there is no snapshot here
   await handler({ query: { endorsedBy: 'stair' } }, res);
   console.error = error;
   assert.equal(headers.link, '<https://aisafetyevents.com/>; rel="canonical"');
