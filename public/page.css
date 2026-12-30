@@ -75,6 +75,15 @@ footer .ask{max-width:40rem;margin:0 0 1rem;font-size:1rem}
 footer .ask a:hover{text-decoration:underline;text-underline-offset:.18em}
 footer .small{flex-wrap:wrap;gap:0 1.5rem;font-size:.8125rem}
 footer .small a{color:inherit}
+.alerts{margin:2rem 0 0;padding:1.5rem 0 0;border-top:1px solid var(--line)}
+.alerts h2{margin:0 0 .35rem}
+.alert-form p{margin:.75rem 0 0}
+.alert-form label{display:block;margin:0 0 .3rem;font-weight:500}
+.alert-form input[type=email],.alert-form input[type=text],.alert-form select{display:block;width:100%;max-width:27rem;min-height:2.75rem;padding:0 .9rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
+.alert-form .types{display:flex;flex-wrap:wrap;gap:.35rem 1rem}
+.alert-form .alert-go,.alert-page .go{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.35rem;border:0;border-radius:999px;background:var(--blue);color:var(--on-blue);font:inherit;font-weight:500;cursor:pointer}
+#alert-hits button{display:block;width:100%;max-width:27rem;min-height:2.75rem;padding:.35rem 0;border:0;background:none;color:var(--blue);font:inherit;text-align:left;cursor:pointer}
+#alert-msg{color:var(--muted);font-size:.875rem}
 @media (max-width:520px){header,main,footer{padding-left:1rem;padding-right:1rem}}
 /* /developers: text, code and pairs of a name and its meaning. */
 .text p+p,.text dl+p,.text p+dl{margin-top:.75rem}
