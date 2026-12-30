@@ -110,6 +110,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     viewport: { width: phone.width, height: phone.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     colorScheme, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'America/New_York',
   });
+  if (colorScheme === 'dark') await context.addInitScript(() => { if (!localStorage.getItem('aise-theme')) localStorage.setItem('aise-theme', 'dark'); });
   await context.route((url) => url.origin !== SITE, (route) => route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -560,6 +561,35 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#near-city').fill('');
     await page.locator('#place-list').waitFor();
     await page.keyboard.press('Escape');
+  });
+  await step('radius under the location', async () => {
+    const rows = [...ROWS,
+      event({ title: 'Oakland Meetup', start: '2027-03-14', city: 'Oakland', country: 'USA' }),
+      event({ title: 'Sacramento Meetup', start: '2027-03-15', city: 'Sacramento', country: 'USA' }),
+      event({ title: 'Seattle Meetup', start: '2027-03-16', city: 'Seattle', country: 'USA' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), offer: offeredPlaces(listedEvents(rows)), placeNames: PLACE_NAMES, orgs: [] } }));
+    await open('/?place=s:USA%7CNew%20York');
+    must(await page.locator('#radius').isHidden(), 'a state still has a distance slider');
+    await open(`/?place=${encodeURIComponent('n:37.77,-122.42,40|San Francisco, CA, USA')}`);
+    await page.locator('#radius').waitFor();
+    must(await page.locator('#radius-text').innerText() === '25 miles', `the slider says ${await page.locator('#radius-text').innerText()}`);
+    must(/radius=25/.test(page.url()), `the radius is not in the link: ${page.url()}`);
+    await shows('Oakland Meetup');
+    must(await page.locator('#list .ev', { hasText: 'Sacramento Meetup' }).count() === 0, 'an event beyond 25 miles is still listed');
+    await page.locator('#radius-km').fill('2');
+    await shows('Sacramento Meetup');
+    must(/radius=100/.test(page.url()), `100 miles is not in the link: ${page.url()}`);
+    must(await page.locator('#list .ev', { hasText: 'Seattle Meetup' }).count() === 0, 'an event beyond 100 miles is still listed');
+    await page.locator('#view-list').tap();
+    await shows('Sacramento Meetup');
+    must(await page.locator('#radius').isVisible(), 'the list has no distance slider');
+    await page.locator('#radius-km').fill('5');
+    must(/radius=any/.test(page.url()), `any distance is not in the link: ${page.url()}`);
+    await shows('Seattle Meetup');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-radius.png` });
+    await page.unroute('**/api/events');
+    await open('/?place=');
   });
   await step('next event at a place', async () => {
     const rows = [...ROWS, event({ title: 'Cancelled: Seville Social', start: '2027-04-10', city: 'Seville', country: 'Spain' }),
