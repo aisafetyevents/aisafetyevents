@@ -113,6 +113,61 @@ jobs:
           path: source-health.json
           retention-days: 30
 
+  # main only accepts pull requests, so the snapshot lands that way. The merge rebuilds the static site.
+  # No deploy-hook secret is needed. A snapshot is opened at most every two hours, and only when the events changed.
+  publish:
+    needs: ingest
+    if: github.ref == 'refs/heads/main' && !inputs.dry && needs.ingest.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node scripts/write-snapshot.mjs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Rebuild the site when the published events changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          changed=$(python3 - <<'PY'
+          import json, subprocess, sys, time
+          from pathlib import Path
+          new = json.loads(Path('data/published.json').read_text())
+          old = {}
+          if subprocess.run(['git', 'cat-file', '-e', 'HEAD:data/published.json'], capture_output=True).returncode == 0:
+              old = json.loads(subprocess.check_output(['git', 'show', 'HEAD:data/published.json']))
+          if old.get('rows') == new.get('rows') and old.get('read') == new.get('read'):
+              print('Published events are unchanged.', file=sys.stderr)
+              print('no')
+          else:
+              stamp = subprocess.run(['git', 'log', '-1', '--format=%ct', '--', 'data/published.json'], capture_output=True, text=True).stdout.strip()
+              if stamp and time.time() - int(stamp) < 7200:
+                  print('The last snapshot is less than two hours old.', file=sys.stderr)
+                  print('no')
+              else:
+                  print('yes')
+          PY
+          )
+          if [ "$changed" != yes ]; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="snapshot/${GITHUB_RUN_ID}"
+          git checkout -b "$branch"
+          git add data/published.json
+          git commit -m 'Refresh the published events snapshot'
+          git push -u origin "$branch"
+          gh pr create --base main --head "$branch" --title 'Refresh the published events snapshot' --body 'The ingest wrote a new snapshot of the published events. Merging rebuilds the static site. Refs #268.'
+          gh pr merge --squash --delete-branch
+
   # Starts the next read half an hour after this one. The wait is the environment's wait timer, a setting on GitHub, and keeps
   # no machine busy. Without the timer the next run comes at once, finds nothing due, and the chain ends there.
   # After a read that failed there is no next one: the schedule tries again later.

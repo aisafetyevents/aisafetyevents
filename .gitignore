@@ -4,3 +4,13 @@ node_modules
 .vercel
 source-health.json
 phone-check/
+public/index.html
+public/404.html
+public/events.json
+public/about.json
+public/sitemap.xml
+public/action.html
+public/developers.html
+public/event/
+public/in/
+public/by/
