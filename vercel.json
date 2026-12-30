@@ -5,8 +5,7 @@
   },
   "schedules": {
     "usage-email": { "schedule": "0 8 * * 1", "timezone": "America/Toronto", "path": "/api/usage", "requestMethod": "GET" },
-    "alerts-new": { "schedule": "15 * * * *", "path": "/api/alerts?job=new", "requestMethod": "GET" },
-    "alerts-digest": { "schedule": "0 14 * * 0", "timezone": "America/Toronto", "path": "/api/alerts?job=digest", "requestMethod": "GET" }
+    "alerts-hourly": { "schedule": "15 * * * *", "path": "/api/page?alerts=1&job=hourly", "requestMethod": "GET" }
   },
   "headers": [
     { "source": "/(google-sans|google-sans-ext).woff2", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
@@ -23,8 +22,9 @@
     { "source": "/by/:org", "destination": "/api/page?org=:org" },
     { "source": "/action", "destination": "/api/page?action=1" },
     { "source": "/developers", "destination": "/api/page?developers=1" },
-    { "source": "/alerts", "destination": "/api/alerts" },
-    { "source": "/alerts/:page", "destination": "/api/alerts?page=:page" },
+    { "source": "/alerts", "destination": "/api/page?alerts=1" },
+    { "source": "/alerts/:page", "destination": "/api/page?alerts=1&page=:page" },
+    { "source": "/api/alerts", "destination": "/api/page?alerts=1" },
     { "source": "/sitemap.xml", "destination": "/api/page?sitemap=1" },
     { "source": "/(.*)", "destination": "/api/page?missing=1" }
   ]

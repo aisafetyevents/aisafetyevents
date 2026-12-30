@@ -73,7 +73,7 @@ const server = createServer(async (req, res) => {
     return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs }));
   }
   if (pathname === '/api/about') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Object.fromEntries(ROWS.filter((e) => e.about).map((e) => [e.id, e.about]))));
-  if (pathname === '/api/alerts') {
+  if (pathname === '/api/alerts' || (pathname === '/api/page' && searchParams.get('alerts'))) {
     let body = '';
     for await (const part of req) body += part;
     const data = body ? JSON.parse(body) : {};

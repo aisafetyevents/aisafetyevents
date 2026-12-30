@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler from '../api/alerts.js';
+import handler from '../lib/alerts-handler.js';
 import { token } from '../lib/alerts.js';
 
 Object.assign(process.env, {
