@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      # pages.js imports lib/home-html.js, which the Worker build writes from lib/home.html.
+      - run: node scripts/prepare-worker.mjs
       - run: node scripts/run-jobs.mjs
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
