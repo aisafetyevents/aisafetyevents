@@ -22,4 +22,5 @@ test('the workflow starts the next read only after a real one on main, and only 
   assert.match(publish, /gh pr merge --squash --delete-branch/);
   assert.match(publish, /gh workflow run cloudflare.yml --ref main/); // a merge by GITHUB_TOKEN does not start the deploy
   assert.match(publish, /gh workflow run live.yml --ref main/);
+  assert.match(publish, /\^\(test\|phone\)/); // Vercel currently fails on main too, so it is not a merge gate
 });
