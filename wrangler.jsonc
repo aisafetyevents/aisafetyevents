@@ -21,7 +21,7 @@
   },
   "vars": {
     "SITE_URL": "https://aisafetyevents.com",
-    "SITE_ENV": "preview",
-    "MAIL_SAFE": "1"
+    "SITE_ENV": "production",
+    "MAIL_SAFE": "0"
   }
 }
