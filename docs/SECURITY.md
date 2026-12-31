@@ -5,7 +5,7 @@ This file is public, like the rest of the repository. Do not describe an open we
 ## What needs protecting
 
 - **The listings.** People act on them. A false event, date or link can send them to the wrong place, or to a harmful page.
-- **The keys and the database.** They are only in the settings of Vercel, GitHub Actions and the services themselves.
+- **The keys and the database.** They are only in the settings of Cloudflare, GitHub Actions and the services themselves.
 - **The people who post.** The site keeps as little about them as it can.
 
 ## Who might cause trouble

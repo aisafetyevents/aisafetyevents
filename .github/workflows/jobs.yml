@@ -1,0 +1,31 @@
+name: Mail jobs
+
+on:
+  schedule:
+    - cron: '15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node scripts/run-jobs.mjs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_ADDRESS: ${{ secrets.MAIL_ADDRESS }}
+          REVIEW_SECRET: ${{ secrets.REVIEW_SECRET }}
+          SITE_URL: https://aisafetyevents.com
+          SITE_ENV: production
+          MAIL_SAFE: '0'

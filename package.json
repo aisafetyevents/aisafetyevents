@@ -5,11 +5,12 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "setup": "node scripts/setup.mjs",
-    "build": "node scripts/build-static.mjs",
+    "build": "node scripts/prepare-worker.mjs && node scripts/build-static.mjs",
     "ingest": "node pipeline/run.mjs",
     "ingest:dry": "node pipeline/run.mjs --dry",
+    "pretest": "node scripts/prepare-worker.mjs",
     "test": "node --test",
-    "check:phone": "node scripts/phone-check.mjs"
+    "check:phone": "node scripts/prepare-worker.mjs && node scripts/phone-check.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",

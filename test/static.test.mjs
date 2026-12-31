@@ -25,7 +25,7 @@ test('the build writes the same homepage the server used to write, and the event
   const home = await readFile(join(dir, 'index.html'), 'utf8');
   assert.ok(home.includes('id="cal"') && home.includes('AI safety events') && home.includes('/event/2027-03-12-reading-group'));
   assert.ok((await readFile(join(dir, 'event/2027-03-12-reading-group.html'), 'utf8')).includes('Reading Group'));
-  assert.ok((await readFile(join(dir, 'in/germany/index.html'), 'utf8')).includes('Germany'));
+  assert.ok((await readFile(join(dir, 'in/germany.html'), 'utf8')).includes('Germany'));
   assert.ok((await readFile(join(dir, 'in/germany/berlin.html'), 'utf8')).includes('Berlin'));
   assert.ok((await readFile(join(dir, 'sitemap.xml'), 'utf8')).includes('/event/2027-03-12-reading-group'));
   assert.ok((await readFile(join(dir, '404.html'), 'utf8')).includes('Not listed'));

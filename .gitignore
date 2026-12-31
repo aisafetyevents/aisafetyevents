@@ -14,3 +14,10 @@ public/developers.html
 public/event/
 public/in/
 public/by/
+public/events.ics
+public/v1-events.json
+lib/home-html.js
+data/listed-snapshot.json
+data/api-by-id.json
+.wrangler
+.dev.vars
