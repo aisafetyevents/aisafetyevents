@@ -255,7 +255,9 @@
     { "name": "AI Safety Awareness Group Claremont, California (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-claremont/events/ical/", "kind": "ics", "home": "America/Los_Angeles", "all": true },
     { "name": "DC Digital Minds (Meetup ICS)", "url": "https://www.meetup.com/dc-digital-minds/events/ical/", "kind": "ics", "tz": "America/New_York" },
     { "name": "Cleveland AI Safety Initiative (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-f316fDPbfJcpAok", "kind": "ics", "home": "America/New_York", "all": true },
-    { "name": "ControlAI Philadelphia, group page (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WnpUWw55LCmvqGd", "kind": "ics", "tz": "America/New_York", "all": true }
+    { "name": "ControlAI Philadelphia, group page (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-WnpUWw55LCmvqGd", "kind": "ics", "tz": "America/New_York", "all": true },
+    { "name": "PauseAI Ottawa", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DI3Ravn6oRv5vEM", "kind": "ics", "home": "America/Toronto", "all": true },
+    { "name": "AI Safety Awareness Group Atlanta (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-atlanta/events/ical/", "kind": "ics", "home": "America/New_York", "all": true }
   ],
   "skip": [
     { "url": "https://docs.google.com/forms/d/e/1FAIpQLSfS3pqan0ppbe-OS3OY4PzyRKkv5rxv6_xX_QS7C3xDAJ-Mvw/viewform", "why": "AI, Power and Cooperation, a winter residency at Hostačov: the organizer said 4 January to 7 February 2027, AISafety.com says 31 January since 26 December. Take this line out once the date is confirmed, see #143" },

@@ -17,4 +17,9 @@ test('the workflow starts the next read only after a real one on main, and only 
   const again = yml.slice(yml.indexOf('\n  again:'));
   assert.match(again, /if: github\.ref == 'refs\/heads\/main' && !inputs\.dry/);
   assert.match(again, /inputs\[due\]=true/); // else two chains would read twice as often, and a missing timer would never stop
+  const publish = yml.slice(yml.indexOf('\n  publish:'), yml.indexOf('\n  again:'));
+  assert.match(publish, /npm test/); // a snapshot is not merged past a failing test
+  assert.match(publish, /gh pr merge --squash --delete-branch/);
+  assert.match(publish, /gh workflow run cloudflare.yml --ref main/); // a merge by GITHUB_TOKEN does not start the deploy
+  assert.match(publish, /gh workflow run live.yml --ref main/);
 });

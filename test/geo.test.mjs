@@ -8,7 +8,7 @@ const spot = (city, country) => pointsOf({ city, country })[0];
 
 test('the cities in the listings are found, in the right country', () => {
   const places = [['Amsterdam', 'Netherlands'], ['Annapolis', 'USA'], ['Bay Area', 'USA'], ['Bengaluru', 'India'], ['Brøndby', 'Denmark'], ['Canberra', 'Australia'],
-    ['Davos', 'Switzerland'], ['Edison, NJ', 'USA'], ['Freiburg', 'Germany'], ['Geneva', 'Switzerland'], ['Göteborg', 'Sweden'], ['Hostačov', 'Czech Republic'],
+    ['Davos', 'Switzerland'], ['Edison, NJ', 'USA'], ['Freiburg', 'Germany'], ['Geneva', 'Switzerland'], ['Göteborg', 'Sweden'], ['Hostačov', 'Czech Republic'], ['Humlebæk', 'Denmark'],
     ['Kirkland', 'USA'], ['Lagos', 'Portugal'], ['Montreal', 'Canada'], ['New York', 'USA'], ['Reykjavik', 'Iceland'], ['Royal Tunbridge Wells', 'UK'],
     ['Sacramento', 'USA'], ['Vila Nova de Gaia', 'Portugal'], ['Wadern', 'Germany'], ['Washington, DC', 'USA']];
   for (const [city, country] of places) assert.ok(spot(city, country), `${city}, ${country}`);

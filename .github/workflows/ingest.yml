@@ -119,10 +119,12 @@ jobs:
     needs: ingest
     if: github.ref == 'refs/heads/main' && !inputs.dry && needs.ingest.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: write
       pull-requests: write
+      actions: write   # a merge by GITHUB_TOKEN does not start the deploy or the live check
+      checks: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -158,6 +160,8 @@ jobs:
           PY
           )
           if [ "$changed" != yes ]; then exit 0; fi
+          # Tests on a pull request opened by this token can wait for approval and expire. Run them here, and do not merge a snapshot that fails.
+          npm test
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           branch="snapshot/${GITHUB_RUN_ID}"
@@ -166,7 +170,22 @@ jobs:
           git commit -m 'Refresh the published events snapshot'
           git push -u origin "$branch"
           gh pr create --base main --head "$branch" --title 'Refresh the published events snapshot' --body 'The ingest wrote a new snapshot of the published events. Merging rebuilds the static site. Refs #268.'
+          # Do not merge past a failing check. Checks opened by this token may wait for approval; npm test above is then the proof.
+          failed=0
+          for i in $(seq 1 18); do
+            checks=$(gh pr checks 2>&1 || true)
+            echo "$checks"
+            if echo "$checks" | grep -qiE 'fail|error'; then failed=1; break; fi
+            if echo "$checks" | grep -qiE 'pending|queued|expected'; then sleep 10; continue; fi
+            if echo "$checks" | grep -qi pass; then break; fi
+            sleep 10
+          done
+          if [ "$failed" = 1 ]; then echo "The snapshot pull request failed a check."; exit 1; fi
           gh pr merge --squash --delete-branch
+          # GITHUB_TOKEN merges do not start workflows on push, so the live site would keep the old snapshot.
+          gh workflow run cloudflare.yml --ref main
+          gh workflow run live.yml --ref main
+          gh workflow run test.yml --ref main
 
   # Starts the next read half an hour after this one. The wait is the environment's wait timer, a setting on GitHub, and keeps
   # no machine busy. Without the timer the next run comes at once, finds nothing due, and the chain ends there.
