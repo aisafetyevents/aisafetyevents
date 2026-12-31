@@ -7,6 +7,8 @@ import { listedEvents } from '../lib/listed.js';
 import { answer, eventPath, homePage, orgPath, organizersOf, placePath, placesOf } from '../lib/pages.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import { aboutPayload, eventsPayload, readSnapshot } from '../lib/snapshot.js';
+import { buildCalendar, buildEvent, parseFilters } from '../lib/calendar.js';
+import { eventsAnswer, apiEvent } from '../lib/api.js';
 import ORGS from '../orgs.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -30,8 +32,7 @@ async function loadRows() {
 function fileFor(urlPath) {
   if (urlPath === '/') return 'index.html';
   const clean = decodeURIComponent(urlPath).replace(/^\//, '');
-  const parts = clean.split('/');
-  if (parts[0] === 'in' && parts.length === 2) return join(clean, 'index.html');
+  // A country page is germany.html, not germany/index.html, so /in/germany stays 200 without a trailing slash.
   return `${clean}.html`;
 }
 
@@ -59,6 +60,25 @@ export async function buildStatic({ rows, now = Date.now(), outDir = PUBLIC } = 
     orgs: ORGS.map(({ slug, name, short }) => ({ slug, name, short })),
   }));
   await write('about.json', JSON.stringify(aboutPayload(events)));
+  const site = 'https://aisafetyevents.com';
+  if (outDir === PUBLIC) {
+    await write('events.ics', buildCalendar(events, parseFilters({}, events, ORGS), { site, now, orgs: ORGS }));
+    const api = eventsAnswer({}, events, readSnapshot()?.read || null, now);
+    await write('v1-events.json', JSON.stringify(api.body));
+    const parts = {};
+    const one = {};
+    const apiById = {};
+    for (const e of events) {
+      const block = buildEvent(e, { site, now });
+      const start = block.indexOf('BEGIN:VEVENT');
+      const end = block.indexOf('END:VEVENT') + 'END:VEVENT'.length;
+      parts[e.id] = block.slice(start, end);
+      one[e.id] = block;
+      apiById[e.id] = apiEvent(e);
+    }
+    await writeFile(join(ROOT, 'data/listed-snapshot.json'), `${JSON.stringify({ at: new Date(now).toISOString(), read: readSnapshot()?.read || null, listed: events, calendar: { parts, one } })}\n`);
+    await writeFile(join(ROOT, 'data/api-by-id.json'), `${JSON.stringify(apiById)}\n`);
+  }
 
   for (const e of events) {
     const { status, body } = answer({ event: e.id }, events, now);
