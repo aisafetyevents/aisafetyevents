@@ -1,4 +1,5 @@
 import { claimReport, readUsage, reportHtml, summary, unclaimReport } from '../lib/usage.js';
+import { isProduction } from '../lib/host.js';
 import { sendMail, sign, siteUrl, verify } from '../lib/mail.js';
 
 // With the signed link from the email: the numbers, for the owner. Without it: sends the weekly email if one is due, and shows
@@ -16,7 +17,7 @@ export default async function handler(req, res) {
       return res.status(200).send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Use of the site</title></head>
 <body style="margin:0;background:#fff"><main style="max-width:520px;margin:0 auto;padding:24px 16px 48px">${reportHtml(summary(await readUsage()))}</main></body></html>`);
     }
-    if (process.env.VERCEL_ENV !== 'production') return res.status(204).end();
+    if (!isProduction()) return res.status(204).end();
     if (await claimReport()) {
       try {
         const s = summary(await readUsage());

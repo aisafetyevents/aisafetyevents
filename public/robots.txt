@@ -1,4 +1,26 @@
 User-agent: *
 Allow: /
+Disallow: /api/count
+Disallow: /api/submit
+Disallow: /api/feedback
+Disallow: /api/review
+Disallow: /api/usage
+Disallow: /api/alerts
+Disallow: /alerts
+
+User-agent: GPTBot
+Disallow: /api/
+
+User-agent: CCBot
+Disallow: /api/
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /api/
+
+User-agent: Amazonbot
+Disallow: /api/
 
 Sitemap: https://aisafetyevents.com/sitemap.xml

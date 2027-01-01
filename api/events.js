@@ -1,20 +1,19 @@
-import { listPublished } from '../lib/db.js';
 import { offeredPlaces } from '../lib/geo.js';
-import { listedEvents } from '../lib/listed.js';
 import { PLACE_NAMES } from '../lib/places.js';
+import { knownMarches } from '../lib/marches.js';
+import { eventsPayload, snapshotEvents } from '../lib/snapshot.js';
 import ORGS from '../orgs.js';
 
 export default async function handler(req, res) {
   try {
-    const rows = await listPublished();
-    const events = listedEvents(rows).map(({ updatedAt, about, ...e }) => e);
-    res.setHeader('cache-control', 'public, s-maxage=120, stale-while-revalidate=600');
+    const events = snapshotEvents();
+    res.setHeader('cache-control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.status(200).json({
-      // org: the organization running the event; host: the chapter or name to show; endorsedBy: slugs from orgs.js
-      events,
-      offer: offeredPlaces(events), // regions and main cities for the location list
+      events: eventsPayload(events),
+      offer: offeredPlaces(events),
       placeNames: PLACE_NAMES,
-      orgs: ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue })),
+      orgs: ORGS.map(({ slug, name, short }) => ({ slug, name, short })),
+      knownMarches: knownMarches(),
     });
   } catch (err) {
     console.error('events failed:', err.message);

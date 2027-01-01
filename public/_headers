@@ -1,0 +1,30 @@
+/google-sans.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/google-sans-ext.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/
+  Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400
+  Link: <https://aisafetyevents.com/>; rel="canonical"
+/index.html
+  Link: <https://aisafetyevents.com/>; rel="canonical"
+/events.json
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/about.json
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/v1-events.json
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+  Access-Control-Allow-Origin: *
+/events.ics
+  Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400
+/event/*
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/in/*
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/by/*
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/action
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/developers
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/sitemap.xml
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400

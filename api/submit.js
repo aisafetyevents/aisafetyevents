@@ -1,4 +1,5 @@
 import { normalize, findDuplicate, freeId } from '../lib/normalize.js';
+import { postedPlace } from '../lib/geo.js';
 import { findShiftedDuplicate } from '../lib/dedupe.js';
 import { insertEvent, listFrom, recentFromIp } from '../lib/db.js';
 import { screen } from '../lib/llm.js';
@@ -20,6 +21,13 @@ export default async function handler(req, res) {
   if (!e) return res.status(400).json({ error: 'Add a name, a start date and a link starting with https://' });
   const today = new Date().toISOString().slice(0, 10);
   if (e.end < today) return res.status(400).json({ error: 'That date has already passed.' });
+
+  // A place that the site cannot find would put the event under no city, or the wrong one.
+  if (e.city || e.country) {
+    const place = postedPlace(e.city, e.country);
+    if (!place) return res.status(400).json({ error: 'Choose the nearest city from the list.' });
+    Object.assign(e, place);
+  } else if (!e.online) return res.status(400).json({ error: 'Choose the nearest city, or say that people can join online.' });
 
   try {
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
