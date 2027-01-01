@@ -243,6 +243,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .dots .in{border:0;background:var(--blue)}
 /* A later day of an event that began before: a short grey line, not a dot. */
 .dots .going{width:7px;height:2px;border:0;border-radius:1px;background:var(--muted)}
+.cal td,.date h3{position:relative}
+.march{position:absolute;z-index:1;top:.05rem;right:.05rem;display:flex;align-items:center;justify-content:center;gap:1px;width:1.15rem;height:1.15rem;padding:0;border-radius:50%;color:var(--blue)}
+.march i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}
+.march i+i{opacity:.7}
+.past .march{color:color-mix(in srgb,var(--blue) 62%,var(--bg))}
+.date .march{top:.15rem;right:-.15rem}
+.legend .march{position:static;width:auto;height:auto}
+@media (hover:hover){.march:hover{background:var(--fill)}}
 .past .dots .in{background:color-mix(in srgb,var(--blue) 58%,var(--bg))}
 .past .dots i:not(.in):not(.going){border-color:color-mix(in srgb,var(--blue) 62%,var(--bg))}
 .legend{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
@@ -459,6 +467,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   #browse:has(#radius:not([hidden])) .day{height:max(5.75rem,calc((100vh - 20.8rem)/var(--weeks,5)))}
   .day:focus-visible{outline-offset:-3px}
   .day .n{width:auto;min-width:1.35rem;height:1.35rem;margin:0 auto .05rem;padding:0 .3rem;border-radius:1rem;font-size:.6875rem}
+  .cal .march{top:.12rem;right:.12rem}
   .today .n,.sel .n{width:1.35rem;min-width:1.35rem;padding:0;border-radius:50%}
   .other:not(.today) .n{color:var(--muted)}
   /* One line each, so a day can name several events (nameDays in the script). */
@@ -551,6 +560,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         <span class="dots-key"><span class="dots"><i></i></span>Online</span>
         <span class="dots-key"><span class="dots"><i class="going"></i></span>Under way</span>
         <span class="dots-key"><span class="dots"><i class="past"></i></span>Faded = past</span>
+        <span class="dots-key" id="march-key" hidden><span class="march" aria-hidden="true"><i></i><i></i></span>Multi-city march</span>
       </div>
     </section>
 
@@ -762,7 +772,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
-  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],offer:{areas:[],cities:[]},unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'region',types:[],about:{}};
+  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],offer:{areas:[],cities:[]},unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'region',types:[],about:{},knownMarches:[],marches:{}};
   var TYPES=['Conference','Workshop','Talk','Meetup','Course','Fellowship','Competition','Protest','Action','Other'];   // as in lib/type.js
   // Online events are shown in the time of the visitor's device, and every time names its zone: "ET", "CET" or "GMT+9".
   // A device that does not tell its zone gets UTC, and says so.
@@ -946,6 +956,77 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     for(var i=0;i<=e.span;i++){out.push(ymd(d));d.setDate(d.getDate()+1)}
     return out;
   }
+  // A march, rally or protest, as isMarch in lib/marches.js. The title decides when the type does not.
+  var MARCH_ABOUT=/\b(planning|planer\w*|prep\w*|meeting|meetup|möte|call|briefing|training|workshop|social|debrief|table|tabling|outreach|flyer\w*|flyering|sign[- ]making|poster|info|q&a|ceremony|talk|screening|history of)\b/i;
+  var MARCH_WORD=/\b(protests?|rally|rallies|demonstration\w*|picket|march (to|for|on|against)\b|manifestaci[oó]n(?:es)?|concentraci[oó]n(?:es)?|manifestation(?:er)?|marche (pour|contre)|kundgebung|protestmarsch|demonstratie|manifestazione|corteo|manifesta[cç][aã]o|protesto|mielenosoitus|demonstrasjon|demonstrace|marsz)\b|デモ|抗議|游行|遊行|抗议|시위/i;
+  var MARCH_SKIP={Talk:1,Workshop:1,Conference:1,Course:1,Fellowship:1,Competition:1};
+  var NOT_CITY=/^(worldwide|online|global|various|multiple cities|several cities|tbd|tba|location to be announced)$/i;
+  function isMarch(e){
+    if(!e||/^cancell?ed:?\s*/i.test(e.title||''))return false;
+    var title=String(e.title||'').replace(/^cancell?ed:?\s*/i,'');
+    if(e.type==='Protest')return true;
+    if(MARCH_SKIP[e.type]||MARCH_ABOUT.test(title))return false;
+    return MARCH_WORD.test(title);
+  }
+  function citiesOf(e){
+    var places=e.places&&e.places.length?e.places:[{city:e.city,country:e.country}],out=[],seen={};
+    places.forEach(function(p){
+      var name=String(p.city||'').trim();
+      if(!name||NOT_CITY.test(name))return;
+      var key=name.toLowerCase()+'|'+String(p.country||'').trim().toLowerCase();
+      if(!seen[key]){seen[key]=1;out.push(key)}
+    });
+    return out;
+  }
+  function daysOfMarch(e){
+    if(!e.span||e.span>7)return [e.start];
+    var out=[],d=toDate(e.start);
+    for(var i=0;i<=e.span;i++){out.push(ymd(d));d.setDate(d.getDate()+1)}
+    return out;
+  }
+  function marchLabel(day){
+    var n=day&&day.cities?day.cities.length:0;
+    return n>=2?'Multi-city march: '+n+' cities':n===1?'Multi-city march: 1 city':'Multi-city march';
+  }
+  function marchDays(events,known){
+    var by={};
+    (events||[]).forEach(function(e){
+      if(!isMarch(e)||(e.online===true&&!e.city&&!e.country&&!(e.places&&e.places.length)))return;
+      var cities=citiesOf(e);if(!cities.length)return;
+      daysOfMarch(e).forEach(function(date){
+        var day=by[date]||(by[date]={date:date,cities:[],name:''});
+        cities.forEach(function(city){if(day.cities.indexOf(city)<0)day.cities.push(city)});
+      });
+    });
+    (known||[]).forEach(function(row){
+      if(!row||!row.date)return;
+      var day=by[row.date]||(by[row.date]={date:row.date,cities:[],name:''});
+      if(row.name)day.name=String(row.name);
+    });
+    var out={};
+    Object.keys(by).forEach(function(date){
+      var day=by[date];
+      if(day.cities.length<2&&!day.name)return;
+      day.cities.sort();day.label=marchLabel(day);out[date]=day;
+    });
+    return out;
+  }
+  function showMarches(day){
+    state.sel=day;state.types=['Protest'];state.open='';
+    var d=toDate(day);state.y=d.getFullYear();state.m=d.getMonth();
+    render();
+    var again=document.querySelector('[data-march="'+day+'"]');if(again)again.focus({preventScroll:true});
+  }
+  function marchMark(day){
+    var info=state.marches[day];if(!info)return null;
+    var b=el('button','march');b.type='button';b.dataset.march=day;
+    b.title=info.name?info.name+' · '+info.label:info.label;
+    b.setAttribute('aria-label',info.label+(info.name?', '+info.name:''));
+    b.appendChild(el('i'));b.appendChild(el('i'));
+    b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();showMarches(day)});
+    return b;
+  }
+
   // e.save has the exact time where it is known (eventTimes in lib/calendar.js), and whole days where it is not.
   function gcal(e){
     var details=[e.url,'Listed on '+location.origin+'/event/'+encodeURIComponent(e.id)].filter(Boolean).join('\n');
@@ -1450,6 +1531,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     });
     Object.keys(map).forEach(function(k){map[k].sort(byStart)});
     $('month-label').textContent=monthLabel(y,m);
+    $('march-key').hidden=!Object.keys(state.marches).some(function(d){return d.indexOf(prefix)===0||WIDE.matches&&map[d]});
     $('today').hidden=!WIDE.matches&&prefix===today.slice(0,8);
     var cal=$('cal');cal.replaceChildren();
     var hr=el('tr');
@@ -1479,7 +1561,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       if(!irl.length&&!on.length)td.classList.add('quiet');
       if(!WIDE.matches)b.appendChild(dots);
       b.dataset.day=key;
-      b.setAttribute('aria-label',fmt(toDate(key),{weekday:'long',day:'numeric',month:'long'})+', '+plural(evs.length)+(going?', '+going+' already under way':''));
+      var march=state.marches[key];
+      b.setAttribute('aria-label',fmt(toDate(key),{weekday:'long',day:'numeric',month:'long'})+', '+plural(evs.length)+(going?', '+going+' already under way':'')+(march?', '+march.label:''));
       b.setAttribute('aria-pressed',String(state.sel===key));
       (function(key){b.addEventListener('click',function(ev){
         // A click on the name of an event opens that event, beside the month.
@@ -1489,6 +1572,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         var opened=chip&&document.querySelector('#list .ev.open');if(opened)$('agenda').scrollTop=opened.offsetTop-8;
         var again=document.querySelector('[data-day="'+key+'"]');if(again)again.focus({preventScroll:true})})})(key);
       td.appendChild(b);
+      var mark=marchMark(key);if(mark)td.appendChild(mark);
       row.appendChild(td);
     }
     while(row.children.length&&row.children.length<7)row.appendChild(el('td','empty',''));
@@ -1630,6 +1714,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var g=el('section','date'+(key===today?' now-day':'')),h=el('h3'),name=dayName(key,today),d=toDate(key);
     h.appendChild(el('span','sr',name[0]+', '+name[1]));
     var seen=el('span',null,fmt(d,{weekday:'short'}));seen.setAttribute('aria-hidden','true');seen.appendChild(el('b',null,String(d.getDate())));h.appendChild(seen);
+    var mark=marchMark(key);if(mark)h.appendChild(mark);
     var ul=el('ul','evs');events.forEach(function(e){ul.appendChild(row(e,today,e.start<key?'until':''))});
     g.appendChild(h);g.appendChild(ul);$('list').appendChild(g);
   }
@@ -1692,7 +1777,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         shown.sort(hereFirst(state.sel));
         var own=shown.filter(isOwn),going=shown.filter(function(e){return !isOwn(e)});
         var parts=partsOf(own),whole=!parts.length||!parts[0].label;
-        var top=addGroup(name[0],name[1],whole?own:[],today),all=el('button','link','Show all');
+        var march=state.marches[state.sel],top=addGroup(name[0],march?name[1]+' · '+march.label:name[1],whole?own:[],today),all=el('button','link','Show all');
         all.type='button';all.addEventListener('click',function(){state.sel='';render()});top.appendChild(all);
         if(!own.length)$('list').lastChild.lastChild.replaceWith(el('p','status','Nothing starts on this day.'));
         if(!whole){
@@ -1786,6 +1871,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     return fetch('/api/events').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
       .then(function(data){
         state.raw=data.events||[];state.events=state.raw.map(norm).filter(Boolean);
+        state.knownMarches=Array.isArray(data.knownMarches)?data.knownMarches:[];
+        state.marches=marchDays(state.events,state.knownMarches);
         state.orgs=data.orgs||[];
         if(data.offer)state.offer=data.offer;
         // A link or a saved choice may still have another spelling of a place, such as New York City.
