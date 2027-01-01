@@ -92,3 +92,15 @@ test('the address is on the page, in the calendar file and in the data for searc
   assert.equal(new URL(googleLink(e)).searchParams.get('location'), e.address);
   assert.equal(eventData(e).location[0].address.streetAddress, e.address);
 });
+
+test('an address that repeats its city, state and country says each once', () => {
+  const is = (given, country, want) => assert.equal(cleanAddress(given, country), want);
+  is('Boston Public Library, 700 Boylston St, Boston, MA 02116, USA, Boston, MA, Boston, MA, us', 'USA', 'Boston Public Library, 700 Boylston St, Boston, MA 02116, USA');
+  is('The Amazing Brentwood, 4567 Lougheed Hwy, Burnaby, BC V5C 3Z6, Canada, Burnaby, BC, Burnaby, BC, ca', 'Canada', 'The Amazing Brentwood, 4567 Lougheed Hwy, Burnaby, BC V5C 3Z6, Canada');
+  is('Altes Rathaus, Rathauspl. 2-4, 79098 Freiburg im Breisgau, Germany, Freiburg im Breisgau, BW, Freiburg im Breisgau, BW, de', 'Germany', 'Altes Rathaus, Rathauspl. 2-4, 79098 Freiburg im Breisgau, Germany');
+  is('34-35 Hatton Garden, 34-35 Hatton Garden, London, England, GB', 'UK', '34-35 Hatton Garden, London, England, UK');
+  is('The Ten Bells, 247 Broome Street, New York, NY, New York, NY, US', 'USA', 'The Ten Bells, 247 Broome Street, New York, NY, USA');
+  is('Venue, 1 Peachtree St, Atlanta, Georgia, USA', 'USA', 'Venue, 1 Peachtree St, Atlanta, Georgia, USA');
+  is('TBD, TBD', 'USA', '');
+  is('TBD, Washington, DC', 'USA', '');
+});
