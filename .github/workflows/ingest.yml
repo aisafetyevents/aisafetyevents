@@ -136,7 +136,17 @@ jobs:
       - run: node scripts/write-snapshot.mjs
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - name: Rebuild the site when the published events changed
+      # The deploy reads the database itself, so a new event does not wait for the pull request below.
+      - name: Deploy the site when visitors would see a difference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm run build
+          if [ "$(node scripts/site-differs.mjs)" != yes ]; then exit 0; fi
+          npm test
+          gh workflow run cloudflare.yml --ref main
+      # data/published.json is the copy for a build without the database. Once a day is enough.
+      - name: Refresh the copy of the published events
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -152,8 +162,8 @@ jobs:
               print('no')
           else:
               stamp = subprocess.run(['git', 'log', '-1', '--format=%ct', '--', 'data/published.json'], capture_output=True, text=True).stdout.strip()
-              if stamp and time.time() - int(stamp) < 7200:
-                  print('The last snapshot is less than two hours old.', file=sys.stderr)
+              if stamp and time.time() - int(stamp) < 86400:
+                  print('The last snapshot is less than a day old.', file=sys.stderr)
                   print('no')
               else:
                   print('yes')
@@ -169,7 +179,7 @@ jobs:
           git add data/published.json
           git commit -m 'Refresh the published events snapshot'
           git push -u origin "$branch"
-          gh pr create --base main --head "$branch" --title 'Refresh the published events snapshot' --body 'The ingest wrote a new snapshot of the published events. Merging rebuilds the static site. Refs #268.'
+          gh pr create --base main --head "$branch" --title 'Refresh the published events snapshot' --body 'The ingest wrote a new snapshot of the published events. It is the copy for a build without the database. Refs #268.'
           # Do not merge past a failing Tests check. Vercel still reports on every pull request and currently fails on main
           # too ("Account is blocked"), so it is not a merge gate. Checks opened by this token may wait for approval and
           # expire, as on #279; npm test above is then the proof.
@@ -183,8 +193,7 @@ jobs:
           done
           if [ "$failed" = 1 ]; then echo "The snapshot pull request failed a test."; exit 1; fi
           gh pr merge --squash --delete-branch
-          # GITHUB_TOKEN merges do not start workflows on push, so the live site would keep the old snapshot.
-          gh workflow run cloudflare.yml --ref main
+          # GITHUB_TOKEN merges do not start workflows on push.
           gh workflow run live.yml --ref main
           gh workflow run test.yml --ref main
 

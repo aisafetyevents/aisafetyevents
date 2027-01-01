@@ -58,7 +58,7 @@ export function eventPages(html, base) {
   return [...out].sort((a, b) => a[1] - b[1]).slice(0, 2).map(([url]) => url);
 }
 
-const SAFETY = /\bA\.?I\.?[- ](safety|alignment|governance|risks?|control|policy|security|takeover|extinction)|\balignment\b|superintelligen|existential|\bsafe ai\b|\bx-?risk|pause\s?(ai|ia)\b|control\s?ai\b|interpretab|\bAGI\b|\bASI\b|responsible ai|seguridad de la ia|sécurité de l.ia|KI-(sicherheit|risik)/i;
+const SAFETY = /\bA\.?I\.?[- ](safety|alignment|governance|risks?|control|policy|security|takeover|extinction)|\balignment\b|superintelligen|existential|\bsafe ai\b|\bx-?risk|pause\s?(ai|ia)\b|control\s?ai\b|interpretab|\bAGI\b|\bASI\b|responsible ai|disempower|\b(stop|freeze|regulate|resist)(ing)? (the )?(AI|superintelligence)\b|seguridad de la ia|sécurité de l.ia|KI-(sicherheit|risik)/i;
 
 // What a calendar holds: its own name, its events, those ahead, and those whose text mentions AI safety.
 export function weigh(body, today, { kind = 'ics', url = '' } = {}) {

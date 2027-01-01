@@ -169,6 +169,12 @@
     { "name": "PauseAI protests", "url": "https://pauseai.info/protests", "kind": "html", "years": true },
     { "name": "80,000 Hours events", "url": "https://backend.eawork.org/api/events", "kind": "board" },
     { "name": "AI Protest Tracker", "url": "https://ai-protests.com/", "kind": "tracker", "all": true },
+    { "name": "PauseAI Göteborg (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-G0s3tgzf4S96iAh", "kind": "ics", "home": "Europe/Stockholm", "all": true },
+    { "name": "PauseAI Lund (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-j05JQ3G6cnCnLkU", "kind": "ics", "home": "Europe/Stockholm", "all": true },
+    { "name": "PauseAI Norge (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-jACzuGhy7WqmHZz", "kind": "ics", "home": "Europe/Oslo", "all": true },
+    { "name": "The AI Safety Foundation (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-DKsAvNy9BUhCh7S", "kind": "ics", "home": "America/Toronto", "all": true },
+    { "name": "Heron AI Security (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-xsrkjOGiSD3Z8M1", "kind": "ics" },
+    { "name": "RAD Collective", "url": "https://luma.com/radcollectivenyc", "kind": "luma", "home": "America/New_York", "all": true },
     { "name": "People for a Pause (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-XeW2m73s6p0QXko", "kind": "ics", "home": "America/New_York", "all": true },
     { "name": "RESI Events", "url": "https://resi.org/events/", "kind": "html" },
     { "name": "Centre pour la Sécurité de l'IA – CeSIA (Luma ICS)", "url": "https://api.lu.ma/ics/get?entity=calendar&id=cal-GD8B0KY4sYo06SM", "kind": "ics", "tz": "Europe/Paris", "all": true },
@@ -260,6 +266,13 @@
     { "name": "AI Safety Awareness Group Atlanta (Meetup ICS)", "url": "https://www.meetup.com/ai-safety-awareness-group-atlanta/events/ical/", "kind": "ics", "home": "America/New_York", "all": true }
   ],
   "skip": [
+    { "url": "https://www.un.org/global-dialogue-ai-governance/en", "why": "UN Global Dialogue on AI Governance, New York, 3 May 2027: private. The last one took only delegations and people nominated by an organization, nobody on their own" },
+    { "url": "https://www.bakom.admin.ch/en/geneva-ai-summit-2027-international-summit-on-artificial-intelligence-in-geneva", "why": "Geneva AI Summit, 21 June 2027: private, its site says by invitation only. Public side events may be listed on their own" },
+    { "url": "https://genevaaisummit.swiss/", "why": "Geneva AI Summit, 21 June 2027: private, by invitation only" },
+    { "url": "https://www.dagstuhl.de/27431", "why": "Dagstuhl Seminar 27431, October 2027: private, Dagstuhl Seminars are by invitation only" },
+    { "url": "https://allai.events/event/ai-safety-council-inaugural-dinner", "why": "AI Safety Council dinner, 27 January 2027: private, a curated table of about 20 heads of safety at AI companies" },
+    { "url": "https://luma.com/fal-pu8m", "why": "AI Safety Council dinner, 27 January 2027: private, the same dinner on Luma" },
+    { "url": "https://luma.com/4xp68xqs", "why": "Graduation Ceremony, SAIN Groningen, 28 January 2027: private, only for people who finished its courses and their facilitators" },
     { "url": "https://docs.google.com/forms/d/e/1FAIpQLSfS3pqan0ppbe-OS3OY4PzyRKkv5rxv6_xX_QS7C3xDAJ-Mvw/viewform", "why": "AI, Power and Cooperation, a winter residency at Hostačov: the organizer said 4 January to 7 February 2027, AISafety.com says 31 January since 26 December. Take this line out once the date is confirmed, see #143" },
     { "url": "https://kaish.academy/news/kurdistan-ai-safety-hub-launches-kaish-introduction-program-.html", "why": "KAISH Introduction Program, Cohort 1, Kurdistan: a news item about a course that began on 24 October 2026. One read of five took it for an event still running; its last day is not confirmed, see #168" },
     { "url": "https://resi-ai-safety.github.io/reading-group/", "why": "RESI Reading Group, 30 December 2026: a date worked out from \"Wednesdays\", not confirmed on the page. Its line under sources is out until the page was checked, see #141" },
@@ -279,7 +292,8 @@
     { "url": "https://www.lesswrong.com/events/S5EwkcYnnoib73aDD/december-29-meetup-estimation-game-pause-talking-about-ai", "why": "December 29 meetup, Riga: the title means a break from talking about AI; the page says the topics are non-AI" },
     { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
     { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
-    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" }
+    { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
+    { "url": "https://luma.com/safeai-wy64", "why": "Sacramento Day of Action, 4 January 2027: the second page of one joint day by Stop The AI Race and March to Freeze AI; https://luma.com/day-of-action stays, because it gives the whole schedule" }
   ],
   "declined": [
     { "url": "https://pivotal-conference-tracker.vercel.app/", "why": "Pivotal's conference tracker: mostly general machine learning conferences, with dates that an AI collected and the page calls not fully verified" },

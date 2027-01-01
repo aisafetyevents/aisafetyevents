@@ -58,6 +58,22 @@ test('a calendar that is read under its short address is not proposed under its 
   assert.equal((await discover({ ...ask, load: from, sources: [{ name: 'Gone', kind: 'luma', url: 'https://luma.com/gone' }] })).calendars.length, 1, 'a source that cannot be opened stops nothing');
 });
 
+test('campaigns on the map and events of other groups on a calendar we read lead to calendars, outside the coverage number', async () => {
+  const found = await discover({
+    today: '2026-12-25', load, lists: [], sources: [{ name: 'Known', kind: 'ics', url: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-1' }],
+    communities: [community('Read already', 'https://luma.com/one')],
+    organizations: [
+      { title: 'Campaign', link: 'https://site.example/', category: 'Advocacy', status: 'Active' }, { title: 'Paper', link: 'https://paper.example/', category: 'Governance, Advocacy', status: 'Active' },
+      { title: 'Over', link: 'https://gone.example/', status: 'Inactive' },
+    ],
+    events: [{ title: 'With friends', source: 'Known', url: 'https://luma.com/two' }, { title: 'With friends', source: 'Known', url: 'https://luma.com/two' }],
+  });
+  assert.deepEqual(found.calendars.map((c) => sourceKey(c.feed)).sort(), ['cal-2', 'cal-3']);
+  const body = discoveryBody(found);
+  assert.match(body, /1 of the 1 active communities/);
+  assert.match(body, /Campaigns with an events page but no calendar \(1\)[\s\S]*paper\.example\/agenda/);
+});
+
 test('a calendar that was turned down is not proposed again', async () => {
   const found = await discover({ today: '2026-12-25', load, lists: [], sources: [], declined: [{ url: 'https://luma.com/calendar/cal-2', why: 'x' }, { url: 'https://site.example/events', why: 'y' }], communities: [community('Not read', 'https://luma.com/two'), community('Old page', 'https://site.example/')], events: [] });
   assert.deepEqual(found.calendars, []);
