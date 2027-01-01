@@ -2,7 +2,10 @@
 // Events with a place keep that place's time. Online events, unless they also name a city, move to the visitor's time,
 // which can change the date. localize(event, 'Asia/Tokyo', 'Tokyo time') names the zone to move them to.
 // Where the place's time is kept, event.zone says which that is: "PT", "Vancouver time", or else "local time".
+// localize(event, null) leaves an online event at the organizer's time, for a visitor whose zone is not known.
 // Anything unclear, such as an online event without a time zone, gets no clock and keeps the text as it was given.
+// A browser that protects against tracking gives UTC, or Iceland in Firefox, whatever the clock on the wall says.
+function hidesZone(zone){return /^(Etc\/)?(UTC|GMT|UCT|Universal|Zulu)$|^Atlantic\/Reykjavik$/.test(zone||'UTC')&&!/^is\b/i.test(navigator.language||'')}
 var localize=(function(){
   var ZONES={
     UTC:'UTC',GMT:'UTC',UK:'Europe/London',BST:'Europe/London',CET:'Europe/Berlin',CEST:'Europe/Berlin',AEST:'Australia/Brisbane',AEDT:'Australia/Sydney',
@@ -50,6 +53,8 @@ var localize=(function(){
     if(!e.online)return e;
     if(!m[5].trim()){e.time+=' (time zone not given)';return e}
     if(!z)return e;
+    // null: the visitor's zone is not known. The organizer's day and time stay, under the organizer's zone.
+    if(tz===null){e.clock=from;e.zone=given[1]+(/^ time/.test(m[5].slice(given[0].length))?' time':'');return e}
     var start=instant(e.start,from,z),day=wall(start,tz).slice(0,10),days=Math.round((Date.parse(day)-Date.parse(e.start))/864e5);
     e.clock=hm(start);
     if(e.clock!==from||days){

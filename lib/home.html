@@ -303,7 +303,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .irl .where{color:var(--ink)}
 .past-tag{display:inline-block;margin-left:.4rem;padding:0 .35rem;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.75rem;font-weight:500;letter-spacing:.01em;vertical-align:.05em}
 .going .dot{height:2px;margin-top:calc(.5rem + 3px);border:0;border-radius:1px;background:var(--muted)}
-.going .name{color:var(--muted)}
+.going .name,.off .name{color:var(--muted)}
+.off:not(.going) .dot{border-color:var(--muted)}
 .ev h4{font:inherit}
 .row span{display:block}
 .row .spot{display:inline-block}   /* the place moves to the next line whole */
@@ -476,7 +477,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .chip .when,.chip .name{font-size:inherit;line-height:inherit;white-space:nowrap}
   .chip .when{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
   .chip .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;text-wrap:nowrap}
-  .chip.going{color:var(--muted)}
+  .chip.going,.chip.off{color:var(--muted)}
+  .chip.off::before{border-color:var(--muted)}
   .chip.going::before{width:7px;height:2px;border:0;border-radius:1px;background:var(--muted)}
   .chip.in,.chip.rest{padding-left:.2rem}
   .chip.in{background:var(--blue);color:var(--on-blue);font-weight:500}
@@ -775,8 +777,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],offer:{areas:[],cities:[]},unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'region',types:[],about:{},knownMarches:[],marches:{}};
   var TYPES=['Conference','Workshop','Talk','Meetup','Course','Fellowship','Competition','Protest','Action','Other'];   // as in lib/type.js
   // Online events are shown in the time of the visitor's device, and every time names its zone: "ET", "CET" or "GMT+9".
-  // A device that does not tell its zone gets UTC, and says so.
+  // A browser that hides its zone says UTC, or Iceland in Firefox: that would move a call in the evening to the next day. Then the
+  // time and day stay as the organizer gives them.
   var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
+  var HIDDEN=hidesZone(HOME);
   function myZone(day){
     if(HOME==='UTC')return 'UTC';
     var name=function(lang,style){try{return new Intl.DateTimeFormat(lang,{timeZone:HOME,timeZoneName:style}).formatToParts(new Date(day+'T12:00:00Z')).filter(function(p){return p.type==='timeZoneName'})[0].value.replace(/^GMT\+0$/,'GMT')}catch(_){return ''}};
@@ -804,12 +808,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       duration:str(x.duration),type:str(x.type),cost:str(x.cost),applyBy:isDate(x.applyBy)?x.applyBy:'',
       org:str(x.org)||'Other',host:str(x.host),save:str(x.save),endorsedBy:Array.isArray(x.endorsedBy)?x.endorsedBy:[],
       areas:Array.isArray(x.areas)?x.areas:[],places:Array.isArray(x.places)?x.places:[]};   // places: of an event in several cities
-    var mine=myZone(e.start);localize(e,HOME,mine+', your time');if(e.clock&&!e.zone)e.zone=mine;
+    var mine=myZone(e.start);localize(e,HIDDEN?null:HOME,mine+', your time');if(e.clock&&!e.zone)e.zone=mine;
     if(e.zone===e.city+' time')e.zone='local time';   // the city stands beside it
     e.at=Array.isArray(x.at)?x.at:[];e.from=Array.isArray(x.from)?x.from:[];
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
     return e;
   }
+  // "Cancelled: Title" is how the pipeline marks a cancelled event. It stays in the list, in grey.
+  function isOff(e){return /^cancelled:/i.test(e.title)}
   function isIrl(e){return !!(e.city||e.country)||e.online!==true}
   // "n:52.52,13.40,80|Berlin, Germany" is everything within 80 km of there.
   function nearOf(p){
@@ -862,38 +868,24 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     if(at)centers[p]=at;
     return at;
   }
-  // An online event of the chosen region: the group behind it (groupPlaces in lib/geo.js) is in that country or in one of its
-  // neighbors with a similar political system, as in lib/geo.js. Of a group whose place is not known, nothing is assumed.
-  var ALIKE=[['USA','Canada'],['Australia','New Zealand'],['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czech Republic','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden','Switzerland','UK']];
+  // An online event of the chosen region: the group behind it (groupPlaces in lib/geo.js) is in the chosen place itself, as isFrom
+  // in lib/geo.js. Of a group whose place is not known, nothing is assumed.
   function isLocal(e){return hasRegion()&&!isHere(e)&&placesIn(state.place).some(function(p){return isFrom(e,p)})}
-  function usStateOf(city,country,code){
-    if(country!=='USA')return '';
-    if(/^(Washington(, DC)?|DC)$/i.test(city||''))return 'District of Columbia';
-    var hit=(state.offer.cities||[]).filter(function(c){return c.country==='USA'&&c.city===city})[0];
-    if(hit&&hit.state)return hit.state;
-    var ev=state.events.filter(function(e){return e.country==='USA'&&e.city===city&&e.state})[0];
-    return ev?ev.state:(code==='DC'?'District of Columbia':'');
+  // The state of a chosen city of the USA, as "NY" where the place has it and else by its name.
+  function stateOfPlace(p){
+    var near=nearOf(p),bits=near?near.name.split(', '):[],city=p.slice(6);
+    if(near)return bits.length>2?bits[1]:'';
+    if(p.slice(0,6)!=='p:USA|')return '';
+    return state.offer.cities.concat(state.events).filter(function(c){return c.country==='USA'&&c.city===city&&c.state}).map(function(c){return c.state})[0]||'';
   }
-  function scopeOf(p){
-    var near=nearOf(p);
-    if(near){var bits=near.name.split(', '),country=bits.pop();return {country:country,city:bits[0],state:usStateOf(bits[0],country,bits[1])}}
-    var kind=p.charAt(0),pair=p.slice(2).split('|'),country=pair[0],rest=pair[1];
-    if(kind==='c')return {country:country};
-    if(kind==='s')return {country:country,state:rest};
-    if(kind==='r'){var area=(state.offer.areas||[]).filter(function(a){return a.country===country&&a.name===rest})[0];return {country:country,state:area&&area.state||'',area:rest}}
-    if(kind==='p')return {country:country,city:rest,state:usStateOf(rest,country)};
-    return {country:''};
-  }
-  function groupState(f){return f.state|| (f.city?usStateOf(f.city,f.country):'')}
   function isFrom(e,p){
-    var scope=scopeOf(p),region=ALIKE.filter(function(g){return g.indexOf(scope.country)>=0})[0]||[scope.country];
+    var kind=p.charAt(0),name=p.slice(2),near=nearOf(p),at=near?[near.lat,near.lon]:kind==='p'&&centerOf(p),theirs=stateOfPlace(p);
     return e.from.some(function(f){
-      var theirs=groupState(f);
-      if(!theirs&&!f.city)return region.indexOf(f.country)>=0;
-      if(f.country!==scope.country)return false;
-      if(!scope.state&&!scope.city&&!scope.area)return true;
-      if(scope.state)return !!theirs&&theirs===scope.state;
-      return true;
+      if(kind==='r')return (f.areas||[]).some(function(a){return 'USA|'+a===name});
+      if(kind==='c')return f.country===name;
+      if(kind==='s')return f.country+'|'+f.state===name;
+      if(!f.city&&f.state)return !!theirs&&(f.state===theirs||f.code===theirs);
+      return f.country+'|'+f.city===name||!!at&&(f.at||[]).some(function(x){return distance(at[0],at[1],x[0],x[1])<=(near?near.km:40)});
     });
   }
   // In person first, then online from the chosen place, then online from anywhere.
@@ -1087,7 +1079,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   // closest larger city (offeredPlaces in lib/geo.js), so Berkeley is under San Francisco. In the USA, By state stands under All of
   // the USA and above the cities (Michael, 29 December 2026). A country with a single city is one line, without a level below.
   function placeTree(up){
-    var irl=up.filter(isIrl),by={},name=function(a,b){return a.label.localeCompare(b.label)};
+    var irl=up.filter(function(e){return isIrl(e)&&!isOff(e)}),by={},name=function(a,b){return a.label.localeCompare(b.label)};
     var line=function(o){o.n=irl.filter(function(e){return isAt(e,o.value)}).length;return o};
     irl.forEach(function(e){
       (e.places.length?e.places:[e]).forEach(function(p){
@@ -1101,7 +1093,12 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var kids=state.offer.cities.filter(function(o){return o.country===n}).map(function(o){
         return line({value:o.lat==null?'p:'+n+'|'+o.city:'n:'+o.lat+','+o.lon+',40|'+o.name,label:n==='USA'?o.name.replace(/, USA$/,''):o.city,state:o.state?'s:'+n+'|'+o.state:''});
       }).filter(function(o){return o.n}).sort(name);
-      var states=Object.keys(by[n].states).map(function(s){return line({value:'s:'+n+'|'+s,label:s})}).sort(name);
+      var states=Object.keys(by[n].states).map(function(s){return line({value:'s:'+n+'|'+s,label:s})}).sort(name).reduce(function(all,s){
+        // The halves of a state stand right below it: Northern and Southern California.
+        return all.concat(s,state.offer.areas.filter(function(a){return a.country===n&&a.state===s.label&&!a.at}).map(function(a){
+          return line({value:'r:'+n+'|'+a.name,label:a.name,state:s.value,part:true});
+        }).filter(function(o){return o.n&&o.n<s.n}).sort(name));
+      },[]);
       if(states.length>1)kids.unshift({value:'states:'+n,label:'By state',kids:states});
       return line({value:'c:'+n,label:n,all:'All of '+(/^(USA|UK|Netherlands|Philippines|Czech Republic|United Arab Emirates)$/.test(n)?'the ':'')+n,cities:Object.keys(by[n].cities),kids:kids.length>1?kids:[]});
     }).sort(function(a,b){return (b.label==='USA')-(a.label==='USA')||name(a,b)});
@@ -1162,7 +1159,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var now=placesIn(state.place).filter(function(p){return p!=='@online'}),on=isChosen(value);
     if(on&&keep){setPlaces(now);return}
     var gone=on?[]:below(value,state.tree).concat(pathTo(value,state.tree)||[]);
-    if(!on)state.tree.forEach(function(c){c.kids.forEach(function(k){
+    if(!on)state.tree.forEach(function(c){c.kids.reduce(function(all,k){return all.concat(k,k.kids||[])},[]).forEach(function(k){
       if(k.state&&samePlace(k.value,value))gone.push(k.state);
       if(k.state===value)gone.push(k.value);
     })});
@@ -1212,7 +1209,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     };
     var rows=function(items,depth){
       items.forEach(function(r){
-        if(!r.kids||!r.kids.length){choice(r.value,r.label,depth,r.n);return}
+        if(!r.kids||!r.kids.length){choice(r.value,r.label,depth+(r.part?1:0),r.n);return}
         var open=state.unfolded[depth]===r.value,b=row(r.label,depth);
         b.dataset.group=r.value;b.setAttribute('aria-expanded',String(open));
         if(r.n!=null){var c=el('small',null,String(r.n));c.setAttribute('aria-label',plural(r.n));b.appendChild(c)}
@@ -1554,7 +1551,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       if(WIDE.matches)evs.sort(hereFirst(key));
       var dots=el('span','dots'),irl=[],on=[],going=0,shown=0;
       // Only the first day of an event has its dot. On the days after it there is a line, where there is room for one.
-      evs.forEach(function(ev){if(ev.start<key)going++;else (isHere(ev)?irl:on).push(ev)});
+      evs.forEach(function(ev){if(isOff(ev))return;if(ev.start<key)going++;else (isHere(ev)?irl:on).push(ev)});
       for(var k=0;k<Math.min(irl.length,on.length?2:3);k++){dots.appendChild(el('i','in'));shown++}
       var open=Math.min(on.length,3-shown);for(k=0;k<open;k++){dots.appendChild(el('i','out'));shown++}
       for(k=Math.min(going,3-shown);k>0;k--)dots.appendChild(el('i','going'));
@@ -1589,8 +1586,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       var room=Math.max(1,Math.floor((b.clientHeight-top-1)/stride));
       var evs=map[b.dataset.day]||[],some=evs.length>room?Math.max(1,room-1):evs.length;
       evs.slice(0,some).forEach(function(e){
-        var going=e.start<b.dataset.day,chip=el('span','chip'+(going?' going':isHere(e)?' in':''));
-        if(!going&&!isHere(e)&&e.clock)chip.appendChild(el('span','when',chipTime(e)));
+        var going=e.start<b.dataset.day,off=isOff(e),chip=el('span','chip'+(going?' going':off?' off':isHere(e)?' in':''));
+        if(!going&&(off||!isHere(e))&&e.clock)chip.appendChild(el('span','when',chipTime(e)));
         chip.appendChild(el('span','name',e.title));
         chip.dataset.event=e.id;chip.title=(e.clock?clockText(e)+' '+e.zone+' · ':'')+e.title+' · '+placeHere(e)+(e.end<todayKey()?' · Past':'');
         chip.setAttribute('aria-hidden','true');b.appendChild(chip);
@@ -1607,7 +1604,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   // dated: 'until' for an event that began before the day it is shown on, 'range' for its first and last day, true for its first day.
   function row(e,today,dated){
     var going=dated==='until'||dated&&e.start<today&&e.end>=today;
-    var open=state.open===e.id,li=el('li','ev'+(going?' going':isHere(e)?' irl':'')+(e.end<today?' ended':'')+(open?' open':''));
+    var open=state.open===e.id,off=isOff(e),li=el('li','ev'+(off?' off':'')+(going?' going':isHere(e)&&!off?' irl':'')+(e.end<today?' ended':'')+(open?' open':''));
     var btn=el('button','row');btn.type='button';btn.setAttribute('aria-expanded',String(open));
     var when=el('span','when');
     if(going){when.appendChild(el('b',null,'Until'));when.appendChild(document.createTextNode(fmt(toDate(e.end),{month:'short',day:'numeric'})))}
@@ -1730,7 +1727,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // With a place chosen, a month can be all online events, and the list can begin with many. The next event there then comes first.
   // Courses and programs do not count, neither as the next event nor as one that is already in view.
-  function isOn(e){return isHere(e)&&!isProgram(e)&&!driveTo(e)&&!/^cancelled:/i.test(e.title)}
+  function isOn(e){return isHere(e)&&!isProgram(e)&&!driveTo(e)&&!isOff(e)}
   function addNext(up,shown,today,month){
     if(!state.place||state.place==='@online'||month&&month.last<today)return;
     if(month&&shown.some(function(e){return isOn(e)&&e.start>=today&&e.start>=month.first}))return;

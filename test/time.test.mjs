@@ -82,3 +82,14 @@ test('clock times follow the visitor, with one dash and AM or PM once', () => {
   assert.equal(us('7:00 pm - 9:00 pm'), '7:00–9:00 pm');
   assert.equal(clockStyle('18:30 - 20:00 CET', 'en-GB'), '18:30–20:00 CET');
 });
+
+test('a browser that hides its time zone gets the time and day of the organizer', () => {
+  const call = (time) => { const e = localize({ start: '2026-12-29', end: '2026-12-29', city: '', country: '', online: true, time }, null, 'UTC, your time'); return [e.start, e.clock, e.zone, e.time]; };
+  assert.deepEqual(call('19:00–20:00 ET'), ['2026-12-29', '19:00', 'ET', '19:00–20:00 ET']);
+  assert.deepEqual(call('19:00 UK time'), ['2026-12-29', '19:00', 'UK time', '19:00 UK time']);
+  assert.deepEqual(call('19:00'), ['2026-12-29', '', '', '19:00 (time zone not given)']);
+  const hides = (zone, language) => new Function('navigator', `${readFileSync(new URL('../public/time.js', import.meta.url), 'utf8')};return hidesZone`)({ language })(zone);
+  for (const zone of ['UTC', 'Etc/UTC', 'GMT', 'Atlantic/Reykjavik', '']) assert.ok(hides(zone, 'en-US'), zone);
+  for (const zone of ['Europe/London', 'America/New_York', 'Africa/Accra']) assert.ok(!hides(zone, 'en-US'), zone);
+  assert.ok(!hides('Atlantic/Reykjavik', 'is-IS'), 'someone in Iceland');
+});

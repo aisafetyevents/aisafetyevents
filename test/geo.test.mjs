@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALIKE, areasOf, cityNear, cityOfGroup, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, radiusOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates, withRadius } from '../lib/geo.js';
+import { areasOf, cityNear, cityOfGroup, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isFrom, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, radiusOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates, withRadius } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters, publishedEvents } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
@@ -135,8 +135,7 @@ test('a group is where its name says, and nowhere when that is not clear', () =>
     ['BlueDot Impact', ''], ['', '']]) assert.equal(at(name), want, name);
 });
 
-test('an online group of one state is not in another state', async () => {
-  const { isFrom, onlineFrom } = await import('../lib/geo.js');
+test('an online group of one state is not in another state', () => {
   const from = onlineFrom({ host: 'ControlAI Wisconsin', title: 'Informal Member Meeting' });
   assert.deepEqual(from.map((p) => p.state), ['Wisconsin']);
   for (const place of ['s:USA|Wisconsin', 'p:USA|Milwaukee', 'c:USA', 'n:43.07,-89.40,40|Madison, WI, USA']) assert.ok(isFrom(from, place), place);
@@ -144,9 +143,9 @@ test('an online group of one state is not in another state', async () => {
   const caps = onlineFrom({ host: 'California Advocacy for Pacing and Safeguards (CAPS)', title: 'Call' });
   assert.ok(isFrom(caps, 's:USA|California') && isFrom(caps, 'p:USA|San Francisco') && !isFrom(caps, 's:USA|Wisconsin'));
   const uk = onlineFrom({ host: 'PauseAI UK', title: 'All Hands' });
-  assert.ok(isFrom(uk, 'c:UK') && isFrom(uk, 'c:France') && isFrom(uk, 'p:Germany|Berlin') && !isFrom(uk, 'c:USA'));
+  assert.ok(isFrom(uk, 'c:UK') && !isFrom(uk, 'c:France') && !isFrom(uk, 'p:UK|London'));
   const muc = onlineFrom({ host: 'PauseAI München', title: 'Call' });
-  assert.ok(isFrom(muc, 'p:Germany|Berlin') && isFrom(muc, 'c:Germany') && !isFrom(muc, 'c:France'));
+  assert.ok(isFrom(muc, 'p:Germany|Munich') && isFrom(muc, 'c:Germany') && !isFrom(muc, 'p:Germany|Berlin'));
   assert.ok(!isFrom([], 'c:USA'), 'a group with no place is worldwide');
 });
 
@@ -242,12 +241,16 @@ test('the address for a rough position takes nothing finer than a tenth of a deg
   for (const bad of ['52.5200,13.4050', '95.0,1.0', '1.0,200.0', 'x', '']) assert.equal(ask(bad).code, 400, bad);
 });
 
-test('the countries that are alike are known ones, each in one group, and the page has the same', () => {
-  const names = ALIKE.flat();
-  assert.equal(new Set(names).size, names.length);
-  for (const n of names) assert.ok(suggestCountries(n).includes(n), n);
-  const inPage = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8').match(/var ALIKE=(\[\[.*?\]\]);/)[1];
-  assert.deepEqual(JSON.parse(inPage.replaceAll("'", '"')), ALIKE);
+test('an online event is of the chosen place when its group is there', () => {
+  const from = (host) => onlineFrom({ host, title: '' });
+  const near = 'n:40.71,-74.01,40|New York, NY, USA';
+  for (const place of ['p:USA|New York', near, 's:USA|New York', 'c:USA']) assert.ok(isFrom(from('ControlAI NYC'), place), place);
+  for (const host of ['ControlAI Wisconsin', 'DC AI Safety Collective', 'California Advocacy', 'PauseAI US', 'PauseAI Canada', 'BlueDot Impact']) {
+    for (const place of ['p:USA|New York', near, 's:USA|New York']) assert.ok(!isFrom(from(host), place), `${host} at ${place}`);
+  }
+  assert.ok(isFrom(from('ControlAI Wisconsin'), 'c:USA') && isFrom(from('ControlAI Wisconsin'), 's:USA|Wisconsin'));
+  assert.ok(!isFrom(from('PauseAI Canada'), 'c:USA') && isFrom(from('PauseAI Canada'), 'c:USA;c:Canada'));
+  assert.ok(isFrom(from('DC AI Safety Collective'), 'r:USA|DC area') && !isFrom(from('DC AI Safety Collective'), 'r:USA|Bay Area'));
 });
 
 test('a protest or an action counts from a drive away, other events do not', () => {
