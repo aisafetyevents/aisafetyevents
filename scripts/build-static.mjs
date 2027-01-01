@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { offeredPlaces } from '../lib/geo.js';
 import { listedEvents } from '../lib/listed.js';
-import { answer, eventPath, homePage, orgPath, organizersOf, placePath, placesOf } from '../lib/pages.js';
+import { answer, eventPath, homePage, orgPath, organizersOf, placePath, placesOf, regionsOf } from '../lib/pages.js';
 import { PLACE_NAMES } from '../lib/places.js';
 import { knownMarches } from '../lib/marches.js';
 import { aboutPayload, eventsPayload, readSnapshot } from '../lib/snapshot.js';
@@ -97,6 +97,13 @@ export async function buildStatic({ rows, now = Date.now(), outDir = PUBLIC } = 
       const cityPage = answer({ country: countrySlug, city: placePath(country.name, city).split('/').pop() }, events, now);
       if (cityPage.status === 200) await write(fileFor(placePath(country.name, city)), cityPage.body);
     }
+  }
+  // The Bay Area, the states, and the old addresses of events in two cities.
+  const more = [...regionsOf(events, now).map((r) => r.path), ...events.filter((e) => e.places).map((e) => placePath(e.country, e.city))];
+  for (const path of new Set(more)) {
+    const [, , country, city] = path.split('/').map(decodeURIComponent);
+    const page = answer({ country, city }, events, now);
+    if (page.status === 200) await write(fileFor(path), page.body);
   }
   for (const extra of ['world', 'online']) {
     const page = answer({ country: extra }, events, now);

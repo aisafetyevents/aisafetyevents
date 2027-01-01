@@ -43,6 +43,11 @@ const REPEATS = ['2027-03-03', '2027-03-17', '2027-03-24', '2027-03-31', '2027-0
 const NEARBY = [['Potsdam', 'Potsdam Talk'], ['Oranienburg', 'Oranienburg Walk'], ['Leipzig', 'Leipzig Social']]
   .map(([city, title]) => event({ title, start: '2027-03-19', city, country: 'Germany' }));
 
+// Enough of California for a page of the state and of the Bay Area. Only the pages of places in the USA know them.
+const CALIFORNIA = [['Berkeley', 'Berkeley Talk'], ['San Francisco', 'San Francisco Social'], ['Los Angeles', 'Los Angeles Walk'], ['Berkeley and London', 'Program in Two Cities'], ['Oakland', 'Oakland Evening'], ['Sacramento', 'Sacramento Rally'],
+  ['San Diego', 'San Diego Meetup'], ['Santa Clara', 'Santa Clara Talk'], ['Stanford', 'Stanford Reading Group'], ['Fresno', 'Fresno Social'], ['Ithaca', 'Ithaca Talk']]
+  .map(([city, title]) => event({ title, start: '2027-03-19', city, country: 'USA' }));
+
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const SHORT = new RegExp(`^${shortLinks.source.replace(':org', '').replace('{/}?', '/?')}$`);
@@ -86,7 +91,7 @@ const server = createServer(async (req, res) => {
   const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
-    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(own[1] === 'event' ? [...ROWS, ...REPEATS] : own[1] === 'in' && b ? [...ROWS, ...NEARBY] : ROWS), NOW.getTime());
+    const { status, type, body } = answer(own[1] === 'event' ? { event: a } : own[1] === 'by' ? { org: a } : { country: a, city: b }, listedEvents(own[1] === 'event' ? [...ROWS, ...REPEATS] : own[1] === 'in' && a === 'usa' ? [...ROWS, ...CALIFORNIA] : own[1] === 'in' && b ? [...ROWS, ...NEARBY] : ROWS), NOW.getTime());
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
   if (pathname === '/action' || pathname === '/developers') {
@@ -221,6 +226,27 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.screenshot({ path: `${OUT}/${phone.name}-city.png`, fullPage: true });
     await near.last().tap();
     await page.locator('h1', { hasText: 'in Potsdam' }).waitFor();
+    await open('/');
+  });
+  await step('state', async () => {
+    await page.goto(`${SITE}/in/usa`);
+    must((await page.locator('li a').first().boundingBox()).y < phone.height, 'the links to other places push the events off the first screen');
+    await page.screenshot({ path: `${OUT}/${phone.name}-usa.png`, fullPage: true });
+    await page.locator('summary', { hasText: 'By state' }).tap();
+    await page.locator('.places a', { hasText: 'California' }).tap();
+    await page.locator('h1', { hasText: 'in California' }).waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${phone.name}-state.png`, fullPage: true });
+    await page.locator('.places a', { hasText: 'Bay Area' }).tap();
+    await page.locator('h1', { hasText: 'in the San Francisco Bay Area' }).waitFor();
+    must(await page.locator('li').count() === 6, 'the page of the Bay Area does not have its six events');
+    must((await page.locator('li a').first().boundingBox()).y < phone.height, 'the links to other places push the events off the first screen');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${phone.name}-region.png`, fullPage: true });
+    await page.locator('.places a', { hasText: 'Berkeley' }).tap();
+    await page.locator('li a', { hasText: 'Program in Two Cities' }).waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${phone.name}-region-city.png` });
     await open('/');
   });
   await step('organizer', async () => {
