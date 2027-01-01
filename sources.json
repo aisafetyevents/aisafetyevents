@@ -298,7 +298,8 @@
     { "url": "https://luma.com/pauw1asf", "why": "Interest Form Spring 27 Fellowship, The Hague: a sign-up form of an effective altruism group, not an event" },
     { "url": "https://pauseai.uk/demonstrations/march-against-ai-extinction-apr-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
     { "url": "https://luma.com/pauseai-april-27", "why": "March Against AI Extinction, London, 10 April 2027: moved to 13 March, where it is the March to Freeze AI" },
-    { "url": "https://luma.com/safeai-wy64", "why": "Sacramento Day of Action, 4 January 2027: the second page of one joint day by Stop The AI Race and March to Freeze AI; https://luma.com/day-of-action stays, because it gives the whole schedule" }
+    { "url": "https://luma.com/safeai-wy64", "why": "Sacramento Day of Action, 4 January 2027: the second page of one joint day by Stop The AI Race and March to Freeze AI; https://luma.com/day-of-action stays, because it gives the whole schedule" },
+    { "url": "https://theaifellowship.com/events", "why": "Boosters vs. Doomsters: AI on Trial, Toronto, 14 January 2027: a starter event that the organizer's list no longer has, with another event on that day. The group's other events are general, see #244" }
   ],
   "declined": [
     { "url": "https://pivotal-conference-tracker.vercel.app/", "why": "Pivotal's conference tracker: mostly general machine learning conferences, with dates that an AI collected and the page calls not fully verified" },
