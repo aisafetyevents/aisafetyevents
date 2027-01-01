@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALIKE, areasOf, cityNear, cityOfGroup, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates } from '../lib/geo.js';
+import { ALIKE, areasOf, cityNear, cityOfGroup, distanceKm, eventPlaces, groupAreas, groupPlaces, isDrive, isNear, nearPlace, offeredPlaces, onlineFrom, pointsOf, radiusOf, searchPlaces, stateOf, suggest, suggestCountries, suggestStates, withRadius } from '../lib/geo.js';
 import { buildCalendar, calendarName, eventPasses, parseFilters, publishedEvents } from '../lib/calendar.js';
 
 const spot = (city, country) => pointsOf({ city, country })[0];
 
 test('the cities in the listings are found, in the right country', () => {
   const places = [['Amsterdam', 'Netherlands'], ['Annapolis', 'USA'], ['Bay Area', 'USA'], ['Bengaluru', 'India'], ['Brøndby', 'Denmark'], ['Canberra', 'Australia'],
-    ['Davos', 'Switzerland'], ['Edison, NJ', 'USA'], ['Freiburg', 'Germany'], ['Geneva', 'Switzerland'], ['Göteborg', 'Sweden'], ['Hostačov', 'Czech Republic'],
+    ['Davos', 'Switzerland'], ['Edison, NJ', 'USA'], ['Freiburg', 'Germany'], ['Geneva', 'Switzerland'], ['Göteborg', 'Sweden'], ['Hostačov', 'Czech Republic'], ['Humlebæk', 'Denmark'],
     ['Kirkland', 'USA'], ['Lagos', 'Portugal'], ['Montreal', 'Canada'], ['New York', 'USA'], ['Reykjavik', 'Iceland'], ['Royal Tunbridge Wells', 'UK'],
     ['Sacramento', 'USA'], ['Vila Nova de Gaia', 'Portugal'], ['Wadern', 'Germany'], ['Washington, DC', 'USA']];
   for (const [city, country] of places) assert.ok(spot(city, country), `${city}, ${country}`);
@@ -98,6 +98,21 @@ test('a distance filter works on the page and in the calendar feed', () => {
   assert.equal(isNear({ at: [] }, nearPlace(place)), false);
 });
 
+test('a radius in the address limits in-person events, and any distance does not', () => {
+  const at = (city, country, more) => ({ id: city, title: city, start: '2027-01-12', end: '2027-01-12', time: '', city, country, state: stateOf({ city, country }), online: false, at: pointsOf({ city, country }), ...more });
+  const events = [at('Oakland', 'USA'), at('Sacramento', 'USA'), at('Seattle', 'USA'), { id: 'town', title: 'town', start: '2027-01-12', end: '2027-01-12', time: '', city: 'San Francisco', country: 'USA', state: 'California', online: false, at: [] }, at('', '', { id: 'call', title: 'call', online: true })];
+  const place = 'n:37.77,-122.42,80|San Francisco, CA, USA';
+  const names = (query) => events.filter((e) => eventPasses(e, parseFilters(query, events))).map((e) => e.id);
+  assert.equal(withRadius(place, '25'), 'n:37.77,-122.42,40|San Francisco, CA, USA');
+  assert.equal(withRadius('s:USA|California', '50'), 's:USA|California');
+  assert.equal(radiusOf(place), '50');
+  assert.deepEqual(names({ place, radius: '25', online: '0' }), ['Oakland', 'town']);
+  assert.deepEqual(names({ place, radius: '100', online: '0' }), ['Oakland', 'Sacramento', 'town']);
+  assert.deepEqual(names({ place, radius: 'any', online: '0' }), ['Oakland', 'Sacramento', 'Seattle', 'town']);
+  assert.deepEqual(names({ place: 's:USA|California', radius: '25', online: '0' }), ['Oakland', 'Sacramento', 'town']);
+  assert.equal(parseFilters({ place, radius: 'any' }, events).place, 'n:37.77,-122.42,0|San Francisco, CA, USA');
+});
+
 test('an event in the USA has its state', () => {
   for (const [city, state] of [['Berkeley', 'California'], ['Bay Area', 'California'], ['New York', 'New York'], ['Kirkland', 'Washington'], ['Edison, NJ', 'New Jersey'],
     ['Wilmington, DE', 'Delaware'], ['Berkeley and London', 'California'], ['London and Berkeley', 'California'], ['Portland, Maine', 'Maine'], ['California', 'California'],
@@ -118,6 +133,21 @@ test('a group is where its name says, and nowhere when that is not clear', () =>
     // Words, surnames and names that several places share.
     ['Lens Academy', ''], ['Arcadia Impact', ''], ['AI Safety Reading Group', ''], ['Georgia State University', ''], ['Ben Jordan', ''], ['join us', ''], ['PauseAI en Español', ''],
     ['BlueDot Impact', ''], ['', '']]) assert.equal(at(name), want, name);
+});
+
+test('an online group of one state is not in another state', async () => {
+  const { isFrom, onlineFrom } = await import('../lib/geo.js');
+  const from = onlineFrom({ host: 'ControlAI Wisconsin', title: 'Informal Member Meeting' });
+  assert.deepEqual(from.map((p) => p.state), ['Wisconsin']);
+  for (const place of ['s:USA|Wisconsin', 'p:USA|Milwaukee', 'c:USA', 'n:43.07,-89.40,40|Madison, WI, USA']) assert.ok(isFrom(from, place), place);
+  for (const place of ['s:USA|California', 'p:USA|San Francisco', 'r:USA|Bay Area', 'p:Canada|Toronto', 'c:Germany']) assert.ok(!isFrom(from, place), place);
+  const caps = onlineFrom({ host: 'California Advocacy for Pacing and Safeguards (CAPS)', title: 'Call' });
+  assert.ok(isFrom(caps, 's:USA|California') && isFrom(caps, 'p:USA|San Francisco') && !isFrom(caps, 's:USA|Wisconsin'));
+  const uk = onlineFrom({ host: 'PauseAI UK', title: 'All Hands' });
+  assert.ok(isFrom(uk, 'c:UK') && isFrom(uk, 'c:France') && isFrom(uk, 'p:Germany|Berlin') && !isFrom(uk, 'c:USA'));
+  const muc = onlineFrom({ host: 'PauseAI München', title: 'Call' });
+  assert.ok(isFrom(muc, 'p:Germany|Berlin') && isFrom(muc, 'c:Germany') && !isFrom(muc, 'c:France'));
+  assert.ok(!isFrom([], 'c:USA'), 'a group with no place is worldwide');
 });
 
 test('an online event is from the place of its group, or of the chapter in its title', () => {

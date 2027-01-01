@@ -5,7 +5,6 @@ import { answer, bareHome, eventData, eventPath, homePage, orgPath, organizersOf
 import { parseFilters } from '../lib/calendar.js';
 import { listedEvents } from '../lib/listed.js';
 import { normalize } from '../lib/normalize.js';
-import { KIND } from '../lib/type.js';
 import ORGS from '../orgs.js';
 
 const NOW = Date.parse('2027-03-10T17:00:00Z');
@@ -138,16 +137,33 @@ test('an address that does not exist answers 404', () => {
   assert.equal(status, 404);
   assert.ok(body.includes('<h1>Not listed</h1>') && body.includes('noindex') && !body.includes('canonical'));
   const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
-  assert.deepEqual(rewrites.at(-1), { source: '/(.*)', destination: '/api/page?missing=1' }); // last, or it hides the others
+  assert.ok(!rewrites.some((r) => r.source === '/(.*)')); // unknown addresses are the static 404, not a function
 });
 
 test('the icons are images of the size they say', () => {
   const file = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url));
-  for (const [f, size] of [['apple-touch-icon.png', 180], ['logo.png', 512]]) assert.deepEqual([file(f).readUInt32BE(16), file(f).readUInt32BE(20)], [size, size], f);
+  for (const [f, size] of [['favicon-48.png', 48], ['apple-touch-icon.png', 180], ['icon-192.png', 192], ['icon-512.png', 512], ['logo.png', 512]]) {
+    const png = file(f);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], f);
+    assert.equal(png[25], 2, `${f} is RGB with no transparency`);
+  }
   const ico = file('favicon.ico');
-  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i]);
-  assert.ok(ico.readUInt16LE(2) === 1 && sizes.includes(48));
-  for (const body of [homePage(EVENTS, NOW), get({ event: berlin.id }).body]) assert.ok(body.includes('href="/favicon.ico"') && body.includes('href="/apple-touch-icon.png"'));
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i] || 256);
+  assert.ok(ico.readUInt16LE(2) === 1 && [16, 32, 48].every((s) => sizes.includes(s)));
+  const svg = file('favicon.svg').toString();
+  assert.ok(svg.includes('viewBox="0 0 48 48"') && svg.includes('#1a73e8'));
+  const manifest = JSON.parse(file('site.webmanifest'));
+  assert.equal(manifest.name, 'AI Safety Events');
+  assert.deepEqual(manifest.icons.map((i) => i.src), ['/icon-192.png', '/icon-512.png']);
+  const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
+  assert.ok(robots.includes('Allow: /') && !/Disallow: \/(favicon|icon-|apple-touch|site\.webmanifest|logo\.png)/.test(robots));
+  const home = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8');
+  assert.ok(home.includes('viewBox="0 0 24 24"') && home.includes('r="3.75"') && !home.includes('M18.00 26.85'));
+  assert.ok(!svg.includes('M18.00 26.85') && svg.includes('r="3.75"'));
+  const links = ['href="/favicon.ico"', 'href="/favicon-48.png"', 'href="/icon-192.png"', 'href="/favicon.svg"', 'href="/apple-touch-icon.png"', 'href="/site.webmanifest"'];
+  for (const body of [homePage(EVENTS, NOW), get({ event: berlin.id }).body, home]) {
+    for (const link of links) assert.ok(body.includes(link), link);
+  }
 });
 
 test('a cancelled event says so', () => {
@@ -341,7 +357,7 @@ test('search engines learn the address of the homepage from a header, and phones
   let body = '';
   const res = { setHeader: (k, v) => { headers[k] = v; }, status: () => res, send: (b) => { body = b; } };
   const { error } = console;
-  console.error = () => {}; // there is no database here
+  console.error = () => {}; // there is no snapshot here
   await handler({ query: { endorsedBy: 'stair' } }, res);
   console.error = error;
   assert.equal(headers.link, '<https://aisafetyevents.com/>; rel="canonical"');
@@ -359,25 +375,15 @@ test('a list begins with what people can go to, then has programs, then what beg
   assert.match(homePage(events, NOW, { place: 'c:Germany' }), /Coming up: Reading Group, New Fellowship\./);
 });
 
-test('a type has the same color on every page, and each color can be read', () => {
+test('events have no color of their type or their organizer', () => {
   const home = readFileSync(new URL('../lib/home.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../public/page.css', import.meta.url), 'utf8');
-  const own = Object.fromEntries([.../var KIND=\{([^}]*)\}/.exec(home)[1].matchAll(/(\w+):'(\w+)'/g)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(own, KIND);
-  const colors = (text) => [...text.matchAll(/--meet:#[^/\n}]*?--on:#\w+/g)].map((m) => m[0].replace(/\s/g, ''));
-  const [light, dark, chosen] = colors(home);
-  assert.equal(dark, chosen);
-  assert.deepEqual(colors(css), [light, dark, dark]);
-  const light1 = (hex) => (hex.length === 4 ? [...hex.slice(1)].map((c) => c + c) : hex.slice(1).match(/../g))
-    .map((c) => parseInt(c, 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
-  for (const set of [light, dark]) {
-    const c = Object.fromEntries(set.split(';').map((x) => x.slice(2).split(':')));
-    for (const k of ['meet', 'act', 'talk', 'learn', 'other']) {
-      const [a, b] = [light1(c.on), light1(c[k])].sort((x, y) => y - x);
-      assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `--${k} has too little contrast`);
-    }
+  for (const text of [home, css]) {
+    assert.doesNotMatch(text, /--meet:|--act:|--talk:|--learn:|--other:/);
+    assert.doesNotMatch(text, /\.k-meet|\.k-act|function paint\(|function fallbackColor\(/);
   }
+  const api = readFileSync(new URL('../api/events.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(api, /hue, color/);
 });
 
 test('a list has only the next three dates of an event that repeats', () => {

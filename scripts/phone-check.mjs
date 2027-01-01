@@ -43,7 +43,7 @@ const REPEATS = ['2027-03-03', '2027-03-17', '2027-03-24', '2027-03-31', '2027-0
 const NEARBY = [['Potsdam', 'Potsdam Talk'], ['Oranienburg', 'Oranienburg Walk'], ['Leipzig', 'Leipzig Social']]
   .map(([city, title]) => event({ title, start: '2027-03-19', city, country: 'Germany' }));
 
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon', woff2: 'font/woff2' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', ico: 'image/x-icon', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const { redirects: [shortLinks] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const SHORT = new RegExp(`^${shortLinks.source.replace(':org', '').replace('{/}?', '/?')}$`);
 let broken = false; // makes the events fail to load, as when the database is down
@@ -67,12 +67,22 @@ const server = createServer(async (req, res) => {
   }
   if (pathname === '/api/events') {
     if (broken) return res.writeHead(500).end('{}');
-    const orgs = ORGS.map(({ slug, name, short, hue }) => ({ slug, name, short, hue }));
+    const orgs = ORGS.map(({ slug, name, short }) => ({ slug, name, short }));
     res.writeHead(200, { 'content-type': 'application/json' });
     const events = listedEvents(ROWS);
-    return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs }));
+    return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs, knownMarches: [] }));
   }
   if (pathname === '/api/about') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Object.fromEntries(ROWS.filter((e) => e.about).map((e) => [e.id, e.about]))));
+  if (pathname === '/api/alerts' || (pathname === '/api/page' && searchParams.get('alerts'))) {
+    let body = '';
+    for await (const part of req) body += part;
+    const data = body ? JSON.parse(body) : {};
+    const ok = data.email && data.city;
+    return res.writeHead(ok ? 200 : 400, { 'content-type': 'application/json' }).end(JSON.stringify(ok ? { status: 'pending', message: 'Check your email and confirm the address.' } : { error: 'Write your email address, such as name@example.com.' }));
+  }
+  if (pathname === '/alerts' || pathname.startsWith('/alerts/')) {
+    return res.writeHead(200, { 'content-type': TYPES.html }).end('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Email alerts</title><link rel="stylesheet" href="/page.css"></head><body><main><h1>Email alerts</h1></main></body></html>');
+  }
   const own = /^\/(event|in|by)\/([^/]+)(?:\/([^/]+))?$/.exec(pathname); // the rewrites in vercel.json
   if (own) {
     const [a, b] = own.slice(2).map((x) => decodeURIComponent(x || ''));
@@ -88,7 +98,7 @@ const server = createServer(async (req, res) => {
   if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime(), Object.fromEntries(searchParams)));
   try {
     const file = pathname.slice(1);
-    if (!/^[a-z-]+\.(js|css|png|ico|woff2)$/.test(file)) throw new Error('not a file of the page');
+    if (!/^[a-z0-9-]+\.(js|css|png|ico|svg|woff2|webmanifest)$/.test(file)) throw new Error('not a file of the page');
     const body = await readFile(new URL(`../public/${file}`, import.meta.url));
     res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] }).end(body);
   } catch {
@@ -110,6 +120,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     viewport: { width: phone.width, height: phone.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     colorScheme, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'America/New_York',
   });
+  if (colorScheme === 'dark') await context.addInitScript(() => { if (!localStorage.getItem('aise-theme')) localStorage.setItem('aise-theme', 'dark'); });
   await context.route((url) => url.origin !== SITE, (route) => route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -236,6 +247,28 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await shows('Berlin Reading Group');
     await page.locator('[data-day="2027-03-12"]').tap();
   });
+  await step('multi-city march', async () => {
+    const rows = [...ROWS,
+      event({ title: 'March to Freeze AI', start: '2027-03-13', city: 'London', country: 'UK', type: 'Protest', time: '12:00 GMT' }),
+      event({ title: 'March to Freeze AI (San Francisco)', start: '2027-03-13', city: 'San Francisco', country: 'USA', type: 'Protest', time: '12:00 PT' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [], knownMarches: [] } }));
+    await open('/');
+    const mark = page.locator('[data-day="2027-03-13"]').locator('xpath=..').locator('[data-march="2027-03-13"]');
+    must(await mark.count() === 1, 'a day with marches in two cities has no mark');
+    must(await mark.getAttribute('aria-label') === 'Multi-city march: 2 cities', 'the mark does not name the cities');
+    must(await page.locator('[data-march="2027-03-12"]').count() === 0, 'a day with one city has a mark');
+    await fits();
+    await mark.tap();
+    await shows('March to Freeze AI');
+    must(await page.locator('#list .name', { hasText: 'New York Social' }).count() === 0, 'the mark does not show that day\'s marches');
+    must(/type=protest/.test(page.url()), 'the mark does not keep the protest filter in the address');
+    await page.locator('#view-list').tap();
+    must(await page.locator('.date [data-march="2027-03-13"]').count() === 1, 'the list does not mark the multi-city march day');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-multi-city-march-mark.png` });
+    await page.unroute('**/api/events');
+    await open('/?place=');
+  });
   await step('own events of a day first', async () => {
     const names = async (day) => {
       await page.locator(`[data-day="${day}"]`).tap();
@@ -350,8 +383,8 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await open('/?place=');
     must(/^Berlin Reading Group\|Morning Call\|Berlin Lunch Call\|/.test(await names()), `an online call stands above an event in person: ${await names()}`);
     must(await page.locator('#list .ev.irl').count() === ROWS.length - 1, 'not every event in person has its own look');
-    const fill = (name) => page.locator('#list .ev', { hasText: name }).evaluate((n) => getComputedStyle(n).backgroundColor);
-    must(await fill('Berlin Reading Group') !== await fill('Morning Call'), 'in person and online look the same');
+    const weight = (name) => page.locator('#list .ev', { hasText: name }).locator('.name').evaluate((n) => getComputedStyle(n).fontWeight);
+    must(Number(await weight('Berlin Reading Group')) > Number(await weight('Morning Call')), 'in person and online look the same');
     await page.locator('[data-day="2027-03-17"]').tap();
     await is('Wednesday|Evening Talk|Three Day Conference|Conference Day Call'); // the conference is on its second day
     // With a place chosen: in person there, then online by groups there, then online from anywhere.
@@ -366,7 +399,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await open('/?place=p:Germany%7CMunich&online=all');
     must(/Online, in this region\|Berlin Lunch Call\|Online, worldwide\|Morning Call/.test(await names()), 'a call of a group in Berlin is not one of the region of Munich');
     await open('/?place=c:France&online=all');
-    must(/Online, in this region\|Berlin Lunch Call\|Online, worldwide\|/.test(await names()), 'a German call is not one of the region of France');
+    must((await names()).includes('Berlin Lunch Call') && (await names()).indexOf('Berlin Lunch Call') > (await names()).indexOf('Online, worldwide'), 'a Berlin chapter is not one of the region of France');
     // Each online part has its own switch while a place is chosen. The page begins with the region's alone.
     await page.evaluate(() => localStorage.clear());
     await open('/');
@@ -440,7 +473,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#place-btn').tap();
     must(await page.locator('#place-list .box').count() === await page.locator('#place-list button[data-place^="c:"]').count(), 'a line that stands alone has a box, or a country has none');
     await tap('USA');
-    const usa = 'USA 5|All of the USA 5|Houston, TX 1|New York, NY 1|San Francisco, CA 2|Washington, DC 1|By state';
+    const usa = 'USA 5|All of the USA 5|By state|Houston, TX 1|New York, NY 1|San Francisco, CA 2|Washington, DC 1';
     await is(`All locations|Online only|${usa}|France 2|Germany 2|UK 2`);
     await fits('#place-sheet');
     await page.screenshot({ path: `${OUT}/${label}-cities-open.png` });
@@ -450,7 +483,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await count(2); // Berkeley is under San Francisco
     await page.locator('#place-btn').tap();
     await tap('By state');
-    await is(`All locations|Online only|${usa}|California 2|New York 1|Texas 1|France 2|Germany 2|UK 2`);
+    await is(`All locations|Online only|USA 5|All of the USA 5|By state|California 2|New York 1|Texas 1|Houston, TX 1|New York, NY 1|San Francisco, CA 2|Washington, DC 1|France 2|Germany 2|UK 2`);
     await tap('California');
     must(await page.locator('#place-chosen button').allInnerTexts().then((t) => t.join()) === 'California', 'a state does not take the place of its city');
     await page.locator('#near-done').tap();
@@ -586,6 +619,35 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#near-city').fill('');
     await page.locator('#place-list').waitFor();
     await page.keyboard.press('Escape');
+  });
+  await step('radius under the location', async () => {
+    const rows = [...ROWS,
+      event({ title: 'Oakland Meetup', start: '2027-03-14', city: 'Oakland', country: 'USA' }),
+      event({ title: 'Sacramento Meetup', start: '2027-03-15', city: 'Sacramento', country: 'USA' }),
+      event({ title: 'Seattle Meetup', start: '2027-03-16', city: 'Seattle', country: 'USA' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), offer: offeredPlaces(listedEvents(rows)), placeNames: PLACE_NAMES, orgs: [] } }));
+    await open('/?place=s:USA%7CNew%20York');
+    must(await page.locator('#radius').isHidden(), 'a state still has a distance slider');
+    await open(`/?place=${encodeURIComponent('n:37.77,-122.42,40|San Francisco, CA, USA')}`);
+    await page.locator('#radius').waitFor();
+    must(await page.locator('#radius-text').innerText() === '25 miles', `the slider says ${await page.locator('#radius-text').innerText()}`);
+    must(/radius=25/.test(page.url()), `the radius is not in the link: ${page.url()}`);
+    await shows('Oakland Meetup');
+    must(await page.locator('#list .ev', { hasText: 'Sacramento Meetup' }).count() === 0, 'an event beyond 25 miles is still listed');
+    await page.locator('#radius-km').fill('2');
+    await shows('Sacramento Meetup');
+    must(/radius=100/.test(page.url()), `100 miles is not in the link: ${page.url()}`);
+    must(await page.locator('#list .ev', { hasText: 'Seattle Meetup' }).count() === 0, 'an event beyond 100 miles is still listed');
+    await page.locator('#view-list').tap();
+    await shows('Sacramento Meetup');
+    must(await page.locator('#radius').isVisible(), 'the list has no distance slider');
+    await page.locator('#radius-km').fill('5');
+    must(/radius=any/.test(page.url()), `any distance is not in the link: ${page.url()}`);
+    await shows('Seattle Meetup');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-radius.png` });
+    await page.unroute('**/api/events');
+    await open('/?place=');
   });
   await step('next event at a place', async () => {
     const rows = [...ROWS, event({ title: 'Cancelled: Seville Social', start: '2027-04-10', city: 'Seville', country: 'Spain' }),
@@ -752,6 +814,35 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#subscribe').tap();
     await fits('#sub-panel');
   });
+  await step('email alerts', async () => {
+    await open('/');
+    const jump = page.locator('.alerts-jump');
+    must(await jump.isVisible(), 'the email alerts link is missing');
+    const jumpBox = await jump.boundingBox();
+    must(jumpBox && jumpBox.y >= 0 && jumpBox.y + jumpBox.height <= phone.height, 'the email alerts link is not on the first screen');
+    const headBox = await page.locator('header h1').boundingBox();
+    must(headBox && Math.abs(jumpBox.y + jumpBox.height / 2 - (headBox.y + headBox.height / 2)) < 16, 'the email alerts control is not in the heading line');
+    must(headBox.height < 36, 'the heading wraps onto a second line');
+    await jump.tap();
+    const titleBox = await page.locator('#alerts-title').boundingBox();
+    must(titleBox && titleBox.y >= 0 && titleBox.y < phone.height, 'the email alerts link does not bring the signup into view');
+    await page.locator('#alerts').scrollIntoViewIfNeeded();
+    must(await page.locator('#alert-form').isVisible(), 'the email alert form is missing');
+    must(await page.locator('#subscribe').evaluate((b) => Boolean(document.querySelector('#alerts').compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING)), 'email alerts stand before Subscribe');
+    await page.locator('#alert-email').fill('visitor@example.org');
+    await page.locator('#alert-city').fill('Berlin');
+    await page.locator('#alert-hits button', { hasText: 'Berlin' }).first().waitFor();
+    await page.locator('#alert-hits button', { hasText: 'Berlin' }).first().tap();
+    await page.locator('#alert-form button[type=submit]').tap();
+    await page.locator('#alert-msg').getByText('Check your email').waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-alerts.png` });
+    await page.goto(`${SITE}/event/${ROWS[0].id}`);
+    await page.locator('#alert-form').waitFor();
+    must((await page.locator('#alert-city').inputValue()).includes('Berlin'), 'the event page does not name its city');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-event-alerts.png` });
+  });
   await step('short link', async () => {
     await open('/stair');
     await count(1);
@@ -892,6 +983,9 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     await page.goto(`${SITE}/`);
     await page.locator('#status').waitFor({ state: 'hidden' });
     must(await page.locator('#first').isVisible(), 'a first visit is not asked for a location');
+    must(await page.locator('.alerts-jump').isVisible(), 'the email alerts link is missing');
+    const [jumpBox, headBox] = [await page.locator('.alerts-jump').boundingBox(), await page.locator('header h1').boundingBox()];
+    must(jumpBox && headBox && Math.abs(jumpBox.y - headBox.y) < 16, 'the email alerts control is not in the heading line');
     await page.screenshot({ path: `${OUT}/${label}-first.png` });
     // In a low window the question of a first visit pushes the end of the month down, until it is answered.
     if (height < 800) await page.locator('#first-all').click();
@@ -900,12 +994,14 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     must(cal.y + cal.height <= height, 'the month does not fit in the window');
     must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the window');
     const chips = await day(13).locator('.chip').allInnerTexts();
-    must(chips[0] === 'New York Social', `the day does not start with its event in person: ${chips}`);
+    must(/New York Social/.test(chips[0]), `the day does not start with its event in person: ${chips}`);
     must(chips.length - 1 + Number(/^\+(\d+) more$/.exec(chips.at(-1))?.[1]) === 14, `the day does not count its 14 events: ${chips}`);
-    must(await day(13).evaluate((b) => b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom), 'a name is cut off at the end of its day');
+    must(chips.filter((t) => !/^\+\d+ more$/.test(t)).length >= 3, `a busy day names only ${chips.filter((t) => !/^\+\d+ more$/.test(t)).length} events: ${chips}`);
+    must(await day(13).evaluate((b) => b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom + 1), 'a name is cut off at the end of its day');
     const whole = day(20).locator('.chip').first(); // a long name alone on its day
-    must((await whole.boundingBox()).height > 30, 'a long name does not use the room of its day');
-    must(await page.evaluate(() => [...document.querySelectorAll('#cal .day')].every((b) => !b.querySelector('.chip') || b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom)), 'a name reaches past the end of its day');
+    must(await whole.evaluate((chip) => chip.getBoundingClientRect().height <= parseFloat(getComputedStyle(chip).lineHeight) + 2), 'a name in the month is more than one line');
+    must(await whole.locator('.name').evaluate((n) => n.getBoundingClientRect().height <= parseFloat(getComputedStyle(n).lineHeight) + 2 && getComputedStyle(n).whiteSpace === 'nowrap'), 'a name in the month wraps inside its chip');
+    must(await page.evaluate(() => [...document.querySelectorAll('#cal .day')].every((b) => !b.querySelector('.chip') || b.lastChild.getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom + 1)), 'a name reaches past the end of its day');
     await page.screenshot({ path: `${OUT}/${label}.png` });
     await day(17).locator('.chip', { hasText: 'Three Day Conference' }).click();
     must(await page.locator('#list .ev.open .name').innerText() === 'Three Day Conference', 'a click on an event does not open it');
@@ -913,8 +1009,8 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
     await day(17).locator('.n').click();
     must(await page.locator('#list .part, #list .grp').count() === 0, 'a second click on the day does not show the month again');
     // The schedule stands on the lines of the month, and the weeks are full.
-    const [grid, side] = [await page.locator('#cal').boundingBox(), await page.locator('#agenda').boundingBox()];
-    must(Math.abs(grid.y - side.y) < 2 && Math.abs(grid.y + grid.height - side.y - side.height) < 6, `the schedule (${side.y} to ${side.y + side.height}) does not stand on the lines of the month (${grid.y} to ${grid.y + grid.height})`);
+    const [grid, table, side] = [await page.locator('.month').boundingBox(), await page.locator('#cal').boundingBox(), await page.locator('#agenda').boundingBox()];
+    must(Math.abs(table.y - side.y) < 2 && Math.abs(grid.y + grid.height - side.y - side.height) < 8, `the schedule (${side.y} to ${side.y + side.height}) does not stand with the month (${table.y} to ${grid.y + grid.height})`);
     must(await page.locator('#cal td.empty').count() === 0 && await page.locator('#cal td.other').count() > 0, 'the first or last week has empty days');
     await page.locator('.other .day').last().click();
     must(await page.locator('#month-label').innerText() === 'April 2027', 'a day of the next month does not lead there');

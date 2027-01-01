@@ -302,7 +302,10 @@ test('feed times are set by code, whatever date the model wrote', async () => {
   assert.deepEqual([set.start, set.time, set.tzKnown], ['2026-12-21', '20:00–20:30 ET', true], "the source's own zone wins over the model's");
   const home = icsFeed(feed(call), { today: '2026-12-21', home: 'America/Los_Angeles' });
   const [unsure] = await extract(source, home, '2026-12-21', answer({ ref: 1, title: 'Weekly Mass Call', start: '2026-12-22', tz: '' }));
-  assert.deepEqual([unsure.start, unsure.time], ['2026-12-21', '17:00–17:30 PT'], 'the home zone counts when the model cannot tell');
+  assert.deepEqual([unsure.start, unsure.time, unsure.tzKnown], ['2026-12-21', '17:00–17:30 PT', true], 'the home zone counts when the model cannot tell');
+  const placed = icsFeed(feed(call), { today: '2026-12-21' });
+  const [city] = await extract(source, placed, '2026-12-21', answer({ ref: 1, title: 'Weekly Mass Call', start: '2026-12-22', tz: 'America/Los_Angeles', city: 'San Francisco', format: 'in person' }));
+  assert.equal(city.tzKnown, true, 'the zone of the city is proof');
 });
 
 test('all-day events, events past midnight, and events without a link or a zone', async () => {
@@ -431,6 +434,14 @@ test('rows are left alone without proof', () => {
   assert.deepEqual(corrections(call, utc, [row(wrong)], ['luma.com/abc', 'luma.com/abc']), none, 'several events share the link');
   assert.deepEqual(corrections({ ...call, time: '03:00–03:30 Tokyo time' }, utc, [row(wrong)]), none, 'the model read the wrong place');
   assert.deepEqual(corrections(call, {}, [row(wrong)]), none, 'no exact time');
+});
+
+test('a row one day off the organizer\'s local date is moved when the zone is known', () => {
+  const local = normalize({ title: 'Weekly Mass Call', start: '2027-01-05', url: 'https://luma.com/b5gy1br8', time: '17:00–17:30 PT', online: true });
+  const stored = { ...local, id: '2027-01-05-weekly-mass-call', start: '2027-01-04', end: '2027-01-04', via: 'auto', status: 'published' };
+  const raw = { utcDay: '2027-01-06', utcClock: '01:00', tz: 'America/Los_Angeles', tzKnown: true };
+  assert.equal(corrections(local, raw, [stored]).fixes[0].set.start, '2027-01-05');
+  assert.deepEqual(corrections(local, { ...raw, tzKnown: false }, [stored]).fixes, [], 'a guessed zone is no proof');
 });
 
 test('a moved event is followed when the zone is known, and a UTC clock on the right day is replaced', () => {
