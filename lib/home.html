@@ -806,7 +806,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       areas:Array.isArray(x.areas)?x.areas:[],places:Array.isArray(x.places)?x.places:[]};   // places: of an event in several cities
     var mine=myZone(e.start);localize(e,HOME,mine+', your time');if(e.clock&&!e.zone)e.zone=mine;
     if(e.zone===e.city+' time')e.zone='local time';   // the city stands beside it
-    e.at=Array.isArray(x.at)?x.at:[];e.from=Array.isArray(x.from)?x.from:[];
+    e.at=Array.isArray(x.at)?x.at:[];e.from=Array.isArray(x.from)?x.from:[];e.series=x.series||0;
     e.span=Math.round((toDate(e.end)-toDate(e.start))/864e5);
     return e;
   }
@@ -947,6 +947,30 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   // A conference in its second day is on that day, as its dot in the calendar says. A course is not.
   function isOnNow(e){return isHere(e)&&e.span<=7&&!isProgram(e)}
+  // Of an event that repeats, a list shows the next three dates and says on the last one how many follow. In the list of a later month
+  // they count from its first day, and a chosen day shows whatever is on it. What is over stays. The month keeps every dot.
+  // soonest in lib/series.js is the same for the pages written on the server.
+  var following={};
+  function soonest(events,today){
+    var seen={},last={},cut={};
+    var out=events.filter(function(e){
+      if(!e.series||e.end<today)return true;
+      var days=seen[e.series]=seen[e.series]||[];
+      if(days.indexOf(e.start)<0){
+        if(days.length>=3){cut[e.series]=true;return false}
+        if(/^cancelled:/i.test(e.title))return true;
+        days.push(e.start);
+      }
+      last[e.series]=e;return true;
+    });
+    Object.keys(cut).forEach(function(s){following[last[s].id]=laterDays(last[s]).length});
+    return out;
+  }
+  function laterDays(e){
+    var days=[];
+    if(e.series)state.events.forEach(function(x){if(x.series===e.series&&x.start>e.start&&!/^cancelled:/i.test(x.title)&&days.indexOf(x.start)<0)days.push(x.start)});
+    return days.sort();
+  }
   function upcoming(){var t=todayKey();return state.events.filter(function(e){return e.end>=t}).sort(byStart)}
   function bounds(y,m){return {first:y+'-'+pad(m+1)+'-01',last:y+'-'+pad(m+1)+'-'+pad(new Date(y,m+1,0).getDate())}}
   function inMonth(y,m){var b=bounds(y,m);return state.events.filter(function(e){return pass(e)&&e.start<=b.last&&e.end>=b.first}).sort(byStart)}
@@ -1628,7 +1652,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var at=el('span','at where');at.appendChild(el('span','spot',placeHere(e)));var short=Array.prototype.map.call(when.childNodes,function(n){return n.textContent}).join(' ');
     if(short)at.prepend(el('span','t',short+' · '));   // for a phone, where the column of times is hidden
     what.appendChild(at);
-    if(e.host)what.appendChild(el('span','at',e.host));
+    var more=following[e.id],host=[e.host,more&&more+(more===1?' later date':' later dates')].filter(Boolean).join(' · ');
+    if(host)what.appendChild(el('span','at',host));
     btn.appendChild(what);btn.appendChild(icon('M1.5 1.5 6 6l4.5-4.5','0 0 12 8'));
     btn.addEventListener('click',function(){
       var now=!li.classList.contains('open');
@@ -1641,6 +1666,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var fact=function(k,v){if(!v)return null;facts.appendChild(el('dt',null,k));var dd=el('dd',null,typeof v==='string'?v:null);if(typeof v!=='string')dd.appendChild(v);facts.appendChild(dd);return dd};
     fact('Date',rangeText(e));
     fact('Time',clockStyle(e.time,LANG));
+    var next=laterDays(e).filter(function(d){return d>=today});
+    fact('Later dates',next.slice(0,3).map(function(d){return fmt(toDate(d),near(toDate(d))?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})}).join(', ')+(next.length>3?' and '+(next.length-3)+' more':''));
     if(!e.span)fact('Length',e.duration);
     fact('Type',e.type);
     fact('Cost',e.cost);
@@ -1765,6 +1792,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         later=runsOn(today,month.last);shown=shown.concat(later);
       }
     }else{mode='list';shown=up.filter(function(e){return pass(e)})}
+    var all=shown;following={};
+    if(mode!=='day')shown=soonest(shown,today);
 
     var list=$('list');list.replaceChildren();$('agenda').scrollTop=0;
     // An event of the next month that is on the page anyway is announced as in the list, only when many stand before it.
@@ -1777,8 +1806,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         shown.sort(hereFirst(state.sel));
         var own=shown.filter(isOwn),going=shown.filter(function(e){return !isOwn(e)});
         var parts=partsOf(own),whole=!parts.length||!parts[0].label;
-        var march=state.marches[state.sel],top=addGroup(name[0],march?name[1]+' · '+march.label:name[1],whole?own:[],today),all=el('button','link','Show all');
-        all.type='button';all.addEventListener('click',function(){state.sel='';render()});top.appendChild(all);
+        var march=state.marches[state.sel],top=addGroup(name[0],march?name[1]+' · '+march.label:name[1],whole?own:[],today),back=el('button','link','Show all');
+        back.type='button';back.addEventListener('click',function(){state.sel='';render()});top.appendChild(back);
         if(!own.length)$('list').lastChild.lastChild.replaceWith(el('p','status','Nothing starts on this day.'));
         if(!whole){
           $('list').lastChild.lastChild.remove();
@@ -1787,13 +1816,14 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         if(going.length)addGroup('Already under way','',going,today);
       }
     }else if(state.sort==='org'){
-      var groups={};
+      var groups={},count={};
+      all.forEach(function(e){count[e.org]=(count[e.org]||0)+1});
       shown.forEach(function(e){(groups[e.org]=groups[e.org]||[]).push(e)});
       Object.keys(groups).sort(function(a,b){
         if(a==='Other')return 1; if(b==='Other')return -1;
-        return groups[b].length-groups[a].length||a.localeCompare(b);
+        return count[b]-count[a]||a.localeCompare(b);
       }).forEach(function(n){
-        addGroup(n==='Other'?'Other organizers':n,plural(groups[n].length),groups[n].sort(hereFirst('')),today,function(){filterOrg(n);window.scrollTo(0,0)},true);
+        addGroup(n==='Other'?'Other organizers':n,plural(count[n]),groups[n].sort(hereFirst('')),today,function(){filterOrg(n);window.scrollTo(0,0)},true);
       });
     }else{
       // Courses and programs come after the days, unless there is nothing else, as when someone filters for courses.

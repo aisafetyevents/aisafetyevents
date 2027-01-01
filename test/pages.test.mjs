@@ -228,6 +228,7 @@ test('a date that is over or cancelled leads to the next one, and one still to c
   for (const x of [{ title: 'Reading Group for Beginners' }, { city: 'Munich' }, { city: '', country: '', online: true }, { host: 'AI Safety Hamburg' }, { via: 'post' }]) {
     assert.deepEqual(later(page(dates[1].id, [dates[1], on('2027-03-19', { id: 'other', ...x })])), [], JSON.stringify(x));
   }
+  for (const host of ['AI Safety', 'AI Safety (students)', 'AI Safety student group']) assert.equal(later(page(dates[1].id, [dates[1], on('2027-03-19', { host })])).length, 1, host);
   const nobody = { host: '', org: 'Other' };
   const two = (a, b) => later(page('a', [on('2027-03-12', { id: 'a', ...nobody, source: a }), on('2027-03-19', { ...nobody, source: b })])).length;
   assert.deepEqual([two('One list', 'One list'), two('One list', 'Another list')], [1, 0]);
@@ -383,4 +384,18 @@ test('events have no color of their type or their organizer', () => {
   }
   const api = readFileSync(new URL('../api/events.js', import.meta.url), 'utf8');
   assert.doesNotMatch(api, /hue, color/);
+});
+
+test('a list has only the next three dates of an event that repeats', () => {
+  const weekly = ['2027-03-05', '2027-03-12', '2027-03-19', '2027-03-26', '2027-04-02', '2027-04-09']
+    .map((start) => make({ ...berlin, id: start, title: start === '2027-03-19' ? 'Cancelled: Weekly' : 'Weekly', start, end: start }));
+  const dates = (body) => [...body.matchAll(/<li[^>]*><a href="\/event\/([^"]+)/g)].map((m) => m[1]);
+  const { body } = get({ country: 'germany' }, [...weekly, call]);
+  // The cancelled one is shown and does not count. What is over does not count either.
+  assert.deepEqual(dates(body), ['2027-03-12', '2027-03-19', '2027-03-26', '2027-04-02']);
+  assert.match(body, /5 coming up\. An event that repeats is listed with its next three dates\./);
+  assert.match(body, /name="description" content="[^"]*in Germany: Weekly and more/);
+  assert.deepEqual(dates(homePage(weekly, NOW)).length, 4);
+  assert.match(homePage([...weekly, { ...berlin, start: '2027-04-10', end: '2027-04-10' }], NOW, { place: 'c:Germany' }), /Coming up: Weekly, Reading Group\./);
+  assert.ok(!get({ country: 'germany' }).body.includes('repeats'));
 });
