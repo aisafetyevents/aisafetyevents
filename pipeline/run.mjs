@@ -3,7 +3,7 @@
 // --quick reads only what code can list by itself (isQuick in lib/quick.js). It leaves the web pages and the GitHub issues to the full run.
 import { readFile, writeFile } from 'node:fs/promises';
 import { normalize, findDuplicate, freeId, corrections, eventPage, lookAlikes, checkedTwin, isCancelled, uncancelled } from '../lib/normalize.js';
-import { collapseDuplicates, rangesOverlap, rowFor, skippedRows, urlKey } from '../lib/dedupe.js';
+import { collapseDuplicates, heldPost, rangesOverlap, rowFor, skippedRows, urlKey } from '../lib/dedupe.js';
 import { listFrom, listRejected, insertEvent, fillMissing, correctEvent, setStatus, logRun, lastHealth, addAboutColumn, saveAbout } from '../lib/db.js';
 import { accepts, askJson } from '../lib/llm.js';
 import { unplaced } from '../lib/geo.js';
@@ -37,7 +37,8 @@ const stats = { at: new Date().toISOString(), mode, dry, quick, sources: reads.l
 
 const loaded = await listFrom(today); // a database failure here should fail the run loudly
 const rejected = await listRejected(today);
-const collapsed = collapseDuplicates(loaded);
+// Pending posts stay in the review queue. They are not listings, so they do not hide a checked event.
+const collapsed = collapseDuplicates(loaded.filter((row) => !heldPost(row)));
 const existing = collapsed.events;
 for (const row of collapsed.dropped) {
   if (row.via !== 'auto' || !row.id) continue;

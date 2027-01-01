@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collapseDuplicates, findShiftedDuplicate, rowFor, sameListing } from '../lib/dedupe.js';
+import { collapseDuplicates, findShiftedDuplicate, heldPost, rowFor, sameListing } from '../lib/dedupe.js';
 import { listedEvents } from '../lib/listed.js';
 import { buildCalendar } from '../lib/calendar.js';
 import { extract, localizeUtcEvent } from '../pipeline/extract.mjs';
@@ -200,4 +200,26 @@ test('the list compares only rows that can be copies, and gives what comparing a
   const counted = rows.map(({ title, ...e }) => Object.defineProperty({ ...e }, 'title', { enumerable: true, get() { reads++; return title; } }));
   collapseDuplicates(counted);
   assert.ok(reads < rows.length * 20, `${reads} reads of ${rows.length} titles`);
+});
+
+test('a pending post does not hide a checked application window', () => {
+  const pending = {
+    id: '2027-11-20-apply-to-ai-safety-camp', title: 'Apply to AI Safety Camp',
+    start: '2027-11-20', end: '2027-11-20', url: 'https://www.aisafety.camp/',
+    status: 'pending', via: 'post', time: '', city: '', country: '',
+  };
+  const checked = {
+    id: '2027-11-15-apply-to-ai-safety-camp', title: 'Apply to AI Safety Camp',
+    start: '2027-11-15', end: '2027-11-29', url: 'https://www.aisafety.camp/',
+    status: 'published', via: 'auto', time: '', city: '', country: '',
+    organizer: 'AI Safety Camp', cost: 'By application', applyBy: '2027-11-29', type: 'Fellowship',
+  };
+  assert.equal(heldPost(pending), true);
+  assert.equal(heldPost(checked), false);
+  assert.equal(heldPost({ ...pending, status: 'pending', via: 'auto' }), false);
+  assert.ok(sameListing(checked, pending));
+  const collapsed = collapseDuplicates([pending, checked].filter((row) => !heldPost(row)));
+  assert.equal(collapsed.events.length, 1);
+  assert.equal(collapsed.events[0].id, checked.id);
+  assert.equal(rowFor(checked, collapsed.events).id, checked.id);
 });
