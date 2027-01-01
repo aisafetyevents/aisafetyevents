@@ -11,6 +11,9 @@
   Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
 /about.json
   Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/groups.json
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+  Access-Control-Allow-Origin: *
 /v1-events.json
   Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
   Access-Control-Allow-Origin: *

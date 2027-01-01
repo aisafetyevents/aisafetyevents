@@ -5,6 +5,7 @@
     "api/page.js": { "includeFiles": "{lib/home.html,data/published.json}" },
     "api/events.js": { "includeFiles": "data/published.json" },
     "api/about.js": { "includeFiles": "data/published.json" },
+    "api/groups.js": { "includeFiles": "{data/published.json,data/groups.json,sources.json}" },
     "api/events.ics.js": { "includeFiles": "data/published.json" },
     "api/v1/events.js": { "includeFiles": "data/published.json" }
   },
@@ -23,6 +24,7 @@
     ] },
     { "source": "/events.json", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" }] },
     { "source": "/about.json", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" }] },
+    { "source": "/groups.json", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" }, { "key": "Access-Control-Allow-Origin", "value": "*" }] },
     { "source": "/event/:path*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" }] },
     { "source": "/in/:path*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" }] },
     { "source": "/by/:path*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" }] },
