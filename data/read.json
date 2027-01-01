@@ -1,4 +1,5 @@
 { "read": {
+  "91bc09f539": {"day": "2027-08-23", "format": "in person", "city": "Somerset", "country": "UK", "type": "Workshop"},
   "8bc1413494": {"day": "2027-01-03", "format": "online", "type": "Talk"},
   "42f1751347": {"day": "2027-01-04", "format": "in person", "city": "San Francisco", "country": "USA", "type": "Action"},
   "1332af3945": {"day": "2027-01-21", "format": "online", "type": "Meetup"},
