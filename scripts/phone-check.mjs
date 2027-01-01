@@ -70,7 +70,7 @@ const server = createServer(async (req, res) => {
     const orgs = ORGS.map(({ slug, name, short }) => ({ slug, name, short }));
     res.writeHead(200, { 'content-type': 'application/json' });
     const events = listedEvents(ROWS);
-    return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs }));
+    return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs, knownMarches: [] }));
   }
   if (pathname === '/api/about') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Object.fromEntries(ROWS.filter((e) => e.about).map((e) => [e.id, e.about]))));
   if (pathname === '/api/alerts' || (pathname === '/api/page' && searchParams.get('alerts'))) {
@@ -246,6 +246,28 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await count(1);
     await shows('Berlin Reading Group');
     await page.locator('[data-day="2027-03-12"]').tap();
+  });
+  await step('multi-city march', async () => {
+    const rows = [...ROWS,
+      event({ title: 'March to Freeze AI', start: '2027-03-13', city: 'London', country: 'UK', type: 'Protest', time: '12:00 GMT' }),
+      event({ title: 'March to Freeze AI (San Francisco)', start: '2027-03-13', city: 'San Francisco', country: 'USA', type: 'Protest', time: '12:00 PT' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), placeNames: PLACE_NAMES, orgs: [], knownMarches: [] } }));
+    await open('/');
+    const mark = page.locator('[data-day="2027-03-13"]').locator('xpath=..').locator('[data-march="2027-03-13"]');
+    must(await mark.count() === 1, 'a day with marches in two cities has no mark');
+    must(await mark.getAttribute('aria-label') === 'Multi-city march: 2 cities', 'the mark does not name the cities');
+    must(await page.locator('[data-march="2027-03-12"]').count() === 0, 'a day with one city has a mark');
+    await fits();
+    await mark.tap();
+    await shows('March to Freeze AI');
+    must(await page.locator('#list .name', { hasText: 'New York Social' }).count() === 0, 'the mark does not show that day\'s marches');
+    must(/type=protest/.test(page.url()), 'the mark does not keep the protest filter in the address');
+    await page.locator('#view-list').tap();
+    must(await page.locator('.date [data-march="2027-03-13"]').count() === 1, 'the list does not mark the multi-city march day');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-multi-city-march-mark.png` });
+    await page.unroute('**/api/events');
+    await open('/?place=');
   });
   await step('own events of a day first', async () => {
     const names = async (day) => {

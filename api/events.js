@@ -1,5 +1,6 @@
 import { offeredPlaces } from '../lib/geo.js';
 import { PLACE_NAMES } from '../lib/places.js';
+import { knownMarches } from '../lib/marches.js';
 import { eventsPayload, snapshotEvents } from '../lib/snapshot.js';
 import ORGS from '../orgs.js';
 
@@ -12,6 +13,7 @@ export default async function handler(req, res) {
       offer: offeredPlaces(events),
       placeNames: PLACE_NAMES,
       orgs: ORGS.map(({ slug, name, short }) => ({ slug, name, short })),
+      knownMarches: knownMarches(),
     });
   } catch (err) {
     console.error('events failed:', err.message);

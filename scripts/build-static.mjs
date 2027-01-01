@@ -6,6 +6,7 @@ import { offeredPlaces } from '../lib/geo.js';
 import { listedEvents } from '../lib/listed.js';
 import { answer, eventPath, homePage, orgPath, organizersOf, placePath, placesOf } from '../lib/pages.js';
 import { PLACE_NAMES } from '../lib/places.js';
+import { knownMarches } from '../lib/marches.js';
 import { aboutPayload, eventsPayload, readSnapshot } from '../lib/snapshot.js';
 import { buildCalendar, buildEvent, parseFilters } from '../lib/calendar.js';
 import { eventsAnswer, apiEvent } from '../lib/api.js';
@@ -58,6 +59,7 @@ export async function buildStatic({ rows, now = Date.now(), outDir = PUBLIC } = 
     offer: offeredPlaces(events),
     placeNames: PLACE_NAMES,
     orgs: ORGS.map(({ slug, name, short }) => ({ slug, name, short })),
+    knownMarches: knownMarches(),
   }));
   await write('about.json', JSON.stringify(aboutPayload(events)));
   const site = 'https://aisafetyevents.com';

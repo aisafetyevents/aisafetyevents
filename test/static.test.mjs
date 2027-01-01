@@ -20,6 +20,7 @@ test('the build writes the same homepage the server used to write, and the event
   assert.equal(await readFile(join(dir, 'index.html'), 'utf8'), homePage(events, NOW));
   const data = JSON.parse(await readFile(join(dir, 'events.json'), 'utf8'));
   assert.equal(data.events.length, 2);
+  assert.ok(Array.isArray(data.knownMarches));
   assert.ok(data.events.every((e) => e.about === undefined && e.updatedAt === undefined));
   assert.deepEqual(JSON.parse(await readFile(join(dir, 'about.json'), 'utf8')), { '2027-03-12-reading-group': 'A reading evening.' });
   const home = await readFile(join(dir, 'index.html'), 'utf8');
