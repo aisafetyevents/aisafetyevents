@@ -26,5 +26,11 @@
   Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
 /developers
   Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+/embed
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+  Content-Security-Policy: frame-ancestors *
+/embed.html
+  Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400
+  Content-Security-Policy: frame-ancestors *
 /sitemap.xml
   Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=86400

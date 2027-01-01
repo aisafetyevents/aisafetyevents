@@ -53,6 +53,7 @@ export async function buildStatic({ rows, now = Date.now(), outDir = PUBLIC } = 
   await write('404.html', answer({ missing: '1' }, [], now).body);
   await write('action.html', answer({ action: '1' }, [], now).body);
   await write('developers.html', answer({ developers: '1' }, [], now).body);
+  await write('embed.html', answer({ embed: '1' }, events, now).body);
   await write('sitemap.xml', answer({ sitemap: '1' }, events, now).body);
   await write('events.json', JSON.stringify({
     events: eventsPayload(events),

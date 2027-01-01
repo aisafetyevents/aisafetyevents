@@ -536,7 +536,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       </span>
     </div>
     <div class="radius" id="radius" hidden>
-      <label for="radius-km"><span id="radius-ask">How far would you go?</span> <span id="radius-text"></span></label>
+      <label for="radius-km"><span id="radius-ask">Distance</span> <span id="radius-text"></span></label>
       <input id="radius-km" type="range" min="0" step="1">
       <div class="stops" id="radius-stops" aria-hidden="true"></div>
     </div>
@@ -573,8 +573,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     </div>
 
     <section class="join" aria-labelledby="join-title">
-      <h2 id="join-title">Get these events in your own calendar</h2>
-      <p>Subscribe once, and new events <span id="join-cover">everywhere</span> appear there by themselves.</p>
+      <h2 id="join-title">Add these events to your calendar</h2>
+      <p>Subscribe once. New events <span id="join-cover">everywhere</span> are added to that calendar.</p>
       <form class="mail" novalidate>
         <input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email address" aria-label="Your email address">
         <button type="submit">Subscribe</button>
@@ -624,7 +624,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       <input id="near-city" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Search" aria-label="Search locations">
       <div class="near-hits" id="near-hits" aria-live="polite" hidden></div>
       <div class="near-range" id="near-range" hidden>
-        <label for="near-km"><span id="near-ask">How far would you go?</span> <span id="near-text"></span></label>
+        <label for="near-km"><span id="near-ask">Distance</span> <span id="near-text"></span></label>
         <input id="near-km" type="range" min="0" step="1">
         <div class="stops" id="near-stops" aria-hidden="true"></div>
         <p class="count" id="near-count" role="status"></p>
@@ -641,7 +641,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
   <div class="card sheet sub-panel" id="sub-panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="sub-cover">
     <p class="sub-cover" id="sub-cover">All events</p>
-    <p id="sub-note">Subscribe once. New events for this selection then appear in your calendar by themselves.</p>
+    <p id="sub-note">Subscribe once. New events for this selection are added to your calendar.</p>
     <form class="mail" novalidate>
       <input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email address" aria-label="Your email address">
       <button type="submit">Subscribe</button>
@@ -665,8 +665,8 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   </div>
 
   <div class="card sheet fb-panel" id="fb-panel" tabindex="-1" hidden role="dialog" aria-modal="true" aria-labelledby="fb-title">
-    <h2 id="fb-title">What would make this site better?</h2>
-    <p>Events that are often missing, a wrong date, something you wish it could do.</p>
+    <h2 id="fb-title">Feedback</h2>
+    <p>A missing event, a wrong date, or a problem with the site.</p>
     <form id="fb" novalidate>
       <div class="f"><label for="fb-text">Your message</label><textarea id="fb-text" maxlength="4000" required></textarea></div>
       <div class="f"><label for="fb-email">Your email <small>optional, for a reply</small></label><input id="fb-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200"></div>
@@ -714,7 +714,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   <footer class="plain">
     <p class="ways"><a class="link" href="/action">Take action</a><a class="link" href="/in/world">Events by place</a></p>
-    <p class="ask"><button class="link" id="feedback" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb-panel">Do you notice some events are missing or is there a way you think the site can be improved upon? Please leave feedback!</button></p>
+    <p class="ask"><button class="link" id="feedback" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb-panel">Missing an event, or a wrong date? Send feedback.</button></p>
     <details id="orgcals">
       <summary>More AI safety calendars</summary>
       <ul>
@@ -1371,7 +1371,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       bits.push('Endorsed by '+(o?(o.short||o.name):state.endorser));
     }
     if(hasRegion()&&onlineMode())bits.push({0:'In person',region:'Online in this region',worldwide:'Online worldwide'}[onlineMode()]);
-    return bits.length?'AI Safety Events — '+bits.join(' · '):'AI Safety Events';
+    return bits.length?'AI Safety Events: '+bits.join(' · '):'AI Safety Events';
   }
   function subscribeLinks(httpsUrl,name){
     var webcal=httpsUrl.replace(/^https?:\/\//,'webcal://');
@@ -1522,7 +1522,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var i=stepOf(spot.km);
     var chosen=placesIn(state.place),near=chosen.filter(nearOf);
     var n=upcoming().filter(function(e){return isIrl(e)&&near.some(function(p){return isAt(e,p)})}).length;
-    var ask=near.length>1?'How far from each city?':chosen.length>1?'How far from '+spot.name.split(',')[0]+'?':'How far would you go?';
+    var ask=near.length>1?'How far from each city?':chosen.length>1?'How far from '+spot.name.split(',')[0]+'?':'Distance';
     var text=farText(spot.km);
     $('near-ask').textContent=$('radius-ask').textContent=ask;
     $('near-km').value=$('radius-km').value=i;
@@ -2043,7 +2043,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     $('pick-event').setAttribute('aria-pressed',String(!cal));$('pick-cal').setAttribute('aria-pressed',String(cal));
     $('post').hidden=cal;$('cal-form').hidden=!cal;
     $('post-title').textContent=cal?'Submit a calendar':'Post an event';
-    $('post-sub').textContent=cal?'Send it once. After a short review, new events on it appear here by themselves.':'Free, and no account needed.';
+    $('post-sub').textContent=cal?'Send the calendar once. After a short review, later events from it are listed here.':'Free, and no account needed.';
     if(cal&&!$('c-tz').value)try{$('c-tz').value=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
   }
   $('pick-event').addEventListener('click',function(){pick(false)});

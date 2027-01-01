@@ -10,6 +10,7 @@ export default async function handler(req, res) {
   if (query.alerts) return alerts(req, res);
   try {
     const { status, type, body } = answer(query, query.missing || query.action || query.developers ? [] : snapshotEvents());
+    if (query.embed) res.setHeader('content-security-policy', 'frame-ancestors *');
     res.setHeader('content-type', type);
     res.setHeader('cache-control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.status(status).send(body);

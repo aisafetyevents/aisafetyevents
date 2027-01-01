@@ -74,7 +74,7 @@ test('the calendar feed filters by type and says so', () => {
   const filters = parseFilters({ type: 'talk,nonsense' }, EVENTS);
   assert.deepEqual(filters.types, ['Talk']);
   assert.equal(buildCalendar(EVENTS, filters).match(/BEGIN:VEVENT/g).length, 1);
-  assert.equal(calendarName(filters), 'AI Safety Events — Talk');
+  assert.equal(calendarName(filters), 'AI Safety Events: Talk');
   assert.equal(feedQuery(filters), 'type=talk');
   assert.equal(parseFilters({}, EVENTS).types, undefined);
 });
@@ -110,6 +110,7 @@ test('the page for developers names every parameter and type', () => {
   for (const word of [...PARAMS, ...TYPES]) assert.ok(body.includes(word), word);
   const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.ok(rewrites.some((r) => r.source === '/developers'));
+  assert.ok(rewrites.some((r) => r.source === '/embed'));
   assert.ok(!rewrites.some((r) => r.source === '/(.*)'));
 });
 
