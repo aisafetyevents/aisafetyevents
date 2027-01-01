@@ -46,6 +46,11 @@ test('where an event is: said by the feed, or a question', () => {
   assert.deepEqual(where({}), ['', '', 'online, or in which city?']);
   assert.deepEqual(where({ location: 'The usual café' }), ['in person', '', 'in which city is it?']);
   assert.deepEqual(where({}, { ...src, city: 'Berlin', country: 'Germany' }), ['in person', 'Berlin', '']);
+  const city = { ...src, city: 'Washington, DC', country: 'USA' };
+  assert.equal(where({ text: 'We will be taking the "Learn to brief lawmakers" training together virtually.' }, city)[0], 'online');
+  assert.equal(where({ text: 'Please keep your cameras and mics ON.' }, city)[0], 'online');
+  assert.equal(where({ text: 'The room has cameras on every wall, and virtually everyone is welcome.' }, city)[0], 'in person');
+  assert.equal(where({ text: 'Please keep your mics on.', location: 'Hauptstr. 1, 10827 Berlin, Germany' })[0], 'in person', 'an address says more');
 });
 
 test('what an event is about: a general list has to show it', () => {

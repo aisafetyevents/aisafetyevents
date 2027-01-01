@@ -101,7 +101,8 @@ test('a hand-checked event can say that people can also join online', () => {
   const set = (extra, x = row) => corrections(leeds('2027-01-09', { online: true, ...extra }), { checked: true }, [x]).fixes.map((f) => f.set);
   assert.deepEqual(set({}), [{ online: true }]);
   assert.deepEqual(set({ online: false }), [], 'checked as in person only');
-  assert.deepEqual(set({ city: '', country: '' }), [], 'online only is not both');
+  assert.deepEqual(set({ city: '', country: '' }), [{ online: true, city: '', country: '' }], 'online only: the city was that of the group');
+  assert.deepEqual(set({ city: '', country: '' }, { ...row, online: true }), [], 'nothing is taken from a row that people can join online');
   assert.ok(!set({}, { ...row, url: 'https://luma.com/another1' }).some((s) => 'online' in s), 'another page');
 });
 
