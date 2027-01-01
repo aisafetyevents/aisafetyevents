@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:   # the publish job in ingest.yml starts it, because its merges do not
 
 permissions:
   contents: read
