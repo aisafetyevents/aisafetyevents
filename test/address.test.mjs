@@ -102,5 +102,6 @@ test('an address that repeats its city, state and country says each once', () =>
   is('The Ten Bells, 247 Broome Street, New York, NY, New York, NY, US', 'USA', 'The Ten Bells, 247 Broome Street, New York, NY, USA');
   is('Venue, 1 Peachtree St, Atlanta, Georgia, USA', 'USA', 'Venue, 1 Peachtree St, Atlanta, Georgia, USA');
   is('TBD, TBD', 'USA', '');
+  is('Por decidir', 'Spain', '');
   is('TBD, Washington, DC', 'USA', '');
 });
