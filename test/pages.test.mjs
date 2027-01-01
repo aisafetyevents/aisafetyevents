@@ -334,7 +334,7 @@ test('the preview of a shared view says what it shows, with known names only', (
   const events = [...EVENTS, stair, ny, make({ title: 'Cancelled: Dinner', start: '2027-03-11', city: 'Berlin', country: 'Germany' })];
   const said = (query) => ['title', 'description'].map((k) => homePage(events, NOW, query).match(new RegExp(`og:${k}" content="([^"]*)"`))[1]);
   const plain = said({});
-  assert.deepEqual(plain, ['AI Safety Events', 'Every AI safety event in the world, on one calendar.']);
+  assert.deepEqual(plain, ['AI Safety Events', 'AI safety events near you and online. Meetups, talks, protests, conferences.']);
   assert.deepEqual(said({ place: 'p:Germany|Berlin' }), ['AI safety events in Berlin, Germany', 'Coming up: Reading Group.']);
   for (const [query, title] of [
     [{ place: 'c:UK' }, 'AI safety events in the UK'], [{ place: 's:USA|New York' }, 'AI safety events in New York State, USA'],
