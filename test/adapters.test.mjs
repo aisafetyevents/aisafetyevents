@@ -152,6 +152,8 @@ test('the list behind pauseai.info/events gives every country, each event in its
   assert.equal(read.find((r) => r.title === 'Party').url, 'https://lu.ma/pauseai-achieved');
   const [day] = read.find((r) => r.title === 'All day').times;
   assert.deepEqual([day.start, day.lastDay], [{ day: '2027-02-27' }, '2027-02-27'], 'it ends at midnight, not on the next day');
+  const students = entriesFeed(JSON.stringify({ entries: [{ event: { name: 'Setkání Studentské PauseAI CZ', url: 'https://calendar.google.com/event?eid=s1', start_at: '2027-01-08T16:00:00.000Z', timezone: 'Europe/Prague', place: '', country_code: 'CZ' } }] }), { today });
+  assert.equal([...students.refs.values()][0].location, 'Prague, Czech Republic');
 });
 
 test("the 80,000 Hours list gives the organizer's page and local time, but no moment that could move an event", () => {

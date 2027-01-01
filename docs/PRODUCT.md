@@ -47,6 +47,7 @@ An event has one or two plain sentences on what happens there, made only from th
 - The page of an event always leads to the organizer's own page first. It is there to be found and shared, not to replace theirs.
 - An organization endorses its own events and what it asked to endorse. Nobody adds an endorsement on its behalf.
 - Posting one event is free and needs no account.
+- Someone who wants mail about events near them can ask for it, confirm the address, and stop from any message.
 
 ## Promises to sites that use the list
 

@@ -76,8 +76,12 @@ test('with a place chosen, a feed can have only the online events of that region
   assert.equal(ids('c:Germany', 'worldwide'), 'berlin,wi,any');
   assert.equal(ids('c:Germany', '0'), 'berlin');
   assert.equal(ids('p:Germany|Berlin', 'region'), 'berlin,de,muc', 'the region of a city is its whole country');
-  assert.equal(ids('c:France', 'region'), 'de,muc', 'and the neighbors alike');
-  assert.equal(ids('p:Canada|Toronto', 'region'), 'wi');
+  assert.equal(ids('c:France', 'region'), 'de', 'a neighbor country gets a national group, not a city chapter');
+  assert.equal(ids('p:Canada|Toronto', 'region'), '', 'a Wisconsin group is not one of Toronto');
+  assert.equal(ids('s:USA|California', 'region'), '', 'a Wisconsin group is not one of California');
+  assert.equal(ids('p:USA|San Francisco', 'region'), '');
+  assert.equal(ids('s:USA|Wisconsin', 'region'), 'wi');
+  assert.equal(ids('c:USA', 'region'), 'wi');
   assert.equal(ids('c:India', 'region'), '');
   assert.equal(ids('p:USA|Milwaukee', 'region'), 'wi', 'a group for the state is one of its city');
   assert.equal(ids('n:43.07,-89.40,40|Madison, WI, USA', 'region'), 'wi');

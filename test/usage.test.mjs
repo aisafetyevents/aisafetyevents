@@ -24,8 +24,8 @@ async function call(handler, req, { env = 'production', claim = true, mail = 200
     return Response.json({ command: '', rowCount: rows.length, rows, fields: [{ name: 'day', dataTypeID: 25 }] });
   };
   const res = { status(n) { out.status = n; return res; }, json(x) { out.body = x; return res; }, send(x) { out.body = x; return res; }, end() { return res; }, setHeader() {} };
-  process.env.VERCEL_ENV = env;
-  try { await handler({ query: {}, ...req }, res); } finally { globalThis.fetch = real; delete process.env.VERCEL_ENV; }
+  process.env.SITE_ENV = env;
+  try { await handler({ query: {}, ...req }, res); } finally { globalThis.fetch = real; delete process.env.SITE_ENV; }
   return out;
 }
 const view = (body, more) => call(count, { method: 'POST', ...ask(PHONE), body }, more);
