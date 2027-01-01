@@ -1,6 +1,8 @@
 // Readers for sites that need more than a page or a feed address: finding the feed behind a Luma, Meetup or Google
 // Calendar address, the LessWrong and EA Forum APIs, and the event data many pages carry for search engines (JSON-LD).
+import { cleanAddress } from '../lib/address.js';
 import { placeIn, zoneAt } from '../lib/geo.js';
+import { eventPage } from '../lib/normalize.js';
 import { localTimes, momentOf, validZone } from '../lib/time.js';
 
 // A check for bots loads without an error, and the pipeline would then read "no events" from it. It is not worked
@@ -256,6 +258,13 @@ export function structuredEvents(html, base) {
   }
   const seen = new Set();
   return out.filter((e) => { const k = `${e.url}|${e.title}|${JSON.stringify(e.start)}`; return !seen.has(k) && seen.add(k); });
+}
+
+// The address on an event's own Meetup or Luma page, which carries the event as data. A Meetup feed leaves it out, and an event found by
+// hand has no feed. '' when the page gives none, and null when the page does not have this event.
+export function pageAddress(html, row) {
+  const own = structuredEvents(html, row.url).filter((x) => eventPage(x.url) === eventPage(row.url) && Math.abs(Date.parse(lastDayOf(x.start)) - Date.parse(row.start)) <= 864e5);
+  return own.length === 1 ? cleanAddress(own[0].location, row.country) : null;
 }
 
 export function structuredFeed(html, { tz = '', home = '', base, today = utcToday() } = {}) {

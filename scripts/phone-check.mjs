@@ -27,7 +27,7 @@ const event = (e) => ({
   status: 'published', url: `https://example.org/${encodeURIComponent(e.title)}`, ...e,
 });
 const ROWS = [
-  event({ title: 'Berlin Reading Group', start: '2027-03-12', city: 'Berlin', country: 'Germany', time: '18:30 CET', organizer: 'AI Safety Berlin', about: 'An open evening to read and discuss a recent paper on AI control. Newcomers are welcome, and no preparation is needed.' }),
+  event({ title: 'Berlin Reading Group', start: '2027-03-12', city: 'Berlin', country: 'Germany', address: 'Betahaus, Room 4, Rudi-Dutschke-Str. 23', time: '18:30 CET', organizer: 'AI Safety Berlin', about: 'An open evening to read and discuss a recent paper on AI control. Newcomers are welcome, and no preparation is needed.' }),
   event({ title: 'New York Social', start: '2027-03-13', city: 'New York', country: 'USA', time: '19:00 ET', organizer: 'PauseAI NYC', cost: 'Free' }),
   event({ title: 'Weekly Online Call', start: '2027-03-13', online: true, time: '19:00 PT', organizer: 'Stop The AI Race' }),
   event({ title: 'Evening Talk', start: '2027-03-17', city: 'Paris', country: 'France', time: '19:00 CET', type: 'Talk' }),
@@ -187,6 +187,14 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('.ev.open .acts button', { hasText: 'Share' }).tap();
     shared = await page.evaluate(() => window.shared || '');
     must(shared.startsWith(`${SITE}/event/`), 'Share does not give the page of the event');
+  });
+  await step('address', async () => {
+    await open('/');
+    await page.locator('.ev', { hasText: 'Berlin Reading Group' }).locator('.row').tap();
+    const map = page.locator('.ev.open .facts a', { hasText: 'Betahaus, Room 4, Rudi-Dutschke-Str. 23, Berlin, Germany' });
+    must(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Betahaus/.test(await map.getAttribute('href')), 'the address does not lead to a map');
+    await map.scrollIntoViewIfNeeded();
+    await fits();
   });
   await step('shared event', async () => {
     const res = await page.goto(shared);
@@ -899,6 +907,8 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#go-post').tap();
     await page.locator('#post').waitFor();
     await fits();
+    await page.locator('#p-address').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${OUT}/${label}-post-address.png` });
     let sent = null;
     await page.route('**/api/submit', (route) => { sent = route.request().postDataJSON(); return route.fulfill({ json: { status: 'pending' } }); });
     const says = (text) => page.locator('#post-msg', { hasText: text }).waitFor();
@@ -920,8 +930,10 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.locator('#p-cities button', { hasText: 'Pittsburgh, PA, USA' }).tap();
     must(await page.locator('#p-cities').isHidden() && await page.locator('#p-city').inputValue() === 'Pittsburgh, PA, USA', 'the chosen city does not stand in the field');
     await fits();
+    await page.locator('#p-address').fill('Union Project, 801 N Negley Ave');
     await page.locator('#p-send').tap();
     await says('Thanks.');
+    must(sent.address === 'Union Project, 801 N Negley Ave', `the address sent is ${sent.address}`);
     must(sent.city === 'Pittsburgh, PA' && sent.country === 'USA', `the place sent is ${sent.city} in ${sent.country}`);
     await page.unroute('**/api/submit');
     await page.locator('#pick-cal').tap();

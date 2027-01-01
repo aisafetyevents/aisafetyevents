@@ -26,7 +26,7 @@ export default async function handler(req, res) {
 
     if (req.method !== 'POST') {
       return res.status(200).send(page(verb + ' event', `<h1>${verb} this event?</h1>
-<p><b style="color:#0b0b0c">${esc(e.title)}</b><br>${esc(e.start)} · ${esc([e.city, e.country].filter(Boolean).join(', ') || 'Online')}<br>${esc(e.url)}</p>
+<p><b style="color:#0b0b0c">${esc(e.title)}</b><br>${esc(e.start)} · ${esc([e.city, e.country].filter(Boolean).join(', ') || 'Online')}${e.address ? `<br>${esc(e.address)}` : ''}<br>${esc(e.url)}</p>
 <p>It is currently ${esc(e.status)}.</p>
 <form method="post" action="/api/review"><input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="action" value="${esc(action)}">
 <input type="hidden" name="sig" value="${esc(src.sig)}"><button type="submit">${verb}</button></form>`));

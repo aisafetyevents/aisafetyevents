@@ -356,7 +356,7 @@ export function applyFeedTimes(r, refs) {
   if (!ref) return []; // cannot be traced to a line in the feed
   ref.answered = true;
   return ref.times.map((t) => {
-    const out = { ...r, text: ref.text, url: ref.url || t.link || r.url, idUrl: ref.idUrl, ...(ref.format && { format: ref.format }) };
+    const out = { ...r, text: ref.text, location: ref.location, url: ref.url || t.link || r.url, idUrl: ref.idUrl, ...(ref.format && { format: ref.format }) };
     if (t.cancelled && !/^cancell?ed/i.test(String(r.title))) out.title = 'Cancelled: ' + r.title;
     if (!t.start) return out;
     if (t.start.ms == null) {
