@@ -376,7 +376,10 @@ export function applyFeedTimes(r, refs) {
     const fits = !t.start.clock || wallClock(t.start.ms, known).clock === t.start.clock;
     const tz = fits ? known : offsetZone(t.start);
     const utc = wallClock(t.start.ms, 'UTC');
-    return { ...out, ...localTimes(t.start.ms, t.end?.ms, tz), tz, tzKnown: Boolean(ref.knownTz) || !fits, utcDay: utc.day, utcClock: utc.clock, feedEnd: Boolean(t.end) && !isUtc(tz) };
+    // Luma feeds give UTC. The zone is then the source's own, the event's city, or the organizer's home: those are proof.
+    // A zone the model guessed, with no place, is not. Without this, a row left on the wrong local day is reported and never moved.
+    const proven = Boolean(ref.knownTz) || !fits || (Boolean(ref.homeTz) && tz === ref.homeTz) || (Boolean(guess) && tz === guess && Boolean(r.city));
+    return { ...out, ...localTimes(t.start.ms, t.end?.ms, tz), tz, tzKnown: proven, utcDay: utc.day, utcClock: utc.clock, feedEnd: Boolean(t.end) && !isUtc(tz) };
   });
 }
 

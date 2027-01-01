@@ -55,3 +55,41 @@ create table if not exists usage_seen (
   hash text not null,
   primary key (day, hash)
 );
+
+-- People who asked for email about events near them. The first signup also makes these tables.
+create table if not exists subscribers (
+  id text primary key,
+  email text not null unique,
+  status text not null default 'pending',     -- pending | active | unsubscribed
+  place text not null,
+  place_label text not null default '',
+  radius_km int,
+  types text[] not null default '{}',
+  online text not null default 'region',      -- none | region | all
+  frequency text not null default 'both',     -- new | weekly | both
+  source text not null default 'site',
+  ip_hash text,
+  created_at timestamptz not null default now(),
+  confirmed_at timestamptz,
+  unsubscribed_at timestamptz,
+  last_digest_at timestamptz,
+  last_alert_at timestamptz
+);
+create index if not exists subscribers_status on subscribers (status);
+create index if not exists subscribers_ip on subscribers (ip_hash, created_at);
+
+-- Which event was already named in which kind of mail, so a run can try again.
+create table if not exists alert_sent (
+  subscriber_id text not null,
+  event_id text not null,
+  kind text not null,                         -- new | weekly | blast
+  at timestamptz not null default now(),
+  primary key (subscriber_id, event_id, kind)
+);
+
+-- Owner blasts, for the daily limit.
+create table if not exists blast_log (
+  at timestamptz not null default now(),
+  event_id text,
+  n int not null default 0
+);

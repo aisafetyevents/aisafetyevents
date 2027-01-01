@@ -89,9 +89,12 @@ export function entriesFeed(body, { tz = '', home = '', today = utcToday() } = {
   // Such an entry ends at midnight after its last day.
   const end = (e) => (start(e).day && moment(e.end_at)?.ms > Date.parse(e.start_at) ? { day: new Date(Date.parse(e.end_at) - 1).toISOString().slice(0, 10) } : moment(e.end_at));
   return feedOf('EVENTS:', events.filter((e) => times.get(e.name) < 3 || Date.parse(e.start_at) < until).map((e) => ({
-    title: e.name, start: start(e), end: end(e), location: e.place, url: page(e.url || ''), about: e.description,
+    title: e.name, start: start(e), end: end(e), location: e.place || studentPlace(e), url: page(e.url || ''), about: e.description,
   })), { today, tz: validZone(tz), home: validZone(home) });
 }
+
+// pauseai.info leaves the place empty for the student meetings. The group's own page puts them in the Prague library.
+const studentPlace = (e) => (/Studentsk[ée] PauseAI CZ/i.test(e.name || '') ? 'Prague, Czech Republic' : '');
 
 // AISafety.com's lists of events and training (https://aisafety.com/developers). People there choose every entry, so all of
 // them belong on the site. With one REF for each entry, the run can tell when one was passed over. An entry without a day,
