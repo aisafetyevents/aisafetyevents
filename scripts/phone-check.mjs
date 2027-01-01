@@ -101,6 +101,10 @@ const server = createServer(async (req, res) => {
     const { status, type, body } = answer({ [pathname.slice(1)]: '1' }, []);
     return res.writeHead(status, { 'content-type': type }).end(body);
   }
+  if (pathname === '/embed') {
+    const { status, type, body } = answer({ ...Object.fromEntries(searchParams), embed: '1' }, listedEvents(ROWS), NOW.getTime());
+    return res.writeHead(status, { 'content-type': type }).end(body);
+  }
   const link = SHORT.exec(pathname);
   if (link) return res.writeHead(307, { location: `/?endorsedBy=${link[1]}` }).end();
   if (pathname === '/') return res.writeHead(200, { 'content-type': TYPES.html }).end(homePage(listedEvents(ROWS), NOW.getTime(), Object.fromEntries(searchParams)));
@@ -825,6 +829,16 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.getByRole('heading', { name: 'AI safety events for your site' }).waitFor();
     await fits();
     await page.screenshot({ path: `${OUT}/${label}-developers-whole.png`, fullPage: true });
+  });
+  await step('embed', async () => {
+    await page.goto(`${SITE}/embed?city=nyc`);
+    await page.getByRole('heading', { name: 'AI safety events in New York' }).waitFor();
+    must(await page.locator('li').count() === 1, 'the list for another site does not have the one event in New York');
+    await fits();
+    await page.goto(`${SITE}/embed`);
+    await page.locator('li a', { hasText: 'Berlin Reading Group' }).waitFor();
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-embed-whole.png`, fullPage: true });
   });
   await step('list', async () => {
     await open('/?view=list&place=');

@@ -409,3 +409,52 @@ test('the embed list can be filtered by city and framed by another site', () => 
   assert.ok(!get({ embed: '1', city: 'Paris' }).body.includes('Reading Group'));
   assert.ok(answer({ developers: '1' }, []).body.includes('/embed?city=Berlin'));
 });
+
+test('the embed list finds places and organizers by the names people type', () => {
+  const row = (title, x = {}) => ({ title, start: '2027-03-12', end: '2027-03-12', duration: '', city: '', country: '', online: false, type: 'Meetup', organizer: '', cost: '', applyBy: null, time: '', source: 'check', url: `https://example.org/${slug(title)}`, id: slug(title), status: 'published', ...x });
+  const events = listedEvents([
+    row('Social', { city: 'New York', country: 'USA', organizer: 'PauseAI NYC' }), row('Demo', { city: 'Göteborg', country: 'Sweden', type: 'Protest' }),
+    row('Talk A', { city: 'Cambridge', country: 'UK', time: '19:00 GMT' }), row('Talk B', { city: 'Cambridge, MA', country: 'USA' }), row('Walk', { city: 'Oakland', country: 'USA' }),
+    row('Potsdam Rally', { city: 'Potsdam', country: 'Germany', type: 'Protest' }), row('Evening', { city: 'Berlin', country: 'Germany' }),
+    row('Mass Call', { online: true, organizer: 'Stop The AI Race' }), row('Running Course', { start: '2027-01-01', end: '2027-06-01', city: 'Lund', country: 'Sweden', type: 'Course', organizer: 'Lund Club' }),
+  ]);
+  const see = (query, list = events) => {
+    const { body } = get({ embed: '1', ...Object.fromEntries(new URLSearchParams(query)) }, list);
+    return { title: /<title>(.*?)<\/title>/.exec(body)[1], rows: [...body.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]), body, more: /embed-foot"><a href="https:\/\/aisafetyevents\.com\/([^"]*)/.exec(body)[1] };
+  };
+  const is = (query, title, rows) => { const x = see(query); assert.deepEqual([x.title, x.rows.sort()], [title, rows.sort()], query); };
+  is('city=nyc', 'AI safety events in New York', ['Social']);
+  is('city=New York&country=US', 'AI safety events in New York', ['Social']);
+  is('city=Gothenburg', 'AI safety events in Göteborg', ['Demo']);
+  is('city=goteborg', 'AI safety events in Göteborg', ['Demo']);
+  is('city=Cambridge&country=United Kingdom', 'AI safety events in Cambridge', ['Talk A']);
+  is('city=Bay Area', 'AI safety events in the Bay Area, USA', ['Walk']);
+  is('city=Berlin', 'AI safety events in Berlin', ['Evening']); // the rally in Potsdam is not in Berlin
+  is('city=Zurich', 'AI safety events in Zürich', []);
+  is('country=deutschland', 'AI safety events in Germany', ['Evening', 'Potsdam Rally']);
+  is('place=c:Germany', 'AI safety events in Germany', ['Evening', 'Potsdam Rally']);
+  is('place=c:Germany&online=all', 'AI safety events in Germany', ['Evening', 'Potsdam Rally', 'Mass Call']);
+  is('place=@online', 'AI safety events online', ['Mass Call']);
+  is('org=stair', 'Stop The AI Race events', ['Mass Call']);
+  is('org=lund club', 'Lund Club events', ['Running Course']);
+  is('type=protest', 'AI safety events', ['Demo', 'Potsdam Rally']);
+  assert.match(see('city=Cambridge&country=UK').body, /12 March 2027 · 19:00 GMT · Cambridge, UK/);
+  assert.equal(see('city=Gothenburg').more, '?place=p%3ASweden%7CG%C3%B6teborg');
+  assert.equal(see('org=stair').more, '?org=stair');
+
+  // A mistake is not an empty city, and words from an address never stand in the page.
+  for (const [query, word] of [['city=Berl', 'city'], ['city=<i>x', 'city'], ['country=Wakanda', 'country'], ['org=<i>nobody', 'organizer'], ['place=Germany', 'place']]) {
+    assert.ok(see(query).body.includes(`No ${word} of that name is known here.`), query);
+    assert.deepEqual(see(query).rows, []);
+  }
+  for (const query of ['city=<i>x', 'country=<i>x', 'org=<i>x', 'place=c:Call 555', 'place=n:1,1,80|Call 555']) assert.doesNotMatch(see(query).body.replace(/href="[^"]*"/g, ''), /<i>|555/, query);
+
+  // At most 20 rows, the next three dates of what repeats, and what is under way last.
+  const many = [...events, ...listedEvents(Array.from({ length: 25 }, (_, i) => row(`Meeting ${i}`, { city: 'Lund', country: 'Sweden', start: '2027-03-20', end: '2027-03-20' })))];
+  const all = see('', many);
+  assert.equal(all.rows.length, 20);
+  assert.ok(!all.rows.includes('Running Course') && all.body.includes('More on aisafetyevents.com'));
+  assert.equal(see('').rows.at(-1), 'Running Course');
+  const weekly = listedEvents(['12', '19', '26', '27'].map((d) => row('Weekly', { id: d, city: 'Lund', country: 'Sweden', start: `2027-03-${d}`, end: `2027-03-${d}` })));
+  assert.equal(see('city=Lund', weekly).rows.length, 3);
+});
