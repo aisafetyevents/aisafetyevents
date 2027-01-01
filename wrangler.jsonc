@@ -16,7 +16,9 @@
       "!/api/events",
       "!/api/about",
       "/alerts",
-      "/alerts/*"
+      "/alerts/*",
+      "/embed",
+      "/embed.html"
     ]
   },
   "vars": {

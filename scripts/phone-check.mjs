@@ -949,7 +949,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
   });
   await step('feedback from an event page', async () => {
     await page.goto(`${SITE}/event/2027-03-13-weekly-online-call`);
-    await page.locator('footer a', { hasText: 'Please leave feedback!' }).tap();
+    await page.locator('footer a', { hasText: 'Send feedback.' }).tap();
     await page.locator('#fb-panel').waitFor();
     await fits('#fb-panel');
   });

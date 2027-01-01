@@ -399,3 +399,13 @@ test('a list has only the next three dates of an event that repeats', () => {
   assert.match(homePage([...weekly, { ...berlin, start: '2027-04-10', end: '2027-04-10' }], NOW, { place: 'c:Germany' }), /Coming up: Weekly, Reading Group\./);
   assert.ok(!get({ country: 'germany' }).body.includes('repeats'));
 });
+
+test('the embed list can be filtered by city and framed by another site', () => {
+  const { status, body } = get({ embed: '1', city: 'Berlin' });
+  assert.equal(status, 200);
+  assert.ok(body.includes('Reading Group') && body.includes('Berlin'));
+  assert.ok(!body.includes('Weekly Call'));
+  assert.ok(body.includes('noindex') && body.includes('aisafetyevents.com'));
+  assert.ok(!get({ embed: '1', city: 'Paris' }).body.includes('Reading Group'));
+  assert.ok(answer({ developers: '1' }, []).body.includes('/embed?city=Berlin'));
+});

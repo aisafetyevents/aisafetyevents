@@ -43,6 +43,7 @@
     { "source": "/by/:org", "destination": "/api/page?org=:org" },
     { "source": "/action", "destination": "/api/page?action=1" },
     { "source": "/developers", "destination": "/api/page?developers=1" },
+    { "source": "/embed", "destination": "/api/page?embed=1" },
     { "source": "/alerts", "destination": "/api/page?alerts=1" },
     { "source": "/alerts/:page", "destination": "/api/page?alerts=1&page=:page" },
     { "source": "/api/alerts", "destination": "/api/page?alerts=1" },

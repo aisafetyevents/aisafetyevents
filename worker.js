@@ -26,6 +26,15 @@ function pageQuery(url) {
   const path = url.pathname.replace(/\/$/, '') || '/';
   if (path === '/action') return { action: '1' };
   if (path === '/developers') return { developers: '1' };
+  if (path === '/embed' || path === '/embed.html') {
+    return {
+      embed: '1',
+      city: url.searchParams.get('city') || '',
+      country: url.searchParams.get('country') || '',
+      place: url.searchParams.get('place') || '',
+      org: url.searchParams.get('org') || '',
+    };
+  }
   if (path === '/sitemap.xml') return { sitemap: '1' };
   const event = /^\/event\/([^/]+?)(?:\.html)?$/.exec(path);
   if (event) return { event: decodeURIComponent(event[1]) };
