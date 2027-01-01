@@ -9,6 +9,7 @@ import about from './api/about.js';
 import cities from './api/cities.js';
 import count from './api/count.js';
 import events from './api/events.js';
+import groups from './api/groups.js';
 import calendar from './api/events.ics.js';
 import feedback from './api/feedback.js';
 import page from './api/page.js';
@@ -73,6 +74,7 @@ async function route(request, env) {
     '/api/page': page,
     '/api/about': about,
     '/api/events': events,
+    '/api/groups': groups,
   }[path];
   if (api) {
     if (path === '/api/alerts' || path === '/api/page') {

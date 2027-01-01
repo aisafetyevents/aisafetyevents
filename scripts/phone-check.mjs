@@ -73,6 +73,14 @@ const server = createServer(async (req, res) => {
     return res.end(JSON.stringify({ events, offer: offeredPlaces(events), placeNames: PLACE_NAMES, orgs, knownMarches: [] }));
   }
   if (pathname === '/api/about') return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(Object.fromEntries(ROWS.filter((e) => e.about).map((e) => [e.id, e.about]))));
+  if (pathname === '/api/groups') {
+    const groups = [
+      { name: 'AI Safety Berlin', kind: 'Local group', about: 'Meetups and a reading group', city: 'Berlin', country: 'Germany', url: 'https://example.org/berlin', contact: 'https://example.org/berlin', lat: 52.52, lon: 13.41 },
+      { name: 'PauseAI Germany', kind: 'PauseAI chapter', about: 'National PauseAI chapter for Germany', city: '', country: 'Germany', url: 'https://example.org/pause-de', contact: 'mailto:germany@example.org' },
+    ];
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ count: groups.length, credit: 'Some groups come from AISafety.com.', groups }));
+  }
   if (pathname === '/api/alerts' || (pathname === '/api/page' && searchParams.get('alerts'))) {
     let body = '';
     for await (const part of req) body += part;
@@ -648,6 +656,21 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await page.screenshot({ path: `${OUT}/${label}-radius.png` });
     await page.unroute('**/api/events');
     await open('/?place=');
+  });
+  await step('groups near a place', async () => {
+    must(await page.locator('#groups').isHidden(), 'groups show before a place is chosen');
+    await open('/?place=c:Germany');
+    await page.locator('#groups').waitFor();
+    must(await page.locator('#groups-title').innerText() === 'Active groups in Germany', `the heading is ${await page.locator('#groups-title').innerText()}`);
+    must(await page.locator('#groups-list li').count() >= 1, 'Germany has no groups');
+    must(await page.locator('#groups-list').getByText('AI Safety Berlin').count() === 1, 'the Berlin group is missing');
+    await fits();
+    await page.screenshot({ path: `${OUT}/${label}-groups.png` });
+    await open(`/?place=${encodeURIComponent('n:52.52,13.41,80|Berlin, Germany')}`);
+    await page.locator('#groups').waitFor();
+    must(/Active groups near Berlin/.test(await page.locator('#groups-title').innerText()), 'a city does not say near');
+    await open('/?place=');
+    must(await page.locator('#groups').isHidden(), 'groups stay after the place is cleared');
   });
   await step('next event at a place', async () => {
     const rows = [...ROWS, event({ title: 'Cancelled: Seville Social', start: '2027-04-10', city: 'Seville', country: 'Spain' }),

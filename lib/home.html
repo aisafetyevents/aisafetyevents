@@ -114,6 +114,18 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 }
 .sub-btn{min-height:var(--h);padding:0 1.5rem;border-radius:var(--pill);background:var(--blue);color:var(--on-blue);font-weight:500}
 @media (hover:hover){.sub-btn:hover,.mail button:hover,#p-send:hover,#c-send:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
+.groups{margin:2.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
+.groups h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
+.groups ul{margin:.75rem 0 0;border-top:1px solid var(--line)}
+.groups li{border-bottom:1px solid var(--line)}
+.groups .who{display:block;padding:.7rem 0;color:inherit}
+.groups .who b{display:block;font-weight:500}
+.groups .who span{display:block;color:var(--muted);font-size:.875rem;line-height:1.45}
+.groups .who .links{margin-top:.15rem}
+.groups .who .links a{color:var(--blue);margin-right:1rem}
+.groups .more-groups{margin:.75rem 0 0;min-height:var(--h);color:var(--blue);font-size:.9375rem;font-weight:500}
+.groups .credit{margin:.75rem 0 0;color:var(--muted);font-size:.8125rem}
+@media (hover:hover){.groups .who:hover b{color:var(--blue)}}
 .join{margin:3.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
 .join h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
 .join p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
@@ -572,6 +584,13 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     </div>
     </div>
 
+    <section class="groups" id="groups" hidden aria-labelledby="groups-title">
+      <h2 id="groups-title">Active groups nearby</h2>
+      <ul id="groups-list"></ul>
+      <button class="more-groups" id="groups-more" type="button" hidden></button>
+      <p class="credit" id="groups-credit"></p>
+    </section>
+
     <section class="join" aria-labelledby="join-title">
       <h2 id="join-title">Add these events to your calendar</h2>
       <p>Subscribe once. New events <span id="join-cover">everywhere</span> are added to that calendar.</p>
@@ -772,7 +791,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
   var WIDE=matchMedia('(min-width:1100px)');   // where the month names its events, as in the styles above
   var now=new Date();
-  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],offer:{areas:[],cities:[]},unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'region',types:[],about:{},knownMarches:[],marches:{}};
+  var state={raw:[],email:'',events:[],orgs:[],endorser:'',got:false,failed:false,place:'',org:'',incOnline:true,places:[],tree:[],offer:{areas:[],cities:[]},unfolded:[],placeKey:'-',orgKey:'-',y:now.getFullYear(),m:now.getMonth(),sel:'',view:'cal',sort:'date',open:'',earlier:false,part:'region',types:[],about:{},knownMarches:[],marches:{},groups:[],groupsAll:false,groupsCredit:''};
   var TYPES=['Conference','Workshop','Talk','Meetup','Course','Fellowship','Competition','Protest','Action','Other'];   // as in lib/type.js
   // Online events are shown in the time of the visitor's device, and every time names its zone: "ET", "CET" or "GMT+9".
   // A device that does not tell its zone gets UTC, and says so.
@@ -838,6 +857,68 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     var kind=p.charAt(0),name=p.slice(2);
     if(kind==='r')return e.areas.some(function(a){return 'USA|'+a===name});
     return [e].concat(e.places).some(function(x){return (kind==='c'?x.country:x.country+'|'+(kind==='s'?x.state:x.city))===name});
+  }
+  function groupAtOne(g,p){
+    var near=p.charAt(0)==='n'&&nearOf(p);
+    if(near){
+      if(!near.km)return !!(g.city||g.country);
+      if(g.lat!=null&&g.lon!=null)return distance(near.lat,near.lon,g.lat,g.lon)<=near.km;
+      if(g.city)return cityKey(g.city)===cityKey(near.name);
+      return !!(g.country&&near.name.slice(-g.country.length)===g.country);
+    }
+    var kind=p.charAt(0),name=p.slice(2);
+    if(kind==='c')return g.country===name;
+    if(kind==='s')return g.country+'|'+(g.state||'')===name||g.country===name.split('|')[0]&&!g.city;
+    if(kind==='r')return g.country==='USA';
+    if(kind==='p')return g.country+'|'+(g.city||'')===name||g.country===name.split('|')[0]&&!g.city;
+    return false;
+  }
+  function groupsHere(){
+    if(!state.place||state.place==='@online')return [];
+    var city='';
+    placesIn(state.place).some(function(p){var near=nearOf(p);if(near){city=near.name.split(',')[0];return true}if(p.charAt(0)==='p'){city=p.slice(2).split('|')[1]||'';return true}});
+    return state.groups.filter(function(g){return placesIn(state.place).some(function(p){return groupAtOne(g,p)})})
+      .sort(function(a,b){return groupRank(a,city)-groupRank(b,city)||(a.city||'').localeCompare(b.city||'')||a.name.localeCompare(b.name)});
+  }
+  function groupRank(g,city){if(city&&g.city&&cityKey(g.city)===cityKey(city))return 0;return g.city?1:2}
+  function groupsTitle(){
+    var list=placesIn(state.place).filter(function(p){return p!=='@online'});
+    if(list.length===1){
+      var p=list[0],near=nearOf(p);
+      if(near)return 'Active groups near '+near.name.split(',')[0];
+      if(p.charAt(0)==='c')return 'Active groups in '+placeName(p);
+      return 'Active groups in '+(nameOf(p)||placeName(p));
+    }
+    return 'Active groups near the chosen places';
+  }
+  function contactLabel(c){return /^mailto:/.test(c)?'Email':/^https:\/\/(www\.)?(discord|chat\.whatsapp|t\.me)/.test(c)?'Contact':'Contact'}
+  function renderGroups(){
+    var box=$('groups'),list=$('groups-list'),more=$('groups-more');
+    var rows=groupsHere();
+    box.hidden=!rows.length;
+    if(!rows.length){list.replaceChildren();more.hidden=true;return}
+    $('groups-title').textContent=groupsTitle();
+    var show=state.groupsAll?rows:rows.slice(0,6);
+    list.replaceChildren();
+    show.forEach(function(g){
+      var li=el('li'),who=el('div','who');
+      var name=el('a',null,g.name);name.href=g.url;name.target='_blank';name.rel='noopener noreferrer';
+      var title=el('b');title.appendChild(name);who.appendChild(title);
+      who.appendChild(el('span',null,[g.kind,g.city||g.country].filter(Boolean).join(' · ')));
+      if(g.about&&g.about!==g.kind)who.appendChild(el('span',null,g.about));
+      var links=el('span','links');
+      var site=el('a',null,'Website');site.href=g.url;site.target='_blank';site.rel='noopener noreferrer';
+      links.appendChild(site);
+      if(g.contact){
+        var c=el('a',null,contactLabel(g.contact));c.href=g.contact;if(!/^mailto:/.test(g.contact)){c.target='_blank';c.rel='noopener noreferrer'}
+        links.appendChild(c);
+      }
+      who.appendChild(links);li.appendChild(who);list.appendChild(li);
+    });
+    more.hidden=rows.length<=6;
+    more.textContent=state.groupsAll?'Show fewer groups':'Show all '+rows.length+' groups';
+    $('groups-credit').textContent=state.groupsCredit||'';
+    $('groups-credit').hidden=!state.groupsCredit;
   }
   // In person where the visitor is looking. With New York chosen, a hybrid event in Utrecht is one to join online.
   function isHere(e){var p=state.place;return isIrl(e)&&(!p||e.online!==true||p!=='@online'&&(isAt(e,p)||driveTo(e)>0))}
@@ -1546,6 +1627,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   $('near-km').addEventListener('input',function(){slideNear(this)});
   $('radius-km').addEventListener('input',function(){slideNear(this)});
   $('near-done').addEventListener('click',function(){dismiss()});
+  $('groups-more').addEventListener('click',function(){state.groupsAll=!state.groupsAll;renderGroups()});
 
   function renderCal(today){
     var y=state.y,m=state.m,prefix=y+'-'+pad(m+1)+'-',map={};
@@ -1860,6 +1942,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
       :mode==='month'?'Nothing '+(earlier.length?'more ':'')+'listed for '+monthLabel(state.y,state.m)+'.'
       :'No upcoming events match. Try another location or fewer filters.';
     s.hidden=!msg;s.textContent=msg;
+    renderGroups();
     // Nothing here, but the switch for online events worldwide is off and would bring some.
     if(state.got&&!shown.length&&onlineMode()==='region'){
       state.part='all';
@@ -1925,8 +2008,17 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
         if(next&&next.start>todayKey()){var d=toDate(next.start);state.y=d.getFullYear();state.m=d.getMonth()}
         state.got=true;state.failed=false;render();
         loadAbout();
+        loadGroups();
       })
       .catch(function(){state.failed=true;render()});
+  }
+  function loadGroups(){
+    fetch('/api/groups').then(function(r){return r.ok?r.json():{}}).then(function(d){
+      state.groups=Array.isArray(d.groups)?d.groups:[];
+      state.groupsCredit=str(d.credit);
+      state.groupsAll=false;
+      renderGroups();
+    }).catch(function(){});
   }
 
   function step(n){var d=new Date(state.y,state.m+n,1);state.y=d.getFullYear();state.m=d.getMonth();state.sel='';state.open='';render()}

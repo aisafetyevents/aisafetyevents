@@ -107,7 +107,7 @@ test('the page has the same types and the same words for the feed as the server'
 test('the page for developers names every parameter and type', () => {
   const { status, body } = answer({ developers: '1' }, []);
   assert.equal(status, 200);
-  for (const word of [...PARAMS, ...TYPES]) assert.ok(body.includes(word), word);
+  for (const word of [...PARAMS, ...TYPES, '/api/groups']) assert.ok(body.includes(word), word);
   const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.ok(rewrites.some((r) => r.source === '/developers'));
   assert.ok(rewrites.some((r) => r.source === '/embed'));

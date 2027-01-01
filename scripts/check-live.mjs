@@ -44,6 +44,7 @@ await check('/sitemap.xml', page('/event/'));
 await check('/stair', (r) => !/endorsedBy=stair/i.test(r.headers.get('location') || '') && `HTTP ${r.status}, and it does not lead to the events of Stop The AI Race`);
 await check('/api/cities?q=geneva', page('Geneva, Switzerland'));
 await check('/api/events', (r) => [r.status !== 200 && `HTTP ${r.status}`, !(JSON.parse(r.text).events?.length > 0) && 'no events']);
+await check('/api/groups?city=Toronto&country=Canada', (r) => [r.status !== 200 && `HTTP ${r.status}`, !(JSON.parse(r.text).groups?.length > 0) && 'no groups']);
 await check('/api/events.ics', page('BEGIN:VEVENT'));
 const api = await check('/api/v1/events', (r) => [
   r.status !== 200 && `HTTP ${r.status}`,
