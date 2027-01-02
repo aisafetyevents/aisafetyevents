@@ -1069,6 +1069,35 @@ for (const [width, height] of [[1100, 700], [1440, 900], [3171, 1277]]) {
   await context.close();
 }
 
+// Making a date formatter is slow on a phone (#314). A long list may not need more of them than a short one.
+{
+  checks++;
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'America/New_York' });
+  await context.addInitScript(() => {
+    window.formatters = 0;
+    const Made = Intl.DateTimeFormat;
+    Intl.DateTimeFormat = new Proxy(Made, { construct: (...a) => { window.formatters++; return Reflect.construct(...a); } });
+    for (const name of ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']) {
+      const old = Date.prototype[name];
+      Date.prototype[name] = function (...a) { window.formatters++; return old.apply(this, a); };
+    }
+  });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOW);
+  const made = [];
+  for (const days of [20, 200]) {
+    const rows = Array.from({ length: days }, (_, i) => event({ title: `Call ${i}`, start: new Date(NOW.getTime() + i * 864e5).toISOString().slice(0, 10), online: true, time: '19:00–20:00 PT', organizer: 'Stop The AI Race' }));
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), orgs: [] } }));
+    await page.goto(`${SITE}/?view=list`);
+    await page.locator('#list .ev').nth(days - 1).waitFor({ state: 'attached' });
+    made.push(await page.evaluate(() => window.formatters));
+    await page.unroute('**/api/events');
+  }
+  if (!made[0] || made[1] > made[0] + 10) failures.push(`speed: the page makes ${made[0]} date formatters for 20 events and ${made[1]} for 200`);
+  else console.log(`ok    speed: ${made[1]} date formatters for 200 events`);
+  await context.close();
+}
+
 await browser.close();
 server.close();
 for (const f of failures) console.log(`${process.env.GITHUB_ACTIONS ? '::error::' : 'FAIL  '}${f}`);
