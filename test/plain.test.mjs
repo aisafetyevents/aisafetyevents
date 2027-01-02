@@ -121,6 +121,8 @@ test('a date tile, with month and day on lines of their own, is a date', () => {
   assert.deepEqual(days('Jan\n15\nAI Safety Social\nFEB.\n \n3\nGraduation'), ['2027-01-15', '2027-02-03']);
   assert.deepEqual(days('15\nJan\n20\nFeb\nTwo talks'), ['2027-01-15', '2027-02-20']);
   assert.equal(joinTiles('Room 12\nJanuary 15, 2027'), 'Room 12\nJanuary 15, 2027');
+  assert.deepEqual(days('THU\nFEB 12\nEx Machina Screening\nEnded'), [], 'the weekday above it says that it was last year');
+  assert.deepEqual(days('FRI\n\nFEB\n12\nA screening'), ['2027-02-12']);
   const rows = [{ title: 'AI Safety Social', start: '2027-01-15', end: '2027-01-15' }];
   assert.deepEqual(readPage({ name: 'A page' }, 'Fri\nJan\n15\nAI Safety Social', { rows, today }).days, ['2027-01-15']);
 });
