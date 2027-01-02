@@ -114,18 +114,23 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 }
 .sub-btn{min-height:var(--h);padding:0 1.5rem;border-radius:var(--pill);background:var(--blue);color:var(--on-blue);font-weight:500}
 @media (hover:hover){.sub-btn:hover,.mail button:hover,#p-send:hover,#c-send:hover{background:color-mix(in srgb,var(--blue) 88%,var(--ink))}}
-.groups{margin:2.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
+.groups{margin:1.35rem 0 0;padding:1rem 0 0;border-top:1px solid var(--line)}
+.groups details{margin:0}
+.groups summary{display:flex;align-items:center;justify-content:flex-start;gap:.45rem;min-height:var(--h);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.groups summary::-webkit-details-marker{display:none}
+.groups summary::after{content:"";flex:none;width:.7rem;height:.45rem;background:var(--muted);-webkit-mask:var(--chev) center/contain no-repeat;mask:var(--chev) center/contain no-repeat;transition:transform .2s}
+.groups details[open] summary::after{transform:rotate(180deg)}
 .groups h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
-.groups ul{margin:.75rem 0 0;border-top:1px solid var(--line)}
+.groups ul{margin:.2rem 0 0;border-top:1px solid var(--line)}
 .groups li{border-bottom:1px solid var(--line)}
-.groups .who{display:block;padding:.7rem 0;color:inherit}
-.groups .who b{display:block;font-weight:500}
-.groups .who span{display:block;color:var(--muted);font-size:.875rem;line-height:1.45}
-.groups .who .links{margin-top:.15rem}
+.groups .who{display:block;padding:.5rem 0;color:inherit}
+.groups .who>a{display:block;font-weight:500}
+.groups .who span{display:block;color:var(--muted);font-size:.875rem;line-height:1.4}
+.groups .who .links{margin-top:.05rem}
 .groups .who .links a{color:var(--blue);margin-right:1rem}
-.groups .more-groups{margin:.75rem 0 0;min-height:var(--h);color:var(--blue);font-size:.9375rem;font-weight:500}
-.groups .credit{margin:.75rem 0 0;color:var(--muted);font-size:.8125rem}
-@media (hover:hover){.groups .who:hover b{color:var(--blue)}}
+.groups .more-groups{margin:.55rem 0 0;min-height:var(--h);color:var(--blue);font-size:.9375rem;font-weight:500}
+.groups .credit{margin:.55rem 0 0;color:var(--muted);font-size:.8125rem}
+@media (hover:hover){.groups .who:hover>a{text-decoration:underline;text-underline-offset:.18em}}
 .join{margin:3.5rem 0 0;padding:2rem 0 0;border-top:1px solid var(--line)}
 .join h2{font-size:1.125rem;font-weight:500;text-wrap:balance}
 .join p{margin:.35rem 0 0;max-width:34rem;color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
@@ -265,7 +270,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 @media (hover:hover){.march:hover{background:var(--fill)}}
 .past .dots .in{background:color-mix(in srgb,var(--blue) 58%,var(--bg))}
 .past .dots i:not(.in):not(.going){border-color:color-mix(in srgb,var(--blue) 62%,var(--bg))}
-.legend{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1.4rem;min-height:1.6rem;margin-top:.35rem;padding-left:.35rem;color:var(--muted);font-size:.75rem}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .85rem;min-height:1.6rem;margin-top:.35rem;padding-left:.15rem;color:var(--muted);font-size:.75rem}
 .legend span{display:flex;align-items:center;gap:.4rem}
 .legend .dots{height:auto;margin:0}
 .legend .dots i{width:8px;height:8px}
@@ -274,7 +279,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 
 /* Its rows follow the width of the schedule and not that of the window. */
 .agenda{container-type:inline-size}
-.status{padding:1.25rem 0;color:var(--muted)}
+.status{padding:.55rem 0 .15rem;color:var(--muted)}
 .grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;margin:1.75rem 0 .5rem}
 .grp h3,.grp h3 button{font-size:1rem;font-weight:500}
 .grp span{color:var(--muted);font-size:.875rem}
@@ -340,6 +345,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
 .ended.irl{background:transparent}
 .ended.irl .past-tag{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .more{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.9rem 0 0;font-size:.9375rem}
+.more:not(:has(button:not([hidden]))){margin:0}
 .more button{min-height:var(--h);padding:0 1.25rem;border:1px solid var(--line);border-radius:var(--pill);color:var(--blue);font-weight:500}
 @media (hover:hover){.more button:hover{background:var(--fill)}}
 
@@ -432,6 +438,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   .sheet,.sheet.menu{inset:auto 0 0;margin:0;width:100%;max-height:min(82vh,38rem);border-radius:16px 16px 0 0;padding:1.25rem 1rem max(1.25rem,env(safe-area-inset-bottom));animation:rise .26s cubic-bezier(.2,0,0,1)}
   html:has(.sheet:not([hidden])){overflow:hidden}
   .day{height:3.1rem}
+  .legend{display:grid;grid-template-columns:repeat(3,max-content);justify-content:start;gap:.28rem .8rem;padding-left:0}
   .place-foot{margin:0 -1rem;padding-left:1rem;padding-right:1rem}
   .n{width:2.25rem;height:2.25rem;font-size:.9375rem}
   /* The time moves under the title, in front of the place. */
@@ -584,11 +591,15 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
     </div>
     </div>
 
-    <section class="groups" id="groups" hidden aria-labelledby="groups-title">
-      <h2 id="groups-title">Active groups nearby</h2>
-      <ul id="groups-list"></ul>
-      <button class="more-groups" id="groups-more" type="button" hidden></button>
-      <p class="credit" id="groups-credit"></p>
+    <section class="groups" id="groups" hidden>
+      <details id="groups-fold">
+        <summary>
+          <h2 id="groups-title">Active groups nearby</h2>
+        </summary>
+        <ul id="groups-list"></ul>
+        <button class="more-groups" id="groups-more" type="button" hidden></button>
+        <p class="credit" id="groups-credit"></p>
+      </details>
     </section>
 
     <section class="join" aria-labelledby="join-title">
@@ -893,27 +904,25 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   }
   function contactLabel(c){return /^mailto:/.test(c)?'Email':/^https:\/\/(www\.)?(discord|chat\.whatsapp|t\.me)/.test(c)?'Contact':'Contact'}
   function renderGroups(){
-    var box=$('groups'),list=$('groups-list'),more=$('groups-more');
-    var rows=groupsHere();
+    var box=$('groups'),list=$('groups-list'),more=$('groups-more'),fold=$('groups-fold');
+    var rows=groupsHere(),wasHidden=box.hidden;
     box.hidden=!rows.length;
-    if(!rows.length){list.replaceChildren();more.hidden=true;return}
+    if(!rows.length){list.replaceChildren();more.hidden=true;fold.open=false;return}
+    if(wasHidden)fold.open=false;
     $('groups-title').textContent=groupsTitle();
     var show=state.groupsAll?rows:rows.slice(0,6);
     list.replaceChildren();
     show.forEach(function(g){
       var li=el('li'),who=el('div','who');
       var name=el('a',null,g.name);name.href=g.url;name.target='_blank';name.rel='noopener noreferrer';
-      var title=el('b');title.appendChild(name);who.appendChild(title);
+      who.appendChild(name);
       who.appendChild(el('span',null,[g.kind,g.city||g.country].filter(Boolean).join(' · ')));
-      if(g.about&&g.about!==g.kind)who.appendChild(el('span',null,g.about));
-      var links=el('span','links');
-      var site=el('a',null,'Website');site.href=g.url;site.target='_blank';site.rel='noopener noreferrer';
-      links.appendChild(site);
       if(g.contact){
+        var links=el('span','links');
         var c=el('a',null,contactLabel(g.contact));c.href=g.contact;if(!/^mailto:/.test(g.contact)){c.target='_blank';c.rel='noopener noreferrer'}
-        links.appendChild(c);
+        links.appendChild(c);who.appendChild(links);
       }
-      who.appendChild(links);li.appendChild(who);list.appendChild(li);
+      li.appendChild(who);list.appendChild(li);
     });
     more.hidden=rows.length<=6;
     more.textContent=state.groupsAll?'Show fewer groups':'Show all '+rows.length+' groups';

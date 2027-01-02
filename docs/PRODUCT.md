@@ -18,7 +18,7 @@ The rule the pipeline and the public form use is `POLICY` in `lib/llm.js`. That 
 
 ## Groups near a place
 
-When a visitor chooses a city or area, the calendar also names active AI safety groups there, even if they have no event posted right now. A group is listed when it is on a public page we can open, or when it has a recent or upcoming event on this site. Each row has the name, a short type, the city, a website, and a public contact only when one is listed. The site does not invent a contact, and it does not rank one group above another.
+When a visitor chooses a city or area, the calendar also names active AI safety groups there, even if they have no event posted right now. A group is listed when it is on a public page we can open, or when it has a recent or upcoming event on this site. The list stays closed until it is opened. Each row has the name, which leads to the website, a short type, the city, and a public contact only when one is listed. The site does not invent a contact, and it does not rank one group above another.
 
 ## The Take action page
 
