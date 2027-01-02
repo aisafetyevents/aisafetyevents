@@ -43,7 +43,7 @@ const NEAR_AI = /\b(responsible|trustworthy|ethical|safe) AI\b|\bAI (ethics|stan
 
 const LINK = /zoom|google meet|meet\.google|teams\.microsoft|\bdiscord\b|jitsi|youtube|^https?:|\b(online|virtual|webinar|remote)\b/i;
 const CALL = /\b(online|virtual|webinar|zoom|livestream|(mass|onboarding|weekly|monthly|team|member|members|squad|video|phone|country|community|national|regional|global) (call|calls)|all-hands|call squad|calls?)\b/i;
-const CALL_TEXT = /\b(on|via|over|by|through|join|the) (zoom|google meet|discord|jitsi|microsoft teams|teams)\b|zoom (call|link|meeting)|google meet|\b(online|virtual) (event|meeting|session|call|talk|workshop|course|reading|discussion|meetup)|(held|takes place|meet|happening|hosted|join us) (entirely |fully |completely )?(online|virtually)|100% online/i;
+const CALL_TEXT = /\b(on|via|over|by|through|join|the) (zoom|google meet|discord|jitsi|microsoft teams|teams)\b|zoom (call|link|meeting)|google meet|\b(online|virtual) (event|meeting|session|call|talk|workshop|course|reading|discussion|meetup)|(held|takes place|meet|happening|hosted|join( us)?|attend|together) (entirely |fully |completely )?(online|virtually)|100% online|\b(keep|leave|turn) your (cameras?|mics?|microphones?)( (and|or|&) (cameras?|mics?|microphones?))? (on|off|muted)\b/i;
 
 // { format, city, country, tz } of an event from its address, words and group, with unsure when that is not settled.
 export function whereIs({ title, text, location, format }, src) {
