@@ -160,7 +160,8 @@ export const joinTiles = (text) => text.replace(TILE, (_, m1, d1, d2, m2) => `${
 
 const iso = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return m >= 1 && m <= 12 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : ''; };
 
-const WEEKDAY = /(?:^|\P{L})(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?,? $/iu;
+// The weekday may stand on the line above the date, as in a tile.
+const WEEKDAY = /(?:^|\P{L})(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?,?\s+$/iu;
 const WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 // Days that are about something else than an event.
 const NO_EVENT = /(updated|verified|early bird|deadline|closes|closed)( ends| on|,|:)? ?$/i;
