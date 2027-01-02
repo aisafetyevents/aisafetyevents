@@ -42,6 +42,6 @@
 - One chevron everywhere, with a thin line. Something lights up under a pointer only, so that nothing stays lit after a tap.
 - Text has a contrast of at least 4.5 to 1, also on past days. Controls are 44 pixels high, and 40 where there is a mouse.
 - The page of a date that is over or cancelled has the next date of that event as its main button. The page of one still to come names up to three later dates under its facts.
-- A place page shows the six busiest cities and keeps the others one tap away, so that the events are in view on a phone.
+- A place page shows the six busiest cities and keeps the others one tap away, so that the events are in view on a phone. The page of the USA has its states one tap away too, under "By state". The Bay Area has a page, reached from California and from its cities, and is not in the list of the USA, as in the location list.
 - The typeface is Google Sans, which is under an open license (`public/google-sans-license.txt`) and comes from this site, in two files: 35 KB for most languages with Latin letters, and 20 KB more only where a page needs it. The font of the device stands in until it is there. No frameworks, no build step, and nothing loaded from other sites.
 - Everything works with a keyboard and has a name a screen reader can say. Motion stops for people who turned it off.

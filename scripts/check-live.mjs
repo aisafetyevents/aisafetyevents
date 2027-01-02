@@ -37,6 +37,8 @@ const page = (words) => (r) => [r.status !== 200 && `HTTP ${r.status}`, !r.text.
 await check('/', (r) => [...page('AI safety events')(r), !/rel="canonical"/.test(r.headers.get('link') || '') && 'no canonical address for search engines']);
 await check('/?endorsedBy=stair', page('AI safety events'));
 await check('/in/world', page('coming up'));
+await check('/in/usa/bay-area', page('in the San Francisco Bay Area'));
+await check('/in/usa/california', page('in California, USA'));
 await check('/action', page('Take action'));
 await check('/developers', page('/api/v1/events'));
 await check('/embed?city=Berlin', page('AI safety events'));

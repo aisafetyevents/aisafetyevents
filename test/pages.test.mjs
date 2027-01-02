@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { answer, bareHome, eventData, eventPath, homePage, orgPath, organizersOf, placePath, slug } from '../lib/pages.js';
-import { parseFilters } from '../lib/calendar.js';
+import { eventPasses, parseFilters } from '../lib/calendar.js';
 import { listedEvents } from '../lib/listed.js';
 import { normalize } from '../lib/normalize.js';
 import ORGS from '../orgs.js';
@@ -283,6 +283,50 @@ test('the page of a city names the busiest cities near it, also across a border 
     const [path, n] = [link.split(' ')[0], link.split(' ').pop()];
     assert.ok(get({ country: 'usa', city: path.split('/')[3] }, events).body.includes(`>${n} coming up.<`), link);
   }
+});
+
+test('the Bay Area, a state and both cities of an event have a page with everything there', () => {
+  const at = (title, city, country = 'USA', x = {}) => ({ title, city, country, start: '2027-03-12', end: '2027-03-12', time: '', type: 'Meetup', online: false, url: `https://example.org/${title}`, id: title, via: 'auto', status: 'published', ...x });
+  const old = { start: '2027-02-20', end: '2027-02-20' };
+  const events = listedEvents([at('a', 'Berkeley'), at('b', 'Bay Area'), at('c', 'San Francisco'), at('d', 'Los Angeles'), at('e', 'Berkeley and London'), at('f', 'New York'), at('g', 'Ithaca'),
+    at('h', 'Denver'), at('i', 'Houston', 'USA', old), at('j', 'Washington, DC'), at('k', 'London', 'UK'), at('l', '', '', { online: true })]);
+  const open = (country, city) => get({ country, city }, events);
+  const ids = (country, city) => [...open(country, city).body.matchAll(/<li class="[^"]*"><a href="\/event\/([^"]+)"/g)].map((m) => m[1]).sort().join('');
+  assert.equal(ids('usa', 'bay-area'), 'abce');
+  assert.equal(ids('usa', 'california'), 'abcde');
+  assert.equal(ids('usa', 'new-york'), 'f'); // the city keeps the short address
+  assert.equal(ids('usa', 'new-york-state'), 'fg');
+  assert.equal(ids('usa', 'berkeley'), 'ae');
+  assert.equal(ids('uk', 'london'), 'ek');
+  assert.equal(ids('uk', ''), 'ek');
+  const bay = open('usa', 'bay-area').body;
+  for (const x of ['<h1>AI safety events in the San Francisco Bay Area</h1>', '4 coming up.', 'href="/?place=r%3AUSA%7CBay+Area"', 'rel="canonical" href="https://aisafetyevents.com/in/usa/bay-area"', 'href="/in/usa/california">California <small>5<', 'href="/in/usa/berkeley">Berkeley <small>2<']) assert.ok(bay.includes(x), x);
+  // The calendar behind the button shows the same events.
+  const same = (place) => events.filter((e) => eventPasses(e, parseFilters({ place, online: '0' }, events))).map((e) => e.id).sort().join('');
+  assert.deepEqual([same('r:USA|Bay Area'), same('s:USA|California'), same('p:UK|London')], ['abce', 'abcde', 'ek']);
+
+  // Every number beside a link is the one of the page behind it.
+  for (const [country, city] of [['usa', ''], ['usa', 'california'], ['usa', 'bay-area'], ['usa', 'berkeley'], ['uk', 'london'], ['usa', 'berkeley-and-london']]) {
+    for (const [, path, n] of open(country, city).body.matchAll(/href="(\/in\/[^"]+)">[^<]+ <small>(\d+)</g)) {
+      const [, , c, t] = path.split('/');
+      assert.ok(open(c, t).body.includes(`<p class="lead">${n} coming up.`), `${country}/${city} to ${path}`);
+    }
+  }
+  // All of Colorado is in Denver, and nothing is coming up in Texas: their addresses work, but nothing leads there.
+  const map = get({ sitemap: '1' }, events).body;
+  const states = open('usa', '').body.split('By state')[1];
+  for (const state of ['colorado', 'texas']) {
+    const { status, body } = open('usa', state);
+    assert.ok(status === 200 && body.includes('noindex') && !map.includes(`/in/usa/${state}<`) && !states.includes(state), state);
+  }
+  for (const path of ['bay-area', 'california', 'new-york-state']) assert.ok(map.includes(`/in/usa/${path}<`), path);
+  assert.equal(open('usa', 'nevada').status, 404);
+  // The old address of an event in two cities still works, and leads to both.
+  const both = open('usa', 'berkeley-and-london').body;
+  assert.equal(ids('usa', 'berkeley-and-london'), 'e');
+  assert.ok(both.includes('noindex') && both.includes('href="/in/uk/london"') && !map.includes('berkeley-and-london'));
+  assert.ok(get({ event: 'e' }, events).body.includes('<a href="/in/usa/berkeley">More events in Berkeley</a>'));
+  assert.ok(get({ event: 'b' }, events).body.includes('<a href="/in/usa/bay-area">More events in the Bay Area</a>'));
 });
 
 const group = (org, title, x = {}) => make({ title, org, host: org, organizer: org, start: '2027-03-14', city: 'Lyon', country: 'France', ...x });
