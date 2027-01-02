@@ -405,9 +405,11 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await open('/?view=list&place=c:Australia&online=all');
     must(/^Online, in this region\|Morning Call\|Online, worldwide\|/.test(await names()), `the list for Australia is ${await names()}`);
     await open('/?place=p:Germany%7CMunich&online=all');
-    must(/Online, in this region\|Berlin Lunch Call\|Online, worldwide\|Morning Call/.test(await names()), 'a call of a group in Berlin is not one of the region of Munich');
+    must(!/in this region/.test(await names()) && /Online, worldwide\|Morning Call\|Berlin Lunch Call/.test(await names()), `a call of a group in Berlin is one of Munich: ${await names()}`);
+    await open('/?place=p:Germany%7CBerlin&online=region');
+    await is('In person|Berlin Reading Group|Online, in this region|Berlin Lunch Call');
     await open('/?place=c:France&online=all');
-    must((await names()).includes('Berlin Lunch Call') && (await names()).indexOf('Berlin Lunch Call') > (await names()).indexOf('Online, worldwide'), 'a Berlin chapter is not one of the region of France');
+    must(!/in this region/.test(await names()), 'a German call is one of France');
     // Each online part has its own switch while a place is chosen. The page begins with the region's alone.
     await page.evaluate(() => localStorage.clear());
     await open('/');
@@ -553,7 +555,7 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await fits();
   });
   await step('several places', async () => {
-    const more = [['Berkeley', 'USA'], ['Atlanta', 'USA'], ['Houston', 'USA']].map(([city, country]) => event({ title: `${city} Meetup`, start: '2027-03-19', city, country }));
+    const more = [['Berkeley', 'USA'], ['San Diego', 'USA'], ['Atlanta', 'USA'], ['Houston', 'USA']].map(([city, country]) => event({ title: `${city} Meetup`, start: '2027-03-19', city, country }));
     const known = listedEvents([...ROWS, ...more]);
     await page.route('**/api/events', (route) => route.fulfill({ json: { events: known, offer: offeredPlaces(known), placeNames: PLACE_NAMES, orgs: [] } }));
     const row = (value) => page.locator(`#place-list button[data-place="${value}"]`);
@@ -570,16 +572,23 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
     await row('s:USA|Georgia').tap();
     must(Math.abs((await row('s:USA|Georgia').boundingBox()).y - before) < 2, 'the tapped place jumps away');
     await is('California|Georgia');
+    // A half of California takes the place of the state, and the state that of its half.
+    await row('r:USA|Southern California').tap();
+    await is('Georgia|Southern California');
+    await row('s:USA|California').tap();
+    await row('s:USA|Georgia').tap();
+    await row('s:USA|Georgia').tap();
+    await is('California|Georgia');
     await fits('#place-sheet');
     await page.screenshot({ path: `${OUT}/${label}-several-open.png` });
     await page.locator('#near-done').tap();
     must(await page.locator('#where').innerText() === 'California and Georgia', 'the button does not name both');
-    await count(2);
+    await count(3);
     await shows('Berkeley Meetup');
     await shows('Atlanta Meetup');
     must((await page.locator('#sub-url').textContent()).includes(new URL(page.url()).searchParams.get('place').replace(/[:|;]/g, encodeURIComponent)), 'the feed is not for both');
     await page.reload();
-    await count(2);
+    await count(3);
     // One city takes the place of its state, and the state that of the city.
     await page.locator('#place-btn').tap();
     await page.locator('[data-place^="n:"]', { hasText: 'San Francisco' }).tap();
@@ -984,6 +993,27 @@ for (const phone of PHONES.filter((p) => !process.env.ONLY || p.name === process
       await fits();
     } finally { broken = false; }
   });
+  await context.close();
+}
+
+// A browser that hides its time zone says UTC. A call in the evening in New York then stays on its day, and a cancelled event is grey.
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', timezoneId: 'UTC' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOW);
+  checks++;
+  try {
+    const rows = [event({ title: 'Evening Call', start: '2027-03-16', online: true, time: '19:00 ET', organizer: 'ControlAI NYC' }),
+      event({ title: 'Cancelled: Social', start: '2027-03-17', city: 'New York', country: 'USA' }), event({ title: 'Social', start: '2027-03-18', city: 'New York', country: 'USA' })];
+    await page.route('**/api/events', (route) => route.fulfill({ json: { events: listedEvents(rows), offer: offeredPlaces(listedEvents(rows)), placeNames: PLACE_NAMES, orgs: [] } }));
+    await page.goto(`${SITE}/?view=list&place=p:USA%7CNew%20York`);
+    const call = await page.locator('#list .date', { hasText: 'Evening Call' }).innerText();
+    if (!/16/.test(call) || !/7:00\s?PM ET/.test(call)) throw new Error(`the call is at ${call.replace(/\s+/g, ' ')}`);
+    if (await page.locator('#list .ev.irl').count() !== 1 || await page.locator('#list .ev.off').count() !== 1) throw new Error('a cancelled event looks like the others');
+    await page.screenshot({ path: `${OUT}/hidden-zone.png` });
+    await page.locator('#place-btn').click();
+    if (!/USA\s+1\b/.test(await page.locator('#place-list').innerText())) throw new Error('a cancelled event is counted');
+  } catch (err) { failures.push(`hidden time zone: ${err.message.split('\n')[0]}`); }
   await context.close();
 }
 

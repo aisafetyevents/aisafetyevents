@@ -18,7 +18,7 @@
     n.textContent=clocks(n.dataset.clock==='place'?localize(e).time:e.time);
   });
 
-  var box=document.getElementById('your-time');if(!box)return;
+  var box=document.getElementById('your-time');if(!box||hidesZone(Intl.DateTimeFormat().resolvedOptions().timeZone))return;
   var e=localize({start:box.dataset.start,end:box.dataset.end,time:box.dataset.time,city:'',country:'',online:true});
   if(!/ your time \(/.test(e.time))return;   // the same clock, or a time zone that is not clear
   box.textContent=new Intl.DateTimeFormat(LANG,{weekday:'long',day:'numeric',month:'long'}).format(date(e.start))+', '+clocks(e.time.split(' your time (')[0]);
