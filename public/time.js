@@ -12,13 +12,17 @@ var localize=(function(){
     PT:'America/Los_Angeles',PST:'America/Los_Angeles',PDT:'America/Los_Angeles','US Pacific':'America/Los_Angeles'
   };
   var pad=function(n){return String(n).padStart(2,'0')};
-  var wall=function(d,tz){return tz?d.toLocaleString('sv-SE',{timeZone:tz}):ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+  // Making a formatter is slow on a phone, so each zone's is made once. It writes "2027-01-20 19:00:00".
+  var clocks={},N='numeric';
+  var clockIn=function(d,tz){return (clocks[tz]||(clocks[tz]=new Intl.DateTimeFormat('sv-SE',{timeZone:tz,year:N,month:N,day:N,hour:N,minute:N,second:N}))).format(d)};
+  var wall=function(d,tz){return tz?clockIn(d,tz):ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
   var ymd=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
   var addDays=function(day,n){return new Date(Date.parse(day)+n*864e5).toISOString().slice(0,10)};
 
   // Takes "PT", "GMT+1" or a city such as "Madrid". Returns '' for anything else.
-  function zone(name){
-    if(ZONES[name])return ZONES[name];
+  var found={};
+  function zone(name){return ZONES[name]||(found.hasOwnProperty(name)?found[name]:found[name]=look(name))}
+  function look(name){
     var m=name.match(/^(?:UTC|GMT) ?([+−-])(\d+)$/);
     var names=m?['Etc/GMT'+(m[1]==='+'?'-':'+')+Number(m[2])]:   // these names have the sign the other way around
       ['Europe','America','Asia','Australia','Africa','Pacific'].map(function(r){return r+'/'+name.replace(/ /g,'_')});
@@ -28,7 +32,7 @@ var localize=(function(){
   }
   function instant(day,time,z){
     var wall=Date.parse(day+'T'+time+':00Z'),t=wall;
-    for(var i=0;i<2;i++)t=wall-(Date.parse(new Date(t).toLocaleString('sv-SE',{timeZone:z}).replace(' ','T')+'Z')-t);
+    for(var i=0;i<2;i++)t=wall-(Date.parse(clockIn(new Date(t),z).replace(' ','T')+'Z')-t);
     return new Date(t);
   }
 
@@ -61,10 +65,12 @@ var localize=(function(){
   };
 })();
 
+var hourFormats={};
 // The clock times of a text as the visitor writes them, "18:30-20:00 CET" as "6:30–8:00 PM CET": one dash everywhere, and AM or PM
 // once where both times share it. lang is a language tag such as "en-US".
 function clockStyle(text,lang){
-  return text.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]\.?m)/gi,function(_,h,m){return new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit'}).format(new Date(2000,0,1,h,m))})
+  var hours=hourFormats[lang]||(hourFormats[lang]=new Intl.DateTimeFormat(lang,{hour:'numeric',minute:'2-digit'}));
+  return text.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]\.?m)/gi,function(_,h,m){return hours.format(new Date(2000,0,1,h,m))})
     .replace(/(\d:\d\d(?:\s?[ap]\.?m\.?)?)\s*[-–]\s*(?=\d{1,2}:\d\d)/gi,'$1–')
     .replace(/(\d:\d\d)\s?([ap]\.?m\.?)–(\d{1,2}:\d\d\s?\2)/gi,'$1–$3');
 }

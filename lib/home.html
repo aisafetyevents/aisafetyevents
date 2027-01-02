@@ -779,7 +779,10 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   var el=function(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
   // Dates and times follow the visitor's kind of English: "December 24, 7:00 PM" or "24 December, 19:00".
   var LANG=/^en\b/i.test(navigator.language||'')?navigator.language:'en-GB';
-  var fmt=function(d,o){return new Intl.DateTimeFormat(LANG,o).format(d)};
+  // Making a formatter is slow on a phone, and a page needs thousands of dates: each kind is made once.
+  var FORMATS={};
+  function dateFormat(lang,o){var k=lang+JSON.stringify(o);return FORMATS[k]||(FORMATS[k]=new Intl.DateTimeFormat(lang,o))}
+  var fmt=function(d,o){return dateFormat(LANG,o).format(d)};
   var icon=function(path,box){
     var s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');
     s.setAttribute('viewBox',box);s.setAttribute('aria-hidden','true');p.setAttribute('d',path);
@@ -798,7 +801,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   var HOME=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}})();
   function myZone(day){
     if(HOME==='UTC')return 'UTC';
-    var name=function(lang,style){try{return new Intl.DateTimeFormat(lang,{timeZone:HOME,timeZoneName:style}).formatToParts(new Date(day+'T12:00:00Z')).filter(function(p){return p.type==='timeZoneName'})[0].value.replace(/^GMT\+0$/,'GMT')}catch(_){return ''}};
+    var name=function(lang,style){try{return dateFormat(lang,{timeZone:HOME,timeZoneName:style}).formatToParts(new Date(day+'T12:00:00Z')).filter(function(p){return p.type==='timeZoneName'})[0].value.replace(/^GMT\+0$/,'GMT')}catch(_){return ''}};
     var all=[name('en-US','shortGeneric'),name(LANG,'short'),name('en-GB','short')];
     return all.filter(function(n){return /^[A-Z]{2,5}$/.test(n)})[0]||all[2]||'your time';
   }
@@ -1157,7 +1160,7 @@ main{max-width:75rem;margin:0 auto;padding:0 1.5rem 4rem}
   function rangeText(e){
     var o={weekday:'short',day:'numeric',month:'long',year:'numeric'},a=toDate(e.start),b=toDate(e.end);
     if(e.start===e.end)return fmt(a,o);
-    try{return new Intl.DateTimeFormat(LANG,{day:'numeric',month:'long',year:'numeric'}).formatRange(a,b)}catch(_){return fmt(a,o)+' to '+fmt(b,o)}
+    try{return dateFormat(LANG,{day:'numeric',month:'long',year:'numeric'}).formatRange(a,b)}catch(_){return fmt(a,o)+' to '+fmt(b,o)}
   }
   function readQuery(){
     var q=new URLSearchParams(location.search);

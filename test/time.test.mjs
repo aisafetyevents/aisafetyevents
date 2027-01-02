@@ -34,6 +34,19 @@ test('offsets and daylight saving count', () => {
   assert.match(seen('Asia/Tokyo', '23:00–04:00 UK time', { start: '2027-03-27', end: '2027-03-27' })[2], /^08:00–12:00 /);
 });
 
+test('each kind of date formatter is made once, because making one is slow on a phone', () => {
+  const Made = Intl.DateTimeFormat;
+  let made = 0;
+  Intl.DateTimeFormat = new Proxy(Made, { construct: (...a) => { made++; return Reflect.construct(...a); } });
+  try {
+    for (let day = 10; day < 30; day++) {
+      const e = localize({ start: `2027-01-${day}`, end: `2027-01-${day}`, city: '', country: '', online: true, time: '19:00–20:30 Madrid time' }, 'Asia/Tokyo');
+      assert.deepEqual([e.start, e.clock], [`2027-01-${day + 1}`, '03:00']);
+    }
+  } finally { Intl.DateTimeFormat = Made; }
+  assert.ok(made > 0 && made < 10, `${made} formatters for 20 events`);
+});
+
 test("events with a place keep that place's time", () => {
   assert.deepEqual(seen('Asia/Tokyo', '18:30–20:30 PT', { online: false, city: 'Oakland' }), ['2027-01-20', '18:30', '18:30–20:30 PT']);
   assert.deepEqual(seen('Asia/Tokyo', '8:00', { city: 'Berlin', country: 'Germany' }), ['2027-01-20', '08:00', '8:00 local time']);
